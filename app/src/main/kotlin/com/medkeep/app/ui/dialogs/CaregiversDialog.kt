@@ -90,6 +90,22 @@ fun CaregiversDialog(
                     color = SlateMuted
                 )
 
+                if (caregivers.isEmpty()) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = TealSoft,
+                        border = BorderStroke(1.dp, BorderSubtle),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            "No caregivers added yet. Add yourself or family helpers below to track who logs each dose.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = SlateInk,
+                            modifier = Modifier.padding(12.dp)
+                        )
+                    }
+                }
+
                 caregivers.forEach { cg ->
                     val isActive = cg.id == activeCaregiverId
                     val scopeLabel = if (cg.role == CaregiverRole.OWNER || cg.assignedMemberIds.isEmpty()) {

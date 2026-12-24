@@ -16,7 +16,6 @@ import com.medkeep.app.model.Medicine
 import com.medkeep.app.model.Prescription
 import com.medkeep.app.model.Relationship
 import com.medkeep.app.model.Vaccination
-import java.time.LocalDate
 
 class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, DB_VERSION) {
 
@@ -129,7 +128,6 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
             )
             """.trimIndent()
         )
-        seedSampleFamily(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -138,7 +136,6 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
             runCatching {
                 db.execSQL("ALTER TABLE dose_logs ADD COLUMN taken_by_name TEXT NOT NULL DEFAULT ''")
             }
-            seedDefaultCaregiversIfEmpty(db)
         }
     }
 
@@ -156,199 +153,6 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
             )
             """.trimIndent()
         )
-    }
-
-    private fun seedDefaultCaregiversIfEmpty(db: SQLiteDatabase) {
-        val count = db.rawQuery("SELECT COUNT(*) FROM caregivers", null).use { c ->
-            if (c.moveToFirst()) c.getInt(0) else 0
-        }
-        if (count > 0) return
-        insertCaregiverInternal(
-            db,
-            Caregiver(name = "Aarav (Me)", role = CaregiverRole.OWNER)
-        )
-        insertCaregiverInternal(
-            db,
-            Caregiver(
-                name = "Priya (Sister)",
-                role = CaregiverRole.CO_CAREGIVER,
-                phone = "+91 98200 77889"
-            )
-        )
-    }
-
-    private fun seedSampleFamily(db: SQLiteDatabase) {
-        val today = LocalDate.now()
-        val momId = insertMemberInternal(
-            db,
-            FamilyMember(
-                name = "Sunita (Mom)",
-                relationship = Relationship.MOTHER,
-                age = 62,
-                bloodGroup = BloodGroup.B_POS,
-                allergies = "Penicillin, Sulfa drugs",
-                chronicConditions = "Type 2 Diabetes, Mild Hypertension",
-                primaryDoctor = "Meera Kulkarni",
-                doctorPhone = "+91 98200 11223",
-                emergencyContactName = "Aarav (Son)",
-                emergencyContactPhone = "+91 98765 43210",
-                notes = "Keep BP log updated before quarterly review."
-            )
-        )
-        val dadId = insertMemberInternal(
-            db,
-            FamilyMember(
-                name = "Rajesh (Dad)",
-                relationship = Relationship.FATHER,
-                age = 66,
-                bloodGroup = BloodGroup.O_POS,
-                allergies = "None known",
-                chronicConditions = "Cholesterol management",
-                primaryDoctor = "Anil Deshmukh",
-                doctorPhone = "+91 98200 44556",
-                emergencyContactName = "Aarav (Son)",
-                emergencyContactPhone = "+91 98765 43210"
-            )
-        )
-        val selfId = insertMemberInternal(
-            db,
-            FamilyMember(
-                name = "Aarav (Me)",
-                relationship = Relationship.SELF,
-                age = 31,
-                bloodGroup = BloodGroup.O_POS,
-                allergies = "Dust mites",
-                emergencyContactName = "Sunita (Mom)",
-                emergencyContactPhone = "+91 98765 11111"
-            )
-        )
-
-        insertMedicineInternal(
-            db,
-            Medicine(
-                memberId = momId,
-                name = "Paracetamol",
-                strength = "500 mg",
-                form = "Tablet",
-                doseAmount = 1.0,
-                unit = "tablets",
-                slots = listOf(DoseSlot.MORNING, DoseSlot.NIGHT),
-                instructions = "After food",
-                stockCount = 4.0,
-                refillThreshold = 6.0,
-                prescribedBy = "Dr. Meera Kulkarni",
-                notes = "Low strip - buy refill this week."
-            )
-        )
-        insertMedicineInternal(
-            db,
-            Medicine(
-                memberId = momId,
-                name = "Metformin",
-                strength = "500 mg",
-                form = "Tablet",
-                doseAmount = 1.0,
-                unit = "tablets",
-                slots = listOf(DoseSlot.MORNING, DoseSlot.NIGHT),
-                instructions = "With meals",
-                stockCount = 24.0,
-                refillThreshold = 8.0,
-                prescribedBy = "Dr. Meera Kulkarni"
-            )
-        )
-        insertMedicineInternal(
-            db,
-            Medicine(
-                memberId = momId,
-                name = "Amlodipine",
-                strength = "5 mg",
-                form = "Tablet",
-                doseAmount = 1.0,
-                unit = "tablets",
-                slots = listOf(DoseSlot.MORNING),
-                instructions = "Before breakfast",
-                stockCount = 18.0,
-                refillThreshold = 5.0,
-                prescribedBy = "Dr. Meera Kulkarni"
-            )
-        )
-        insertMedicineInternal(
-            db,
-            Medicine(
-                memberId = dadId,
-                name = "Atorvastatin",
-                strength = "10 mg",
-                form = "Tablet",
-                doseAmount = 1.0,
-                unit = "tablets",
-                slots = listOf(DoseSlot.NIGHT),
-                instructions = "After dinner",
-                stockCount = 15.0,
-                refillThreshold = 5.0,
-                prescribedBy = "Dr. Anil Deshmukh"
-            )
-        )
-        insertMedicineInternal(
-            db,
-            Medicine(
-                memberId = selfId,
-                name = "Vitamin D3",
-                strength = "60,000 IU",
-                form = "Capsule",
-                doseAmount = 1.0,
-                unit = "capsules",
-                slots = listOf(DoseSlot.AS_NEEDED),
-                instructions = "Weekly with milk",
-                stockCount = 3.0,
-                refillThreshold = 2.0
-            )
-        )
-
-        insertPrescriptionInternal(
-            db,
-            Prescription(
-                memberId = momId,
-                doctorName = "Meera Kulkarni",
-                clinicName = "City Care Clinic",
-                dateIso = today.minusDays(18).toString(),
-                diagnosis = "Quarterly Diabetes & BP review",
-                notes = "Continue current doses; repeat HbA1c after 3 months."
-            )
-        )
-        insertLabReportInternal(
-            db,
-            LabReport(
-                memberId = momId,
-                testName = "HbA1c & Fasting Glucose",
-                labName = "HealthLine Diagnostics",
-                dateIso = today.minusDays(22).toString(),
-                keyFindings = "HbA1c 6.8% | Fasting 118 mg/dL | BP 126/80"
-            )
-        )
-        insertVaccinationInternal(
-            db,
-            Vaccination(
-                memberId = momId,
-                vaccineName = "Influenza (Annual Flu)",
-                doseLabel = "2026 Shot",
-                givenDateIso = today.minusMonths(11).toString(),
-                nextDueDateIso = today.plusDays(14).toString(),
-                facility = "City Care Clinic",
-                notes = "Schedule annual booster soon."
-            )
-        )
-        insertVaccinationInternal(
-            db,
-            Vaccination(
-                memberId = dadId,
-                vaccineName = "Pneumococcal",
-                doseLabel = "Dose 1",
-                givenDateIso = today.minusMonths(6).toString(),
-                nextDueDateIso = "",
-                facility = "Metro Hospital"
-            )
-        )
-        seedDefaultCaregiversIfEmpty(db)
     }
 
     // --- Caregivers (Shared Family Helpers) ---
@@ -486,7 +290,6 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
             payload.caregivers.forEach { c ->
                 db.insert("caregivers", null, c.toValues().apply { if (c.id > 0L) put("id", c.id) })
             }
-            seedDefaultCaregiversIfEmpty(db)
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()

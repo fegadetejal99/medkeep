@@ -357,6 +357,69 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
         arrayOf(dateIso)
     ).use { c -> generateSequence { if (c.moveToNext()) c.toDoseLog() else null }.toList() }
 
+    fun listDoseLogsSince(fromDateIso: String): List<DoseLog> = readableDatabase.rawQuery(
+        "SELECT * FROM dose_logs WHERE date_iso >= ? ORDER BY date_iso DESC, taken_at_ms DESC",
+        arrayOf(fromDateIso)
+    ).use { c -> generateSequence { if (c.moveToNext()) c.toDoseLog() else null }.toList() }
+
+    fun listAllDoseLogs(): List<DoseLog> = readableDatabase.rawQuery(
+        "SELECT * FROM dose_logs ORDER BY date_iso DESC, taken_at_ms DESC",
+        null
+    ).use { c -> generateSequence { if (c.moveToNext()) c.toDoseLog() else null }.toList() }
+
+    fun exportBackup(): BackupPayload = BackupPayload(
+        members = listMembers(),
+        medicines = listMedicines(),
+        doseLogs = listAllDoseLogs(),
+        prescriptions = listPrescriptions(),
+        labReports = listLabReports(),
+        vaccinations = listVaccinations()
+    )
+
+    fun restoreFromBackup(payload: BackupPayload) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete("dose_logs", null, null)
+            db.delete("prescriptions", null, null)
+            db.delete("lab_reports", null, null)
+            db.delete("vaccinations", null, null)
+            db.delete("medicines", null, null)
+            db.delete("family_members", null, null)
+
+            payload.members.forEach { m ->
+                db.insert("family_members", null, m.toValues().apply { put("id", m.id) })
+            }
+            payload.medicines.forEach { m ->
+                db.insert("medicines", null, m.toValues().apply { put("id", m.id) })
+            }
+            payload.doseLogs.forEach { l ->
+                val v = ContentValues().apply {
+                    if (l.id > 0L) put("id", l.id)
+                    put("medicine_id", l.medicineId)
+                    put("member_id", l.memberId)
+                    put("date_iso", l.dateIso)
+                    put("slot", l.slot.name)
+                    put("dose_amount", l.doseAmount)
+                    put("taken_at_ms", l.takenAtEpochMs)
+                }
+                db.insert("dose_logs", null, v)
+            }
+            payload.prescriptions.forEach { p ->
+                db.insert("prescriptions", null, p.toValues().apply { if (p.id > 0L) put("id", p.id) })
+            }
+            payload.labReports.forEach { l ->
+                db.insert("lab_reports", null, l.toValues().apply { if (l.id > 0L) put("id", l.id) })
+            }
+            payload.vaccinations.forEach { v ->
+                db.insert("vaccinations", null, v.toValues().apply { if (v.id > 0L) put("id", v.id) })
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     fun markDoseTaken(medicine: Medicine, dateIso: String, slot: DoseSlot) {
         val db = writableDatabase
         db.beginTransaction()

@@ -19,6 +19,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -61,12 +62,21 @@ fun MedsScreen(
     modifier: Modifier = Modifier
 ) {
     var filter by remember { mutableStateOf(MedFilter.ALL) }
-    val filtered = remember(medicines, filter) {
-        when (filter) {
-            MedFilter.ALL -> medicines
-            MedFilter.LOW_STOCK -> medicines.filter { MedKeepRules.isLowStock(it) }
-            MedFilter.ACTIVE -> medicines.filter { it.active }
-            MedFilter.PAUSED -> medicines.filter { !it.active }
+    var search by remember { mutableStateOf("") }
+    val filtered = remember(medicines, filter, search) {
+        val q = search.trim().lowercase()
+        medicines.filter { med ->
+            val matchesFilter = when (filter) {
+                MedFilter.ALL -> true
+                MedFilter.LOW_STOCK -> MedKeepRules.isLowStock(med)
+                MedFilter.ACTIVE -> med.active
+                MedFilter.PAUSED -> !med.active
+            }
+            val matchesQuery = q.isEmpty() ||
+                med.name.lowercase().contains(q) ||
+                med.strength.lowercase().contains(q) ||
+                med.prescribedBy.lowercase().contains(q)
+            matchesFilter && matchesQuery
         }
     }
 
@@ -75,6 +85,16 @@ fun MedsScreen(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        item {
+            OutlinedTextField(
+                value = search,
+                onValueChange = { search = it },
+                placeholder = { Text("Search medicine, strength, doctor...") },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
         item {
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),

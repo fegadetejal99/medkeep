@@ -8,7 +8,10 @@ Designed for everyday families managing daily doses, refills, prescriptions, lab
 
 - **Family Profiles:** Switch in one tap between Self, Mother, Father, Spouse, and Kids. Store blood group, age, allergies, chronic conditions, primary doctor, and emergency contact.
 - **Today's Doses & Auto Stock Countdown:** Log doses by time slot (`Morning`, `Afternoon`, `Evening`, `Night`, `As Needed`). Taking a dose automatically decrements stock and flags low inventory (e.g. `4 left - refill soon`). Undo accidental logs atomically.
-- **Medicine Inventory:** Track strength, form, dose quantity, refill alert threshold, estimated days remaining, and one-tap quick refill (`+10`, `+15`, `+30`, or custom).
+- **7-Day Adherence & Streak:** Track daily completion dots and consecutive-day streaks directly on the Home screen.
+- **Daily Dose Reminder Notifications:** Offline `AlarmManager` alerts for Morning, Afternoon, Evening, and Night with custom times, reboot persistence (`BOOT_COMPLETED`), Android 13+ permission handling, and a one-tap test alert. Only notifies when doses are still pending (and summarizes low-stock refills).
+- **Offline JSON Backup & Restore:** Export and restore all family profiles, medicines, dose history, prescriptions, lab metadata, and vaccines via Android SAF.
+- **Medicine Inventory & Instant Search:** Search medicines by name, strength, or doctor; filter chips (`All`, `Low Stock`, `Active`, `Paused`), days-left estimate, and one-tap quick refill (`+10`, `+15`, `+30`, or custom).
 - **Records Vault:**
   - **Prescriptions:** Doctor name, clinic, diagnosis, notes, and attached PDFs or photos via Android Storage Access Framework (no broad storage permission required).
   - **Lab Reports:** Test name, lab name, key findings, and attached report PDFs/images with one-tap open.

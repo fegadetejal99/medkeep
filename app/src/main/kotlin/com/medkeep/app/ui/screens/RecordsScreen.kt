@@ -17,9 +17,14 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -59,11 +64,42 @@ fun RecordsScreen(
     onDeleteVaccination: (Vaccination) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var search by remember { mutableStateOf("") }
+    val q = search.trim().lowercase()
+    val filteredRx = remember(prescriptions, q) {
+        if (q.isEmpty()) prescriptions else prescriptions.filter {
+            it.doctorName.lowercase().contains(q) || it.clinicName.lowercase().contains(q) ||
+                it.diagnosis.lowercase().contains(q) || it.notes.lowercase().contains(q)
+        }
+    }
+    val filteredLabs = remember(labReports, q) {
+        if (q.isEmpty()) labReports else labReports.filter {
+            it.testName.lowercase().contains(q) || it.labName.lowercase().contains(q) ||
+                it.keyFindings.lowercase().contains(q)
+        }
+    }
+    val filteredVax = remember(vaccinations, q) {
+        if (q.isEmpty()) vaccinations else vaccinations.filter {
+            it.vaccineName.lowercase().contains(q) || it.facility.lowercase().contains(q) ||
+                it.doseLabel.lowercase().contains(q)
+        }
+    }
+
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        item {
+            OutlinedTextField(
+                value = search,
+                onValueChange = { search = it },
+                placeholder = { Text("Search doctor, lab test, vaccine...") },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 RecordFilter.entries.forEach { tab ->
@@ -82,17 +118,18 @@ fun RecordsScreen(
 
         when (filter) {
             RecordFilter.PRESCRIPTIONS -> {
-                if (prescriptions.isEmpty()) {
+                if (filteredRx.isEmpty()) {
                     item {
                         EmptyStateCard(
-                            title = "No prescriptions saved",
-                            subtitle = "Save doctor visit notes and attach prescription photos or PDFs for ${member.name}.",
-                            actionLabel = "+ Add Prescription",
-                            onAction = onAddRecord
+                            title = if (prescriptions.isEmpty()) "No prescriptions saved" else "No matching prescriptions",
+                            subtitle = if (prescriptions.isEmpty()) "Save doctor visit notes and attach prescription photos or PDFs for ${member.name}."
+                            else "Try clearing your search.",
+                            actionLabel = if (prescriptions.isEmpty()) "+ Add Prescription" else null,
+                            onAction = if (prescriptions.isEmpty()) onAddRecord else null
                         )
                     }
                 } else {
-                    items(prescriptions, key = { "rx_${it.id}" }) { rx ->
+                    items(filteredRx, key = { "rx_${it.id}" }) { rx ->
                         RecordCard(
                             title = "Dr. ${rx.doctorName}",
                             subtitle = listOf(MedKeepRules.formatDisplayDate(rx.dateIso), rx.clinicName)
@@ -109,17 +146,18 @@ fun RecordsScreen(
             }
 
             RecordFilter.LAB_REPORTS -> {
-                if (labReports.isEmpty()) {
+                if (filteredLabs.isEmpty()) {
                     item {
                         EmptyStateCard(
-                            title = "No lab reports saved",
-                            subtitle = "Attach past blood test PDFs, X-rays, and key values to share quickly at doctor visits.",
-                            actionLabel = "+ Add Lab Report",
-                            onAction = onAddRecord
+                            title = if (labReports.isEmpty()) "No lab reports saved" else "No matching lab reports",
+                            subtitle = if (labReports.isEmpty()) "Attach past blood test PDFs, X-rays, and key values to share quickly at doctor visits."
+                            else "Try clearing your search.",
+                            actionLabel = if (labReports.isEmpty()) "+ Add Lab Report" else null,
+                            onAction = if (labReports.isEmpty()) onAddRecord else null
                         )
                     }
                 } else {
-                    items(labReports, key = { "lab_${it.id}" }) { lab ->
+                    items(filteredLabs, key = { "lab_${it.id}" }) { lab ->
                         RecordCard(
                             title = lab.testName,
                             subtitle = listOf(MedKeepRules.formatDisplayDate(lab.dateIso), lab.labName)
@@ -136,17 +174,18 @@ fun RecordsScreen(
             }
 
             RecordFilter.VACCINES -> {
-                if (vaccinations.isEmpty()) {
+                if (filteredVax.isEmpty()) {
                     item {
                         EmptyStateCard(
-                            title = "No vaccinations logged",
-                            subtitle = "Track childhood immunizations, annual flu shots, and booster due dates.",
-                            actionLabel = "+ Add Vaccination",
-                            onAction = onAddRecord
+                            title = if (vaccinations.isEmpty()) "No vaccinations logged" else "No matching vaccinations",
+                            subtitle = if (vaccinations.isEmpty()) "Track childhood immunizations, annual flu shots, and booster due dates."
+                            else "Try clearing your search.",
+                            actionLabel = if (vaccinations.isEmpty()) "+ Add Vaccination" else null,
+                            onAction = if (vaccinations.isEmpty()) onAddRecord else null
                         )
                     }
                 } else {
-                    items(vaccinations, key = { "vax_${it.id}" }) { vax ->
+                    items(filteredVax, key = { "vax_${it.id}" }) { vax ->
                         val status = MedKeepRules.vaccineStatus(vax)
                         Card(
                             modifier = Modifier.fillMaxWidth(),

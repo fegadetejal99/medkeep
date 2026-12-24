@@ -19,6 +19,7 @@ data class MedKeepSnapshot(
     val members: List<FamilyMember> = emptyList(),
     val medicines: List<Medicine> = emptyList(),
     val todayLogs: List<DoseLog> = emptyList(),
+    val recentLogs: List<DoseLog> = emptyList(),
     val prescriptions: List<Prescription> = emptyList(),
     val labReports: List<LabReport> = emptyList(),
     val vaccinations: List<Vaccination> = emptyList(),
@@ -33,17 +34,34 @@ class MedKeepRepository(context: Context) {
     val snapshot: StateFlow<MedKeepSnapshot> = _snapshot.asStateFlow()
 
     suspend fun refresh() = withContext(Dispatchers.IO) {
-        val todayIso = LocalDate.now().toString()
+        val today = LocalDate.now()
+        val todayIso = today.toString()
+        val weekStartIso = today.minusDays(6).toString()
         _snapshot.value = MedKeepSnapshot(
             members = db.listMembers(),
             medicines = db.listMedicines(),
             todayLogs = db.listDoseLogsForDate(todayIso),
+            recentLogs = db.listDoseLogsSince(weekStartIso),
             prescriptions = db.listPrescriptions(),
             labReports = db.listLabReports(),
             vaccinations = db.listVaccinations(),
             todayIso = todayIso,
             loaded = true
         )
+    }
+
+    suspend fun exportBackupJson(): String = withContext(Dispatchers.IO) {
+        MedKeepBackup.encodeToJson(db.exportBackup())
+    }
+
+    suspend fun restoreBackupJson(raw: String): Int {
+        val payload = withContext(Dispatchers.IO) {
+            val decoded = MedKeepBackup.decodeFromJson(raw)
+            db.restoreFromBackup(decoded)
+            decoded.members.size
+        }
+        refresh()
+        return payload
     }
 
     suspend fun saveMember(member: FamilyMember): Long {

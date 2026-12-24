@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.medkeep.app.notifications.ReminderScheduler
 import com.medkeep.app.ui.MedKeepApp
 import com.medkeep.app.ui.main.MedKeepViewModel
 import com.medkeep.app.ui.theme.MedKeepTheme
@@ -17,6 +18,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ReminderScheduler.scheduleAll(this)
         enableEdgeToEdge()
         setContent {
             MedKeepTheme {
@@ -39,6 +41,8 @@ class MainActivity : ComponentActivity() {
                     onDeleteLabReport = viewModel::deleteLabReport,
                     onSaveVaccination = viewModel::saveVaccination,
                     onDeleteVaccination = viewModel::deleteVaccination,
+                    onExportBackupJson = viewModel::exportBackupJson,
+                    onRestoreBackupJson = viewModel::restoreBackupJson,
                     onToastShown = viewModel::clearToast,
                     onShowMessage = viewModel::showToast
                 )

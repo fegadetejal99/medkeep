@@ -1,5 +1,6 @@
 package com.medkeep.app.domain
 
+import com.medkeep.app.model.DoseLog
 import com.medkeep.app.model.DoseSlot
 import com.medkeep.app.model.FamilyMember
 import com.medkeep.app.model.LabReport
@@ -14,6 +15,16 @@ import java.time.format.DateTimeParseException
 import java.time.temporal.ChronoUnit
 import kotlin.math.floor
 import kotlin.math.roundToInt
+
+data class AdherenceDay(
+    val date: LocalDate,
+    val label: String,
+    val scheduled: Int,
+    val taken: Int
+) {
+    val ratio: Float get() = if (scheduled <= 0) 0f else (taken.toFloat() / scheduled.toFloat()).coerceIn(0f, 1f)
+    val isComplete: Boolean get() = scheduled > 0 && taken >= scheduled
+}
 
 object MedKeepRules {
 
@@ -97,6 +108,61 @@ object MedKeepRules {
         } else {
             "${parts.first().first()}${parts.last().first()}".uppercase()
         }
+    }
+
+    fun formatReminderTime(hour: Int, minute: Int): String {
+        val h12 = when {
+            hour == 0 -> 12
+            hour > 12 -> hour - 12
+            else -> hour
+        }
+        val period = if (hour < 12) "AM" else "PM"
+        return String.format(java.util.Locale.US, "%d:%02d %s", h12, minute, period)
+    }
+
+    fun computeWeeklyAdherence(
+        activeMedicines: List<Medicine>,
+        logs: List<DoseLog>,
+        today: LocalDate = LocalDate.now()
+    ): List<AdherenceDay> {
+        val scheduledSlots = activeMedicines.flatMap { med ->
+            med.slots.filter { it != DoseSlot.AS_NEEDED }.map { med.id to it }
+        }
+        val totalScheduled = scheduledSlots.size
+        val scheduledSet = scheduledSlots.toSet()
+        val dayFmt = DateTimeFormatter.ofPattern("EEE")
+        return (6L downTo 0L).map { offset ->
+            val date = today.minusDays(offset)
+            val dateIso = date.toString()
+            val takenCount = logs
+                .asSequence()
+                .filter { it.dateIso == dateIso && (it.medicineId to it.slot) in scheduledSet }
+                .map { it.medicineId to it.slot }
+                .distinct()
+                .count()
+            AdherenceDay(
+                date = date,
+                label = if (offset == 0L) "Today" else date.format(dayFmt).take(1),
+                scheduled = totalScheduled,
+                taken = takenCount
+            )
+        }
+    }
+
+    fun computeStreakDays(days: List<AdherenceDay>): Int {
+        var streak = 0
+        for (i in days.indices.reversed()) {
+            val day = days[i]
+            if (day.isComplete) {
+                streak += 1
+            } else if (i == days.lastIndex) {
+                // Today is still in progress; keep counting yesterday's completed streak.
+                continue
+            } else {
+                break
+            }
+        }
+        return streak
     }
 
     fun buildEmergencySummaryText(

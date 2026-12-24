@@ -1,6 +1,7 @@
 package com.medkeep.app.domain
 
 import com.medkeep.app.model.BloodGroup
+import com.medkeep.app.model.DoseLog
 import com.medkeep.app.model.DoseSlot
 import com.medkeep.app.model.FamilyMember
 import com.medkeep.app.model.LabReport
@@ -101,5 +102,39 @@ class MedKeepRulesTest {
         assertTrue(text.contains("Dr. Meera Kulkarni"))
         assertTrue(text.contains("HbA1c"))
         assertTrue(text.contains("Influenza"))
+    }
+
+    @Test
+    fun formatReminderTime_renders12HourClock() {
+        assertEquals("12:00 AM", MedKeepRules.formatReminderTime(0, 0))
+        assertEquals("8:05 AM", MedKeepRules.formatReminderTime(8, 5))
+        assertEquals("12:30 PM", MedKeepRules.formatReminderTime(12, 30))
+        assertEquals("9:00 PM", MedKeepRules.formatReminderTime(21, 0))
+    }
+
+    @Test
+    fun weeklyAdherenceAndStreak_countsCompletedDaysAccurately() {
+        val today = LocalDate.of(2026, 12, 24)
+        val med = Medicine(
+            id = 1, memberId = 1, name = "Amlodipine", doseAmount = 1.0,
+            slots = listOf(DoseSlot.MORNING), stockCount = 20.0
+        )
+        val logs = listOf(
+            DoseLog(1, 1, 1, "2026-12-23", DoseSlot.MORNING, 1.0, 0L),
+            DoseLog(2, 1, 1, "2026-12-22", DoseSlot.MORNING, 1.0, 0L),
+            DoseLog(3, 1, 1, "2026-12-21", DoseSlot.MORNING, 1.0, 0L),
+            // Duplicate log same day/slot should not double-count
+            DoseLog(4, 1, 1, "2026-12-23", DoseSlot.MORNING, 1.0, 1L)
+        )
+        val days = MedKeepRules.computeWeeklyAdherence(listOf(med), logs, today)
+        assertEquals(7, days.size)
+        assertEquals("Today", days.last().label)
+        assertEquals(0, days.last().taken)
+        assertEquals(1, days[days.size - 2].taken)
+        // Today is still in progress so streak preserves the 3 completed prior days
+        assertEquals(3, MedKeepRules.computeStreakDays(days))
+
+        val withToday = days.dropLast(1) + days.last().copy(taken = 1)
+        assertEquals(4, MedKeepRules.computeStreakDays(withToday))
     }
 }

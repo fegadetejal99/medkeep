@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -56,6 +57,7 @@ import com.medkeep.app.ui.dialogs.MedicineDialog
 import com.medkeep.app.ui.dialogs.MemberDialog
 import com.medkeep.app.ui.dialogs.PrescriptionDialog
 import com.medkeep.app.ui.dialogs.RefillDialog
+import com.medkeep.app.ui.dialogs.SettingsDialog
 import com.medkeep.app.ui.dialogs.VaccinationDialog
 import com.medkeep.app.ui.main.MedKeepUiState
 import com.medkeep.app.ui.screens.EmergencyScreen
@@ -91,6 +93,8 @@ fun MedKeepApp(
     onDeleteLabReport: (LabReport) -> Unit,
     onSaveVaccination: (Vaccination) -> Unit,
     onDeleteVaccination: (Vaccination) -> Unit,
+    onExportBackupJson: suspend () -> String,
+    onRestoreBackupJson: (String) -> Unit,
     onToastShown: () -> Unit,
     onShowMessage: (String) -> Unit
 ) {
@@ -109,6 +113,7 @@ fun MedKeepApp(
     var showLabDialog by remember { mutableStateOf(false) }
     var editingVax by remember { mutableStateOf<Vaccination?>(null) }
     var showVaxDialog by remember { mutableStateOf(false) }
+    var showSettingsDialog by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<Triple<String, String, () -> Unit>?>(null) }
 
     LaunchedEffect(state.toastMessage) {
@@ -169,6 +174,15 @@ fun MedKeepApp(
                                 text = "Family Medicine & Prescription Companion",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    },
+                    actions = {
+                        IconButton(onClick = { showSettingsDialog = true }) {
+                            Icon(
+                                imageVector = MedIcons.Settings,
+                                contentDescription = "Reminders & Backup",
+                                tint = TealDark
                             )
                         }
                     },
@@ -242,6 +256,7 @@ fun MedKeepApp(
                         member = activeMember,
                         medicines = state.memberMedicines,
                         todayLogs = state.memberTodayLogs,
+                        recentLogs = state.memberRecentLogs,
                         todayIso = state.snapshot.todayIso,
                         onTakeDose = onTakeDose,
                         onUndoDose = onUndoDose,
@@ -459,6 +474,15 @@ fun MedKeepApp(
         )
     }
 
+    if (showSettingsDialog) {
+        SettingsDialog(
+            onDismiss = { showSettingsDialog = false },
+            onExportBackupJson = onExportBackupJson,
+            onRestoreBackupJson = onRestoreBackupJson,
+            onMessage = onShowMessage
+        )
+    }
+
     pendingDelete?.let { (title, message, action) ->
         ConfirmDeleteDialog(
             title = title,
@@ -496,6 +520,7 @@ private fun previewState(tab: AppTab): MedKeepUiState {
             members = listOf(mom, dad),
             medicines = meds,
             todayLogs = listOf(DoseLog(1, 2, 1, "2026-12-24", DoseSlot.MORNING, 1.0, 0L)),
+            recentLogs = listOf(DoseLog(1, 2, 1, "2026-12-24", DoseSlot.MORNING, 1.0, 0L)),
             prescriptions = listOf(Prescription(1, 1, "Meera Kulkarni", "City Care Clinic", "2026-12-06", "Quarterly Review")),
             labReports = listOf(LabReport(1, 1, "HbA1c & Glucose", "HealthLine Labs", "2026-12-02", "HbA1c 6.8%")),
             vaccinations = listOf(Vaccination(1, 1, "Influenza", "2026 Shot", "2026-01-10", "2027-01-05")),
@@ -517,7 +542,9 @@ private fun PreviewToday() {
             onSaveMember = {}, onDeleteMember = {}, onSaveMedicine = {}, onDeleteMedicine = {},
             onRefillMedicine = { _, _ -> }, onTakeDose = { _, _ -> }, onUndoDose = { _, _ -> },
             onSavePrescription = {}, onDeletePrescription = {}, onSaveLabReport = {}, onDeleteLabReport = {},
-            onSaveVaccination = {}, onDeleteVaccination = {}, onToastShown = {}, onShowMessage = {}
+            onSaveVaccination = {}, onDeleteVaccination = {},
+            onExportBackupJson = { "{}" }, onRestoreBackupJson = {},
+            onToastShown = {}, onShowMessage = {}
         )
     }
 }
@@ -532,7 +559,9 @@ private fun PreviewEmergency() {
             onSaveMember = {}, onDeleteMember = {}, onSaveMedicine = {}, onDeleteMedicine = {},
             onRefillMedicine = { _, _ -> }, onTakeDose = { _, _ -> }, onUndoDose = { _, _ -> },
             onSavePrescription = {}, onDeletePrescription = {}, onSaveLabReport = {}, onDeleteLabReport = {},
-            onSaveVaccination = {}, onDeleteVaccination = {}, onToastShown = {}, onShowMessage = {}
+            onSaveVaccination = {}, onDeleteVaccination = {},
+            onExportBackupJson = { "{}" }, onRestoreBackupJson = {},
+            onToastShown = {}, onShowMessage = {}
         )
     }
 }

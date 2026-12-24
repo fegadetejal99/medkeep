@@ -44,6 +44,12 @@ data class MedKeepUiState(
             return snapshot.todayLogs.filter { it.memberId == id }
         }
 
+    val memberRecentLogs: List<DoseLog>
+        get() {
+            val id = activeMember?.id ?: return emptyList()
+            return snapshot.recentLogs.filter { it.memberId == id }
+        }
+
     val memberPrescriptions: List<Prescription>
         get() {
             val id = activeMember?.id ?: return emptyList()
@@ -181,5 +187,18 @@ class MedKeepViewModel(application: Application) : AndroidViewModel(application)
     fun deleteVaccination(item: Vaccination) = viewModelScope.launch {
         repo.deleteVaccination(item.id)
         toastMessage.value = "Deleted vaccination"
+    }
+
+    suspend fun exportBackupJson(): String = repo.exportBackupJson()
+
+    fun restoreBackupJson(raw: String) = viewModelScope.launch {
+        runCatching { repo.restoreBackupJson(raw) }
+            .onSuccess { count ->
+                selectedMemberId.value = null
+                toastMessage.value = "Restored $count family profile(s)"
+            }
+            .onFailure { err ->
+                toastMessage.value = err.message ?: "Invalid backup file."
+            }
     }
 }

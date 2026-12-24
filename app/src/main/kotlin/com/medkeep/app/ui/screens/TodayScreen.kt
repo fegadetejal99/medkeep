@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -35,11 +36,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.medkeep.app.domain.AdherenceDay
 import com.medkeep.app.domain.MedKeepRules
 import com.medkeep.app.model.DoseLog
 import com.medkeep.app.model.DoseSlot
 import com.medkeep.app.model.FamilyMember
 import com.medkeep.app.model.Medicine
+import java.time.LocalDate
 import com.medkeep.app.ui.components.EmptyStateCard
 import com.medkeep.app.ui.components.SectionTitle
 import com.medkeep.app.ui.components.StockBadge
@@ -58,6 +61,7 @@ fun TodayScreen(
     member: FamilyMember,
     medicines: List<Medicine>,
     todayLogs: List<DoseLog>,
+    recentLogs: List<DoseLog>,
     todayIso: String,
     onTakeDose: (Medicine, DoseSlot) -> Unit,
     onUndoDose: (DoseLog, String) -> Unit,
@@ -75,6 +79,9 @@ fun TodayScreen(
     }
     val lowStockMeds = activeMeds.filter { MedKeepRules.isLowStock(it) }
     val progress = if (totalScheduled > 0) completedScheduled.toFloat() / totalScheduled.toFloat() else 0f
+    val todayDate = MedKeepRules.parseDateOrNull(todayIso) ?: LocalDate.now()
+    val adherenceDays = MedKeepRules.computeWeeklyAdherence(activeMeds, recentLogs, todayDate)
+    val streak = MedKeepRules.computeStreakDays(adherenceDays)
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -138,6 +145,12 @@ fun TodayScreen(
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
+            }
+        }
+
+        if (totalScheduled > 0) {
+            item {
+                AdherenceStripCard(days = adherenceDays, streak = streak)
             }
         }
 
@@ -230,6 +243,68 @@ fun TodayScreen(
                         onTake = { onTakeDose(med, DoseSlot.AS_NEEDED) },
                         onUndo = { if (latestPrn != null) onUndoDose(latestPrn, med.name) }
                     )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AdherenceStripCard(days: List<AdherenceDay>, streak: Int) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        border = BorderStroke(1.dp, BorderSubtle)
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("7-Day Adherence", style = MaterialTheme.typography.titleSmall, color = SlateInk)
+                Text(
+                    text = if (streak > 0) "$streak-day streak" else "Build a streak today",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (streak > 0) GreenOk else SlateMuted
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                days.forEach { day ->
+                    val bg = when {
+                        day.isComplete -> GreenOk
+                        day.taken > 0 -> AmberWarning
+                        else -> Color(0xFFE2E8F0)
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Box(
+                            modifier = Modifier
+                                .height(26.dp)
+                                .width(26.dp)
+                                .clip(CircleShape)
+                                .background(bg),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "${day.taken}",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (day.taken > 0) Color.White else SlateMuted
+                            )
+                        }
+                        Text(
+                            text = if (day.label == "Today") "Now" else day.label,
+                            fontSize = 10.sp,
+                            color = SlateMuted
+                        )
+                    }
                 }
             }
         }

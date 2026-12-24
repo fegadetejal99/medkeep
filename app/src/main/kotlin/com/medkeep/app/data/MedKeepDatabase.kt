@@ -6,6 +6,8 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import com.medkeep.app.model.BloodGroup
+import com.medkeep.app.model.Caregiver
+import com.medkeep.app.model.CaregiverRole
 import com.medkeep.app.model.DoseLog
 import com.medkeep.app.model.DoseSlot
 import com.medkeep.app.model.FamilyMember
@@ -73,12 +75,14 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
                 slot TEXT NOT NULL,
                 dose_amount REAL NOT NULL,
                 taken_at_ms INTEGER NOT NULL,
+                taken_by_name TEXT NOT NULL DEFAULT '',
                 FOREIGN KEY(medicine_id) REFERENCES medicines(id) ON DELETE CASCADE,
                 FOREIGN KEY(member_id) REFERENCES family_members(id) ON DELETE CASCADE
             )
             """.trimIndent()
         )
         db.execSQL("CREATE INDEX idx_dose_logs_date ON dose_logs(date_iso, member_id)")
+        createCaregiversTable(db)
         db.execSQL(
             """
             CREATE TABLE prescriptions (
@@ -129,7 +133,48 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Schema upgrades will live here as future versions are added.
+        if (oldVersion < 2) {
+            createCaregiversTable(db)
+            runCatching {
+                db.execSQL("ALTER TABLE dose_logs ADD COLUMN taken_by_name TEXT NOT NULL DEFAULT ''")
+            }
+            seedDefaultCaregiversIfEmpty(db)
+        }
+    }
+
+    private fun createCaregiversTable(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS caregivers (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                role TEXT NOT NULL,
+                phone TEXT NOT NULL DEFAULT '',
+                email TEXT NOT NULL DEFAULT '',
+                assigned_member_ids_csv TEXT NOT NULL DEFAULT '',
+                active INTEGER NOT NULL DEFAULT 1
+            )
+            """.trimIndent()
+        )
+    }
+
+    private fun seedDefaultCaregiversIfEmpty(db: SQLiteDatabase) {
+        val count = db.rawQuery("SELECT COUNT(*) FROM caregivers", null).use { c ->
+            if (c.moveToFirst()) c.getInt(0) else 0
+        }
+        if (count > 0) return
+        insertCaregiverInternal(
+            db,
+            Caregiver(name = "Aarav (Me)", role = CaregiverRole.OWNER)
+        )
+        insertCaregiverInternal(
+            db,
+            Caregiver(
+                name = "Priya (Sister)",
+                role = CaregiverRole.CO_CAREGIVER,
+                phone = "+91 98200 77889"
+            )
+        )
     }
 
     private fun seedSampleFamily(db: SQLiteDatabase) {
@@ -303,6 +348,27 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
                 facility = "Metro Hospital"
             )
         )
+        seedDefaultCaregiversIfEmpty(db)
+    }
+
+    // --- Caregivers (Shared Family Helpers) ---
+    fun listCaregivers(): List<Caregiver> = readableDatabase.rawQuery(
+        "SELECT * FROM caregivers ORDER BY CASE role WHEN 'OWNER' THEN 0 WHEN 'CO_CAREGIVER' THEN 1 ELSE 2 END, id ASC",
+        null
+    ).use { c -> generateSequence { if (c.moveToNext()) c.toCaregiver() else null }.toList() }
+
+    fun saveCaregiver(caregiver: Caregiver): Long {
+        val db = writableDatabase
+        return if (caregiver.id == 0L) {
+            insertCaregiverInternal(db, caregiver)
+        } else {
+            db.update("caregivers", caregiver.toValues(), "id = ?", arrayOf(caregiver.id.toString()))
+            caregiver.id
+        }
+    }
+
+    fun deleteCaregiver(caregiverId: Long) {
+        writableDatabase.delete("caregivers", "id = ?", arrayOf(caregiverId.toString()))
     }
 
     // --- Family Members ---
@@ -373,7 +439,8 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
         doseLogs = listAllDoseLogs(),
         prescriptions = listPrescriptions(),
         labReports = listLabReports(),
-        vaccinations = listVaccinations()
+        vaccinations = listVaccinations(),
+        caregivers = listCaregivers()
     )
 
     fun restoreFromBackup(payload: BackupPayload) {
@@ -386,6 +453,7 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
             db.delete("vaccinations", null, null)
             db.delete("medicines", null, null)
             db.delete("family_members", null, null)
+            db.delete("caregivers", null, null)
 
             payload.members.forEach { m ->
                 db.insert("family_members", null, m.toValues().apply { put("id", m.id) })
@@ -402,6 +470,7 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
                     put("slot", l.slot.name)
                     put("dose_amount", l.doseAmount)
                     put("taken_at_ms", l.takenAtEpochMs)
+                    put("taken_by_name", l.takenByName)
                 }
                 db.insert("dose_logs", null, v)
             }
@@ -414,13 +483,17 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
             payload.vaccinations.forEach { v ->
                 db.insert("vaccinations", null, v.toValues().apply { if (v.id > 0L) put("id", v.id) })
             }
+            payload.caregivers.forEach { c ->
+                db.insert("caregivers", null, c.toValues().apply { if (c.id > 0L) put("id", c.id) })
+            }
+            seedDefaultCaregiversIfEmpty(db)
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()
         }
     }
 
-    fun markDoseTaken(medicine: Medicine, dateIso: String, slot: DoseSlot) {
+    fun markDoseTaken(medicine: Medicine, dateIso: String, slot: DoseSlot, takenByName: String = "") {
         val db = writableDatabase
         db.beginTransaction()
         try {
@@ -431,6 +504,7 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
                 put("slot", slot.name)
                 put("dose_amount", medicine.doseAmount)
                 put("taken_at_ms", System.currentTimeMillis())
+                put("taken_by_name", takenByName.trim())
             }
             db.insert("dose_logs", null, values)
             db.execSQL(
@@ -627,6 +701,32 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
         notes = getString(getColumnIndexOrThrow("notes"))
     )
 
+    private fun insertCaregiverInternal(db: SQLiteDatabase, c: Caregiver): Long =
+        db.insert("caregivers", null, c.toValues())
+
+    private fun Caregiver.toValues() = ContentValues().apply {
+        put("name", name.trim())
+        put("role", role.name)
+        put("phone", phone.trim())
+        put("email", email.trim())
+        put("assigned_member_ids_csv", assignedMemberIds.sorted().joinToString(","))
+        put("active", if (active) 1 else 0)
+    }
+
+    private fun Cursor.toCaregiver(): Caregiver {
+        val csv = getString(getColumnIndexOrThrow("assigned_member_ids_csv"))
+        val assigned = csv.split(",").mapNotNull { it.trim().toLongOrNull() }.toSet()
+        return Caregiver(
+            id = getLong(getColumnIndexOrThrow("id")),
+            name = getString(getColumnIndexOrThrow("name")),
+            role = CaregiverRole.fromStored(getString(getColumnIndexOrThrow("role"))),
+            phone = getString(getColumnIndexOrThrow("phone")),
+            email = getString(getColumnIndexOrThrow("email")),
+            assignedMemberIds = assigned,
+            active = getInt(getColumnIndexOrThrow("active")) == 1
+        )
+    }
+
     private fun Cursor.toDoseLog() = DoseLog(
         id = getLong(getColumnIndexOrThrow("id")),
         medicineId = getLong(getColumnIndexOrThrow("medicine_id")),
@@ -634,7 +734,8 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
         dateIso = getString(getColumnIndexOrThrow("date_iso")),
         slot = DoseSlot.parseList(getString(getColumnIndexOrThrow("slot"))).firstOrNull() ?: DoseSlot.MORNING,
         doseAmount = getDouble(getColumnIndexOrThrow("dose_amount")),
-        takenAtEpochMs = getLong(getColumnIndexOrThrow("taken_at_ms"))
+        takenAtEpochMs = getLong(getColumnIndexOrThrow("taken_at_ms")),
+        takenByName = getColumnIndex("taken_by_name").let { if (it >= 0 && !isNull(it)) getString(it) else "" }
     )
 
     private fun Cursor.toPrescription() = Prescription(
@@ -673,6 +774,6 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
 
     companion object {
         private const val DB_NAME = "medkeep.db"
-        private const val DB_VERSION = 1
+        private const val DB_VERSION = 2
     }
 }

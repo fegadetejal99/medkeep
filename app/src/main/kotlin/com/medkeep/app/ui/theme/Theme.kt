@@ -14,6 +14,7 @@ private val MedKeepLightColors = lightColorScheme(
     onSecondary = Color.White,
     secondaryContainer = TealSoft,
     onSecondaryContainer = TealDark,
+    tertiary = TealBright,
     error = RedAlert,
     onError = Color.White,
     errorContainer = RedBg,
@@ -22,9 +23,10 @@ private val MedKeepLightColors = lightColorScheme(
     onBackground = SlateInk,
     surface = SurfaceCard,
     onSurface = SlateInk,
-    surfaceVariant = Color(0xFFF1F5F9),
+    surfaceVariant = SurfaceMuted,
     onSurfaceVariant = SlateMuted,
-    outline = BorderSubtle
+    outline = BorderSubtle,
+    outlineVariant = BorderSubtle
 )
 
 @Composable

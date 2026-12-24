@@ -7,6 +7,7 @@ Designed for everyday families managing daily doses, refills, prescriptions, lab
 ## Features
 
 - **Family Profiles:** Switch in one tap between Self, Mother, Father, Spouse, and Kids. Store blood group, age, allergies, chronic conditions, primary doctor, and emergency contact.
+- **Family Caregivers & Dose Attribution:** Add co-caregivers (spouse, siblings, adult children, or helpers/nurses), assign which family members they help manage, switch the active caregiver in one tap, record **who gave each dose** (`Logged by Priya (Sister)`) to prevent accidental double-dosing, and share a WhatsApp-ready **Care Handoff** summary.
 - **Today's Doses & Auto Stock Countdown:** Log doses by time slot (`Morning`, `Afternoon`, `Evening`, `Night`, `As Needed`). Taking a dose automatically decrements stock and flags low inventory (e.g. `4 left - refill soon`). Undo accidental logs atomically.
 - **7-Day Adherence & Streak:** Track daily completion dots and consecutive-day streaks directly on the Home screen.
 - **Daily Dose Reminder Notifications:** Offline `AlarmManager` alerts for Morning, Afternoon, Evening, and Night with custom times, reboot persistence (`BOOT_COMPLETED`), Android 13+ permission handling, and a one-tap test alert. Only notifies when doses are still pending (and summarizes low-stock refills).

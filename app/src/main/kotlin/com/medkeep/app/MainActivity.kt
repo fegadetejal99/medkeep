@@ -26,6 +26,9 @@ class MainActivity : ComponentActivity() {
                 MedKeepApp(
                     state = state,
                     onSelectMember = viewModel::selectMember,
+                    onSelectCaregiver = viewModel::selectCaregiver,
+                    onSaveCaregiver = viewModel::saveCaregiver,
+                    onDeleteCaregiver = viewModel::deleteCaregiver,
                     onSelectTab = viewModel::selectTab,
                     onSelectRecordFilter = viewModel::selectRecordFilter,
                     onSaveMember = viewModel::saveMember,

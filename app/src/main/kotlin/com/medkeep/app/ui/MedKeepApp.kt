@@ -3,11 +3,18 @@ package com.medkeep.app.ui
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -17,6 +24,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -27,7 +35,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -38,6 +48,8 @@ import com.medkeep.app.data.MedKeepSnapshot
 import com.medkeep.app.domain.MedKeepRules
 import com.medkeep.app.model.AppTab
 import com.medkeep.app.model.BloodGroup
+import com.medkeep.app.model.Caregiver
+import com.medkeep.app.model.CaregiverRole
 import com.medkeep.app.model.DoseLog
 import com.medkeep.app.model.DoseSlot
 import com.medkeep.app.model.FamilyMember
@@ -48,9 +60,13 @@ import com.medkeep.app.model.RecordFilter
 import com.medkeep.app.model.Relationship
 import com.medkeep.app.model.Vaccination
 import com.medkeep.app.pdf.EmergencyPdfGenerator
+import com.medkeep.app.ui.components.BrandMark
 import com.medkeep.app.ui.components.EmptyStateCard
 import com.medkeep.app.ui.components.FamilyMemberStrip
 import com.medkeep.app.ui.components.MedIcons
+import com.medkeep.app.ui.theme.BorderSubtle
+import com.medkeep.app.ui.theme.TealSoft
+import com.medkeep.app.ui.dialogs.CaregiversDialog
 import com.medkeep.app.ui.dialogs.ConfirmDeleteDialog
 import com.medkeep.app.ui.dialogs.LabReportDialog
 import com.medkeep.app.ui.dialogs.MedicineDialog
@@ -78,6 +94,9 @@ import kotlinx.coroutines.withContext
 fun MedKeepApp(
     state: MedKeepUiState,
     onSelectMember: (Long) -> Unit,
+    onSelectCaregiver: (Long) -> Unit,
+    onSaveCaregiver: (Caregiver) -> Unit,
+    onDeleteCaregiver: (Caregiver) -> Unit,
     onSelectTab: (AppTab) -> Unit,
     onSelectRecordFilter: (RecordFilter) -> Unit,
     onSaveMember: (FamilyMember) -> Unit,
@@ -114,6 +133,7 @@ fun MedKeepApp(
     var editingVax by remember { mutableStateOf<Vaccination?>(null) }
     var showVaxDialog by remember { mutableStateOf(false) }
     var showSettingsDialog by remember { mutableStateOf(false) }
+    var showCaregiversDialog by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<Triple<String, String, () -> Unit>?>(null) }
 
     LaunchedEffect(state.toastMessage) {
@@ -164,32 +184,70 @@ fun MedKeepApp(
             Column(modifier = Modifier.background(Color.White)) {
                 TopAppBar(
                     title = {
-                        Column {
-                            Text(
-                                text = "MedKeep",
-                                fontWeight = FontWeight.Bold,
-                                color = TealDark
-                            )
-                            Text(
-                                text = "Family Medicine & Prescription Companion",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            BrandMark()
+                            Column {
+                                Text(
+                                    text = "MedKeep",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = TealDark
+                                )
+                                Text(
+                                    text = buildString {
+                                        val who = activeMember?.name ?: "Family"
+                                        append(who)
+                                        state.activeCaregiver?.let { append("  |  ${it.name}") }
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1
+                                )
+                            }
                         }
                     },
                     actions = {
-                        IconButton(onClick = { showSettingsDialog = true }) {
-                            Icon(
-                                imageVector = MedIcons.Settings,
-                                contentDescription = "Reminders & Backup",
-                                tint = TealDark
-                            )
+                        Box(
+                            modifier = Modifier
+                                .padding(end = 6.dp)
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(TealSoft),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            IconButton(onClick = { showCaregiversDialog = true }) {
+                                Icon(
+                                    imageVector = MedIcons.Users,
+                                    contentDescription = "Family Caregivers",
+                                    tint = TealDark,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+                        Box(
+                            modifier = Modifier
+                                .padding(end = 8.dp)
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(TealSoft),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            IconButton(onClick = { showSettingsDialog = true }) {
+                                Icon(
+                                    imageVector = MedIcons.Settings,
+                                    contentDescription = "Reminders & Backup",
+                                    tint = TealDark,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
                 )
                 FamilyMemberStrip(
-                    members = state.snapshot.members,
+                    members = state.visibleMembers,
                     selectedMemberId = activeMember?.id,
                     onSelect = onSelectMember,
                     onAddMember = {
@@ -197,28 +255,31 @@ fun MedKeepApp(
                         showMemberDialog = true
                     }
                 )
+                HorizontalDivider(color = BorderSubtle)
             }
         },
         bottomBar = {
-            NavigationBar(containerColor = Color.White) {
-                AppTab.entries.forEach { tab ->
-                    val icon = when (tab) {
-                        AppTab.TODAY -> MedIcons.Calendar
-                        AppTab.MEDS -> MedIcons.Pill
-                        AppTab.RECORDS -> MedIcons.Folder
-                        AppTab.EMERGENCY -> MedIcons.Shield
-                    }
-                    NavigationBarItem(
-                        selected = state.selectedTab == tab,
-                        onClick = { onSelectTab(tab) },
-                        icon = { Icon(icon, contentDescription = tab.label) },
-                        label = { Text(tab.label) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = TealDark,
-                            selectedTextColor = TealDark,
-                            indicatorColor = TealContainer
+            Surface(shadowElevation = 8.dp, color = Color.White) {
+                NavigationBar(containerColor = Color.White, tonalElevation = 0.dp) {
+                    AppTab.entries.forEach { tab ->
+                        val icon = when (tab) {
+                            AppTab.TODAY -> MedIcons.Calendar
+                            AppTab.MEDS -> MedIcons.Pill
+                            AppTab.RECORDS -> MedIcons.Folder
+                            AppTab.EMERGENCY -> MedIcons.Shield
+                        }
+                        NavigationBarItem(
+                            selected = state.selectedTab == tab,
+                            onClick = { onSelectTab(tab) },
+                            icon = { Icon(icon, contentDescription = tab.label, modifier = Modifier.size(22.dp)) },
+                            label = { Text(tab.label, fontWeight = if (state.selectedTab == tab) FontWeight.Bold else FontWeight.Medium) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = TealDark,
+                                selectedTextColor = TealDark,
+                                indicatorColor = TealContainer
+                            )
                         )
-                    )
+                    }
                 }
             }
         },
@@ -227,7 +288,8 @@ fun MedKeepApp(
                 FloatingActionButton(
                     onClick = { openAddForCurrentTab() },
                     containerColor = TealPrimary,
-                    contentColor = Color.White
+                    contentColor = Color.White,
+                    shape = RoundedCornerShape(16.dp)
                 ) {
                     Icon(MedIcons.Plus, contentDescription = "Add")
                 }
@@ -474,6 +536,33 @@ fun MedKeepApp(
         )
     }
 
+    if (showCaregiversDialog) {
+        CaregiversDialog(
+            caregivers = state.snapshot.caregivers,
+            activeCaregiverId = state.activeCaregiver?.id,
+            allMembers = state.snapshot.members,
+            onDismiss = { showCaregiversDialog = false },
+            onSelectCaregiver = onSelectCaregiver,
+            onSaveCaregiver = onSaveCaregiver,
+            onDeleteCaregiver = onDeleteCaregiver,
+            onShareHandoff = {
+                val target = activeMember ?: return@CaregiversDialog
+                val handoff = MedKeepRules.buildCareHandoffText(
+                    caregiver = state.activeCaregiver,
+                    member = target,
+                    activeMedicines = state.memberMedicines.filter { it.active },
+                    todayLogs = state.memberTodayLogs
+                )
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_SUBJECT, "${target.name} - MedKeep Care Handoff")
+                    putExtra(Intent.EXTRA_TEXT, handoff)
+                }
+                context.startActivity(Intent.createChooser(send, "Share Care Handoff"))
+            }
+        )
+    }
+
     if (showSettingsDialog) {
         SettingsDialog(
             onDismiss = { showSettingsDialog = false },
@@ -518,9 +607,13 @@ private fun previewState(tab: AppTab): MedKeepUiState {
     return MedKeepUiState(
         snapshot = MedKeepSnapshot(
             members = listOf(mom, dad),
+            caregivers = listOf(
+                Caregiver(1, "Aarav (Me)", CaregiverRole.OWNER),
+                Caregiver(2, "Priya (Sister)", CaregiverRole.CO_CAREGIVER)
+            ),
             medicines = meds,
-            todayLogs = listOf(DoseLog(1, 2, 1, "2026-12-24", DoseSlot.MORNING, 1.0, 0L)),
-            recentLogs = listOf(DoseLog(1, 2, 1, "2026-12-24", DoseSlot.MORNING, 1.0, 0L)),
+            todayLogs = listOf(DoseLog(1, 2, 1, "2026-12-24", DoseSlot.MORNING, 1.0, 0L, "Priya (Sister)")),
+            recentLogs = listOf(DoseLog(1, 2, 1, "2026-12-24", DoseSlot.MORNING, 1.0, 0L, "Priya (Sister)")),
             prescriptions = listOf(Prescription(1, 1, "Meera Kulkarni", "City Care Clinic", "2026-12-06", "Quarterly Review")),
             labReports = listOf(LabReport(1, 1, "HbA1c & Glucose", "HealthLine Labs", "2026-12-02", "HbA1c 6.8%")),
             vaccinations = listOf(Vaccination(1, 1, "Influenza", "2026 Shot", "2026-01-10", "2027-01-05")),
@@ -538,7 +631,7 @@ private fun PreviewToday() {
     MedKeepTheme {
         MedKeepApp(
             state = previewState(AppTab.TODAY),
-            onSelectMember = {}, onSelectTab = {}, onSelectRecordFilter = {},
+            onSelectMember = {}, onSelectCaregiver = {}, onSaveCaregiver = {}, onDeleteCaregiver = {}, onSelectTab = {}, onSelectRecordFilter = {},
             onSaveMember = {}, onDeleteMember = {}, onSaveMedicine = {}, onDeleteMedicine = {},
             onRefillMedicine = { _, _ -> }, onTakeDose = { _, _ -> }, onUndoDose = { _, _ -> },
             onSavePrescription = {}, onDeletePrescription = {}, onSaveLabReport = {}, onDeleteLabReport = {},
@@ -555,7 +648,7 @@ private fun PreviewEmergency() {
     MedKeepTheme {
         MedKeepApp(
             state = previewState(AppTab.EMERGENCY),
-            onSelectMember = {}, onSelectTab = {}, onSelectRecordFilter = {},
+            onSelectMember = {}, onSelectCaregiver = {}, onSaveCaregiver = {}, onDeleteCaregiver = {}, onSelectTab = {}, onSelectRecordFilter = {},
             onSaveMember = {}, onDeleteMember = {}, onSaveMedicine = {}, onDeleteMedicine = {},
             onRefillMedicine = { _, _ -> }, onTakeDose = { _, _ -> }, onUndoDose = { _, _ -> },
             onSavePrescription = {}, onDeletePrescription = {}, onSaveLabReport = {}, onDeleteLabReport = {},

@@ -3,6 +3,8 @@ package com.medkeep.app.data
 import android.content.Context
 import android.net.Uri
 import com.medkeep.app.model.BloodGroup
+import com.medkeep.app.model.Caregiver
+import com.medkeep.app.model.CaregiverRole
 import com.medkeep.app.model.DoseLog
 import com.medkeep.app.model.DoseSlot
 import com.medkeep.app.model.FamilyMember
@@ -21,7 +23,8 @@ data class BackupPayload(
     val doseLogs: List<DoseLog>,
     val prescriptions: List<Prescription>,
     val labReports: List<LabReport>,
-    val vaccinations: List<Vaccination>
+    val vaccinations: List<Vaccination>,
+    val caregivers: List<Caregiver> = emptyList()
 )
 
 object MedKeepBackup {
@@ -29,8 +32,22 @@ object MedKeepBackup {
     fun encodeToJson(payload: BackupPayload): String {
         val root = JSONObject()
         root.put("format", "medkeep-backup")
-        root.put("version", 1)
+        root.put("version", 2)
         root.put("exportedAt", Instant.now().toString())
+
+        root.put("caregivers", JSONArray().apply {
+            payload.caregivers.forEach { c ->
+                put(JSONObject().apply {
+                    put("id", c.id)
+                    put("name", c.name)
+                    put("role", c.role.name)
+                    put("phone", c.phone)
+                    put("email", c.email)
+                    put("assignedMemberIds", JSONArray().apply { c.assignedMemberIds.sorted().forEach { put(it) } })
+                    put("active", c.active)
+                })
+            }
+        })
 
         root.put("members", JSONArray().apply {
             payload.members.forEach { m ->
@@ -82,6 +99,7 @@ object MedKeepBackup {
                     put("slot", l.slot.name)
                     put("doseAmount", l.doseAmount)
                     put("takenAtEpochMs", l.takenAtEpochMs)
+                    put("takenByName", l.takenByName)
                 })
             }
         })
@@ -188,7 +206,8 @@ object MedKeepBackup {
                 dateIso = o.getString("dateIso"),
                 slot = DoseSlot.parseList(o.optString("slot")).firstOrNull() ?: DoseSlot.MORNING,
                 doseAmount = o.optDouble("doseAmount", 1.0),
-                takenAtEpochMs = o.optLong("takenAtEpochMs", 0L)
+                takenAtEpochMs = o.optLong("takenAtEpochMs", 0L),
+                takenByName = o.optString("takenByName", "")
             )
         }
 
@@ -236,7 +255,23 @@ object MedKeepBackup {
             )
         }
 
-        return BackupPayload(members, medicines, logs, prescriptions, labReports, vaccinations)
+        val cgArr = root.optJSONArray("caregivers") ?: JSONArray()
+        val caregivers = (0 until cgArr.length()).map { i ->
+            val o = cgArr.getJSONObject(i)
+            val idsArr = o.optJSONArray("assignedMemberIds") ?: JSONArray()
+            val assigned = (0 until idsArr.length()).map { j -> idsArr.getLong(j) }.toSet()
+            Caregiver(
+                id = o.optLong("id", 0L),
+                name = o.getString("name"),
+                role = CaregiverRole.fromStored(o.optString("role")),
+                phone = o.optString("phone"),
+                email = o.optString("email"),
+                assignedMemberIds = assigned,
+                active = o.optBoolean("active", true)
+            )
+        }
+
+        return BackupPayload(members, medicines, logs, prescriptions, labReports, vaccinations, caregivers)
     }
 
     fun writeToUri(context: Context, uri: Uri, json: String) {

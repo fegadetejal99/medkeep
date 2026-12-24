@@ -5,7 +5,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.medkeep.app.data.MedKeepRepository
 import com.medkeep.app.data.MedKeepSnapshot
+import com.medkeep.app.domain.MedKeepRules
 import com.medkeep.app.model.AppTab
+import com.medkeep.app.model.Caregiver
 import com.medkeep.app.model.DoseLog
 import com.medkeep.app.model.DoseSlot
 import com.medkeep.app.model.FamilyMember
@@ -25,12 +27,22 @@ import kotlinx.coroutines.launch
 data class MedKeepUiState(
     val snapshot: MedKeepSnapshot = MedKeepSnapshot(),
     val selectedMemberId: Long? = null,
+    val activeCaregiverId: Long? = null,
     val selectedTab: AppTab = AppTab.TODAY,
     val recordFilter: RecordFilter = RecordFilter.PRESCRIPTIONS,
     val toastMessage: String? = null
 ) {
+    val activeCaregiver: Caregiver?
+        get() = snapshot.caregivers.firstOrNull { it.id == activeCaregiverId } ?: snapshot.caregivers.firstOrNull()
+
+    val visibleMembers: List<FamilyMember>
+        get() = MedKeepRules.visibleMembersFor(activeCaregiver, snapshot.members)
+
     val activeMember: FamilyMember?
-        get() = snapshot.members.firstOrNull { it.id == selectedMemberId } ?: snapshot.members.firstOrNull()
+        get() {
+            val pool = visibleMembers
+            return pool.firstOrNull { it.id == selectedMemberId } ?: pool.firstOrNull()
+        }
 
     val memberMedicines: List<Medicine>
         get() {
@@ -73,25 +85,26 @@ class MedKeepViewModel(application: Application) : AndroidViewModel(application)
 
     private val repo = MedKeepRepository(application)
     private val selectedMemberId = MutableStateFlow<Long?>(null)
+    private val activeCaregiverId = MutableStateFlow<Long?>(null)
     private val selectedTab = MutableStateFlow(AppTab.TODAY)
     private val recordFilter = MutableStateFlow(RecordFilter.PRESCRIPTIONS)
     private val toastMessage = MutableStateFlow<String?>(null)
 
     val uiState: StateFlow<MedKeepUiState> = combine(
-        repo.snapshot,
-        selectedMemberId,
-        selectedTab,
-        recordFilter,
-        toastMessage
-    ) { snapshot, memberId, tab, recFilter, toast ->
-        val resolvedId = when {
-            snapshot.members.isEmpty() -> null
-            memberId != null && snapshot.members.any { it.id == memberId } -> memberId
-            else -> snapshot.members.first().id
+        combine(repo.snapshot, selectedMemberId, activeCaregiverId) { s, mid, cid -> Triple(s, mid, cid) },
+        combine(selectedTab, recordFilter, toastMessage) { t, rf, msg -> Triple(t, rf, msg) }
+    ) { (snapshot, memberId, cgId), (tab, recFilter, toast) ->
+        val resolvedCg = snapshot.caregivers.firstOrNull { it.id == cgId } ?: snapshot.caregivers.firstOrNull()
+        val visible = MedKeepRules.visibleMembersFor(resolvedCg, snapshot.members)
+        val resolvedMemberId = when {
+            visible.isEmpty() -> null
+            memberId != null && visible.any { it.id == memberId } -> memberId
+            else -> visible.first().id
         }
         MedKeepUiState(
             snapshot = snapshot,
-            selectedMemberId = resolvedId,
+            selectedMemberId = resolvedMemberId,
+            activeCaregiverId = resolvedCg?.id,
             selectedTab = tab,
             recordFilter = recFilter,
             toastMessage = toast
@@ -104,6 +117,24 @@ class MedKeepViewModel(application: Application) : AndroidViewModel(application)
 
     fun selectMember(memberId: Long) {
         selectedMemberId.value = memberId
+    }
+
+    fun selectCaregiver(caregiverId: Long) {
+        activeCaregiverId.value = caregiverId
+        val cg = uiState.value.snapshot.caregivers.firstOrNull { it.id == caregiverId }
+        if (cg != null) toastMessage.value = "Logging as ${cg.name}"
+    }
+
+    fun saveCaregiver(caregiver: Caregiver) = viewModelScope.launch {
+        val id = repo.saveCaregiver(caregiver)
+        if (activeCaregiverId.value == null) activeCaregiverId.value = id
+        toastMessage.value = if (caregiver.id == 0L) "Added caregiver ${caregiver.name}" else "Updated ${caregiver.name}"
+    }
+
+    fun deleteCaregiver(caregiver: Caregiver) = viewModelScope.launch {
+        repo.deleteCaregiver(caregiver.id)
+        if (activeCaregiverId.value == caregiver.id) activeCaregiverId.value = null
+        toastMessage.value = "Removed ${caregiver.name}"
     }
 
     fun selectTab(tab: AppTab) {
@@ -150,8 +181,10 @@ class MedKeepViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun takeDose(medicine: Medicine, slot: DoseSlot) = viewModelScope.launch {
-        repo.takeDose(medicine, slot)
-        toastMessage.value = "Logged ${medicine.name} (${slot.label})"
+        val actor = uiState.value.activeCaregiver?.name ?: ""
+        repo.takeDose(medicine, slot, actor)
+        val by = if (actor.isNotBlank()) " by $actor" else ""
+        toastMessage.value = "Logged ${medicine.name} (${slot.label})$by"
     }
 
     fun undoDose(log: DoseLog, medName: String) = viewModelScope.launch {

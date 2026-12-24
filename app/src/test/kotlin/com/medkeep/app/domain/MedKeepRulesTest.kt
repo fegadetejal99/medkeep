@@ -1,6 +1,8 @@
 package com.medkeep.app.domain
 
 import com.medkeep.app.model.BloodGroup
+import com.medkeep.app.model.Caregiver
+import com.medkeep.app.model.CaregiverRole
 import com.medkeep.app.model.DoseLog
 import com.medkeep.app.model.DoseSlot
 import com.medkeep.app.model.FamilyMember
@@ -136,5 +138,24 @@ class MedKeepRulesTest {
 
         val withToday = days.dropLast(1) + days.last().copy(taken = 1)
         assertEquals(4, MedKeepRules.computeStreakDays(withToday))
+    }
+
+    @Test
+    fun caregivers_scopeVisibleMembersAndBuildHandoffText() {
+        val mom = FamilyMember(1, "Sunita (Mom)", Relationship.MOTHER)
+        val dad = FamilyMember(2, "Rajesh (Dad)", Relationship.FATHER)
+        val owner = Caregiver(1, "Aarav (Me)", CaregiverRole.OWNER)
+        val nurse = Caregiver(2, "Nurse Asha", CaregiverRole.HELPER, assignedMemberIds = setOf(1L))
+
+        assertEquals(listOf(mom, dad), MedKeepRules.visibleMembersFor(owner, listOf(mom, dad)))
+        assertEquals(listOf(mom), MedKeepRules.visibleMembersFor(nurse, listOf(mom, dad)))
+
+        val med1 = Medicine(1, 1, "Metformin", "500 mg", doseAmount = 1.0, slots = listOf(DoseSlot.MORNING, DoseSlot.NIGHT), stockCount = 4.0, refillThreshold = 6.0)
+        val logs = listOf(DoseLog(1, 1, 1, "2026-12-24", DoseSlot.MORNING, 1.0, 0L, "Nurse Asha"))
+        val handoff = MedKeepRules.buildCareHandoffText(nurse, mom, listOf(med1), logs, LocalDate.of(2026, 12, 24))
+        assertTrue(handoff.contains("Shared by: Nurse Asha (Helper)"))
+        assertTrue(handoff.contains("Morning: Metformin (by Nurse Asha)"))
+        assertTrue(handoff.contains("Night: Metformin"))
+        assertTrue(handoff.contains("LOW STOCK REFILLS"))
     }
 }

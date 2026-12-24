@@ -96,6 +96,27 @@ data class Medicine(
     val notes: String = ""
 )
 
+enum class CaregiverRole(val label: String) {
+    OWNER("Owner"),
+    CO_CAREGIVER("Co-Caregiver"),
+    HELPER("Helper");
+
+    companion object {
+        fun fromStored(value: String): CaregiverRole =
+            entries.firstOrNull { it.name == value || it.label.equals(value, ignoreCase = true) } ?: CO_CAREGIVER
+    }
+}
+
+data class Caregiver(
+    val id: Long = 0,
+    val name: String,
+    val role: CaregiverRole = CaregiverRole.CO_CAREGIVER,
+    val phone: String = "",
+    val email: String = "",
+    val assignedMemberIds: Set<Long> = emptySet(), // empty = all family members
+    val active: Boolean = true
+)
+
 data class DoseLog(
     val id: Long = 0,
     val medicineId: Long,
@@ -103,7 +124,8 @@ data class DoseLog(
     val dateIso: String,
     val slot: DoseSlot,
     val doseAmount: Double,
-    val takenAtEpochMs: Long
+    val takenAtEpochMs: Long,
+    val takenByName: String = ""
 )
 
 data class Prescription(

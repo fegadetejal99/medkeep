@@ -1,14 +1,17 @@
 package com.medkeep.app.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -17,9 +20,10 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -29,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.medkeep.app.domain.MedKeepRules
@@ -36,13 +41,20 @@ import com.medkeep.app.model.FamilyMember
 import com.medkeep.app.model.Medicine
 import com.medkeep.app.ui.components.EmptyStateCard
 import com.medkeep.app.ui.components.InfoChip
+import com.medkeep.app.ui.components.MedIcons
+import com.medkeep.app.ui.components.SearchField
 import com.medkeep.app.ui.components.StockBadge
+import com.medkeep.app.ui.components.StockLevelBar
 import com.medkeep.app.ui.theme.BorderSubtle
 import com.medkeep.app.ui.theme.RedAlert
+import com.medkeep.app.ui.theme.RedBg
 import com.medkeep.app.ui.theme.SlateInk
 import com.medkeep.app.ui.theme.SlateMuted
+import com.medkeep.app.ui.theme.SurfaceCard
 import com.medkeep.app.ui.theme.TealContainer
 import com.medkeep.app.ui.theme.TealDark
+import com.medkeep.app.ui.theme.TealPrimary
+import com.medkeep.app.ui.theme.TealSoft
 
 private enum class MedFilter(val label: String) {
     ALL("All"),
@@ -82,17 +94,14 @@ fun MedsScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 104.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            OutlinedTextField(
+            SearchField(
                 value = search,
                 onValueChange = { search = it },
-                placeholder = { Text("Search medicine, strength, doctor...") },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth()
+                placeholder = "Search medicine, strength, doctor..."
             )
         }
         item {
@@ -110,6 +119,7 @@ fun MedsScreen(
                     FilterChip(
                         selected = filter == option,
                         onClick = { filter = option },
+                        shape = RoundedCornerShape(999.dp),
                         label = { Text("${option.label} ($count)") },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = TealContainer,
@@ -125,7 +135,7 @@ fun MedsScreen(
                 EmptyStateCard(
                     title = if (medicines.isEmpty()) "No medicines yet" else "No matching medicines",
                     subtitle = if (medicines.isEmpty()) "Add ${member.name}'s daily medicines and stock counts to start tracking."
-                    else "Try switching the filter chip above.",
+                    else "Try adjusting your search or filter.",
                     actionLabel = if (medicines.isEmpty()) "+ Add Medicine" else null,
                     onAction = if (medicines.isEmpty()) onAddMedicine else null
                 )
@@ -134,20 +144,35 @@ fun MedsScreen(
             items(filtered, key = { it.id }) { med ->
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    border = BorderStroke(1.dp, BorderSubtle)
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = SurfaceCard),
+                    border = BorderStroke(1.dp, BorderSubtle),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                 ) {
                     Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalAlignment = Alignment.Top
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(TealSoft),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = MedIcons.Pill,
+                                    contentDescription = null,
+                                    tint = TealPrimary,
+                                    modifier = Modifier.size(21.dp)
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(
                                     text = listOf(med.name, med.strength).filter { it.isNotBlank() }.joinToString(" "),
                                     style = MaterialTheme.typography.titleMedium,
@@ -161,42 +186,49 @@ fun MedsScreen(
                             }
                             StockBadge(medicine = med)
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            med.slots.forEach { slot -> InfoChip(slot.label) }
-                            if (!med.active) InfoChip("Paused", bg = Color(0xFFFEE2E2), fg = RedAlert)
+
+                        StockLevelBar(med)
+
+                        Row(
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            med.slots.forEach { slot -> InfoChip(slot.label, bg = TealSoft, fg = TealDark) }
+                            if (!med.active) InfoChip("Paused", bg = RedBg, fg = RedAlert)
                         }
+
                         if (med.instructions.isNotBlank() || med.prescribedBy.isNotBlank()) {
                             Text(
-                                text = listOf(med.instructions, med.prescribedBy.takeIf { it.isNotBlank() }?.let { "By $it" })
-                                    .filterNotNull().filter { it.isNotBlank() }.joinToString("  |  "),
+                                text = listOf(
+                                    med.instructions,
+                                    med.prescribedBy.takeIf { it.isNotBlank() }?.let { "By $it" }
+                                ).filterNotNull().filter { it.isNotBlank() }.joinToString("  |  "),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = SlateMuted
                             )
                         }
                         if (med.notes.isNotBlank()) {
-                            Text(
-                                text = med.notes,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = SlateInk
-                            )
+                            Text(text = med.notes, style = MaterialTheme.typography.bodySmall, color = SlateInk)
                         }
+
+                        HorizontalDivider(color = BorderSubtle)
+
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             OutlinedButton(
                                 onClick = { onRefillMedicine(med) },
                                 shape = RoundedCornerShape(10.dp),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                                border = BorderStroke(1.dp, TealPrimary.copy(alpha = 0.4f)),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                             ) {
-                                Text("Refill +")
+                                Text("Refill +", color = TealDark)
                             }
-                            TextButton(onClick = { onEditMedicine(med) }) {
-                                Text("Edit")
-                            }
-                            TextButton(onClick = { onDeleteMedicine(med) }) {
-                                Text("Delete", color = RedAlert)
+                            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                TextButton(onClick = { onEditMedicine(med) }) { Text("Edit") }
+                                TextButton(onClick = { onDeleteMedicine(med) }) { Text("Delete", color = RedAlert) }
                             }
                         }
                     }

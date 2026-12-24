@@ -1,6 +1,7 @@
 package com.medkeep.app.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -21,18 +23,21 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,19 +47,30 @@ import com.medkeep.app.model.DoseLog
 import com.medkeep.app.model.DoseSlot
 import com.medkeep.app.model.FamilyMember
 import com.medkeep.app.model.Medicine
-import java.time.LocalDate
 import com.medkeep.app.ui.components.EmptyStateCard
+import com.medkeep.app.ui.components.MedIcons
 import com.medkeep.app.ui.components.SectionTitle
 import com.medkeep.app.ui.components.StockBadge
+import com.medkeep.app.ui.components.StockLevelBar
+import com.medkeep.app.ui.theme.AmberAccent
 import com.medkeep.app.ui.theme.AmberBg
+import com.medkeep.app.ui.theme.AmberBorder
 import com.medkeep.app.ui.theme.AmberWarning
 import com.medkeep.app.ui.theme.BorderSubtle
+import com.medkeep.app.ui.theme.GreenAccent
 import com.medkeep.app.ui.theme.GreenBg
+import com.medkeep.app.ui.theme.GreenBorder
 import com.medkeep.app.ui.theme.GreenOk
 import com.medkeep.app.ui.theme.SlateInk
 import com.medkeep.app.ui.theme.SlateMuted
+import com.medkeep.app.ui.theme.SurfaceCard
+import com.medkeep.app.ui.theme.SurfaceMuted
+import com.medkeep.app.ui.theme.TealBright
 import com.medkeep.app.ui.theme.TealDark
+import com.medkeep.app.ui.theme.TealDeep
 import com.medkeep.app.ui.theme.TealPrimary
+import com.medkeep.app.ui.theme.TealSoft
+import java.time.LocalDate
 
 @Composable
 fun TodayScreen(
@@ -85,112 +101,173 @@ fun TodayScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 104.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        // Hero Wellness Card with Circular Progress Ring
         item {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(Brush.linearGradient(listOf(TealPrimary, TealDark)))
-                    .padding(18.dp)
+            Card(
+                shape = RoundedCornerShape(24.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Brush.linearGradient(listOf(TealDeep, TealPrimary, TealBright)))
+                ) {
+                    // Subtle decorative translucent glow arcs
+                    Canvas(modifier = Modifier.matchParentSize()) {
+                        drawCircle(
+                            color = Color.White.copy(alpha = 0.08f),
+                            radius = size.height * 0.85f,
+                            center = Offset(size.width * 0.96f, size.height * 0.1f)
+                        )
+                        drawCircle(
+                            color = Color.White.copy(alpha = 0.05f),
+                            radius = size.height * 0.55f,
+                            center = Offset(size.width * 0.12f, size.height * 1.05f)
+                        )
+                    }
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(20.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
-                            Text(
-                                text = "Today's Doses",
-                                color = Color(0xFFCCFBF1),
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                            Text(
-                                text = if (totalScheduled == 0) "No scheduled doses"
-                                else "$completedScheduled of $totalScheduled taken",
-                                color = Color.White,
-                                fontSize = 22.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = Color.White.copy(alpha = 0.16f)
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = Color.White.copy(alpha = 0.18f)
+                            ) {
+                                Text(
+                                    text = MedKeepRules.formatDisplayDate(todayIso),
+                                    color = Color.White,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
                             Text(
-                                text = MedKeepRules.formatDisplayDate(todayIso),
+                                text = when {
+                                    totalScheduled == 0 -> "All clear today"
+                                    completedScheduled >= totalScheduled -> "All doses done"
+                                    else -> "${totalScheduled - completedScheduled} dose(s) left"
+                                },
                                 color = Color.White,
-                                style = MaterialTheme.typography.labelMedium,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                style = MaterialTheme.typography.headlineSmall
                             )
+                            Text(
+                                text = member.name,
+                                color = Color(0xFFCCFBF1),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                HeroMiniPill("${activeMeds.size} active")
+                                if (lowStockMeds.isNotEmpty()) {
+                                    HeroMiniPill("${lowStockMeds.size} low stock", Color(0xFFFDE68A).copy(alpha = 0.28f))
+                                }
+                            }
                         }
-                    }
-                    if (totalScheduled > 0) {
-                        LinearProgressIndicator(
-                            progress = { progress },
-                            color = Color.White,
-                            trackColor = Color.White.copy(alpha = 0.25f),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(7.dp)
-                                .clip(RoundedCornerShape(999.dp))
+
+                        Spacer(Modifier.width(12.dp))
+
+                        ProgressRing(
+                            progress = progress,
+                            centerText = if (totalScheduled == 0) "0" else "$completedScheduled/$totalScheduled",
+                            subText = if (totalScheduled == 0) "Meds" else "Taken"
                         )
                     }
-                    Text(
-                        text = "${member.name}  |  ${activeMeds.size} active med(s)  |  ${lowStockMeds.size} low stock",
-                        color = Color(0xFFCCFBF1),
-                        style = MaterialTheme.typography.bodySmall
-                    )
                 }
             }
         }
 
+        // 7-Day Adherence & Streak Card
         if (totalScheduled > 0) {
             item {
                 AdherenceStripCard(days = adherenceDays, streak = streak)
             }
         }
 
+        // Refill Alert Card
         if (lowStockMeds.isNotEmpty()) {
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(containerColor = AmberBg),
-                    border = BorderStroke(1.dp, AmberWarning.copy(alpha = 0.35f))
+                    border = BorderStroke(1.dp, AmberBorder)
                 ) {
                     Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Text(
-                            text = "Refill Alerts (${lowStockMeds.size})",
-                            color = AmberWarning,
-                            style = MaterialTheme.typography.titleSmall
-                        )
-                        lowStockMeds.forEach { med ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(AmberAccent.copy(alpha = 0.16f)),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = listOf(med.name, med.strength).filter { it.isNotBlank() }.joinToString(" "),
-                                        color = SlateInk,
-                                        style = MaterialTheme.typography.labelMedium
-                                    )
-                                    Text(
-                                        text = MedKeepRules.stockBadgeText(med),
-                                        color = AmberWarning,
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
-                                }
-                                TextButton(onClick = { onQuickRefill(med) }) {
-                                    Text("Refill +", color = TealDark, fontWeight = FontWeight.Bold)
+                                Icon(
+                                    imageVector = MedIcons.AlertTriangle,
+                                    contentDescription = null,
+                                    tint = AmberWarning,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                            Text(
+                                text = "Refill Soon (${lowStockMeds.size})",
+                                color = AmberWarning,
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                        }
+                        lowStockMeds.forEach { med ->
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = SurfaceCard,
+                                border = BorderStroke(1.dp, AmberBorder.copy(alpha = 0.8f))
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Text(
+                                            text = listOf(med.name, med.strength).filter { it.isNotBlank() }.joinToString(" "),
+                                            color = SlateInk,
+                                            style = MaterialTheme.typography.titleSmall
+                                        )
+                                        Text(
+                                            text = MedKeepRules.stockBadgeText(med),
+                                            color = AmberWarning,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                        StockLevelBar(med, modifier = Modifier.padding(end = 12.dp))
+                                    }
+                                    Button(
+                                        onClick = { onQuickRefill(med) },
+                                        shape = RoundedCornerShape(10.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = TealPrimary),
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                                    ) {
+                                        Text("Refill +", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                    }
                                 }
                             }
                         }
@@ -213,7 +290,11 @@ fun TodayScreen(
                 val medsInSlot = activeMeds.filter { slot in it.slots }
                 if (medsInSlot.isNotEmpty()) {
                     item(key = "hdr_${slot.name}") {
-                        SectionTitle(text = slot.label, trailing = slot.timeHint, modifier = Modifier.padding(top = 4.dp))
+                        SectionTitle(
+                            text = slot.label,
+                            trailing = slot.timeHint,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
                     }
                     items(medsInSlot, key = { "${slot.name}_${it.id}" }) { med ->
                         val log = todayLogs.firstOrNull { it.medicineId == med.id && it.slot == slot }
@@ -231,7 +312,11 @@ fun TodayScreen(
             val prnMeds = activeMeds.filter { DoseSlot.AS_NEEDED in it.slots }
             if (prnMeds.isNotEmpty()) {
                 item(key = "hdr_prn") {
-                    SectionTitle(text = "As Needed", trailing = "Tap whenever taken", modifier = Modifier.padding(top = 4.dp))
+                    SectionTitle(
+                        text = "As Needed",
+                        trailing = "Tap whenever taken",
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
                 }
                 items(prnMeds, key = { "prn_${it.id}" }) { med ->
                     val latestPrn = todayLogs.firstOrNull { it.medicineId == med.id && it.slot == DoseSlot.AS_NEEDED }
@@ -250,16 +335,73 @@ fun TodayScreen(
 }
 
 @Composable
+private fun HeroMiniPill(text: String, bg: Color = Color.White.copy(alpha = 0.16f)) {
+    Surface(shape = RoundedCornerShape(999.dp), color = bg) {
+        Text(
+            text = text,
+            color = Color.White,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+        )
+    }
+}
+
+@Composable
+private fun ProgressRing(progress: Float, centerText: String, subText: String) {
+    Box(modifier = Modifier.size(86.dp), contentAlignment = Alignment.Center) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val stroke = 8.dp.toPx()
+            val inset = stroke / 2f
+            val arcSize = Size(size.width - stroke, size.height - stroke)
+            drawArc(
+                color = Color.White.copy(alpha = 0.22f),
+                startAngle = 0f,
+                sweepAngle = 360f,
+                useCenter = false,
+                topLeft = Offset(inset, inset),
+                size = arcSize,
+                style = Stroke(width = stroke, cap = StrokeCap.Round)
+            )
+            drawArc(
+                color = Color.White,
+                startAngle = -90f,
+                sweepAngle = 360f * progress.coerceIn(0f, 1f),
+                useCenter = false,
+                topLeft = Offset(inset, inset),
+                size = arcSize,
+                style = Stroke(width = stroke, cap = StrokeCap.Round)
+            )
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = centerText,
+                color = Color.White,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.ExtraBold
+            )
+            Text(
+                text = subText,
+                color = Color(0xFFCCFBF1),
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+    }
+}
+
+@Composable
 private fun AdherenceStripCard(days: List<AdherenceDay>, streak: Int) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(1.dp, BorderSubtle)
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceCard),
+        border = BorderStroke(1.dp, BorderSubtle),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -267,42 +409,62 @@ private fun AdherenceStripCard(days: List<AdherenceDay>, streak: Int) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("7-Day Adherence", style = MaterialTheme.typography.titleSmall, color = SlateInk)
-                Text(
-                    text = if (streak > 0) "$streak-day streak" else "Build a streak today",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (streak > 0) GreenOk else SlateMuted
-                )
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = if (streak > 0) GreenBg else SurfaceMuted,
+                    border = BorderStroke(0.8.dp, if (streak > 0) GreenBorder else BorderSubtle)
+                ) {
+                    Text(
+                        text = if (streak > 0) "$streak-day streak" else "Start streak",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (streak > 0) GreenOk else SlateMuted,
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                    )
+                }
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 days.forEach { day ->
+                    val isToday = day.label == "Today"
                     val bg = when {
-                        day.isComplete -> GreenOk
-                        day.taken > 0 -> AmberWarning
-                        else -> Color(0xFFE2E8F0)
+                        day.isComplete -> GreenAccent
+                        day.taken > 0 -> AmberAccent
+                        else -> SurfaceMuted
                     }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
                         Box(
                             modifier = Modifier
-                                .height(26.dp)
-                                .width(26.dp)
-                                .clip(CircleShape)
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(11.dp))
                                 .background(bg),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = "${day.taken}",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (day.taken > 0) Color.White else SlateMuted
-                            )
+                            if (day.isComplete) {
+                                Icon(
+                                    imageVector = MedIcons.Check,
+                                    contentDescription = "Complete",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            } else {
+                                Text(
+                                    text = "${day.taken}",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (day.taken > 0) Color.White else SlateMuted
+                                )
+                            }
                         }
                         Text(
-                            text = if (day.label == "Today") "Now" else day.label,
+                            text = if (isToday) "Now" else day.label,
                             fontSize = 10.sp,
-                            color = SlateMuted
+                            fontWeight = if (isToday) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isToday) TealDark else SlateMuted
                         )
                     }
                 }
@@ -321,19 +483,44 @@ private fun DoseCard(
     onUndo: () -> Unit
 ) {
     val isDone = takenLog != null && !allowRepeat
+    val slotTint = when (slot) {
+        DoseSlot.MORNING -> Color(0xFFFEF3C7) to Color(0xFFB45309)
+        DoseSlot.AFTERNOON -> Color(0xFFE0F2FE) to Color(0xFF0369A1)
+        DoseSlot.EVENING -> Color(0xFFFFEDD5) to Color(0xFFC2410C)
+        DoseSlot.NIGHT -> Color(0xFFEDE9FE) to Color(0xFF5B21B6)
+        DoseSlot.AS_NEEDED -> TealSoft to TealDark
+    }
+
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = if (isDone) GreenBg.copy(alpha = 0.45f) else Color.White),
-        border = BorderStroke(1.dp, if (isDone) GreenOk.copy(alpha = 0.35f) else BorderSubtle)
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isDone) GreenBg.copy(alpha = 0.6f) else SurfaceCard
+        ),
+        border = BorderStroke(1.dp, if (isDone) GreenBorder else BorderSubtle),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (isDone) 0.dp else 1.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(14.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(if (isDone) GreenAccent.copy(alpha = 0.14f) else slotTint.first),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = if (isDone) MedIcons.Check else MedIcons.Pill,
+                    contentDescription = null,
+                    tint = if (isDone) GreenOk else slotTint.second,
+                    modifier = Modifier.size(21.dp)
+                )
+            }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = listOf(medicine.name, medicine.strength).filter { it.isNotBlank() }.joinToString(" "),
@@ -348,26 +535,37 @@ private fun DoseCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = SlateMuted
                 )
+                if (takenLog != null && takenLog.takenByName.isNotBlank()) {
+                    Text(
+                        text = "Logged by ${takenLog.takenByName}",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Medium,
+                        color = GreenOk
+                    )
+                }
                 StockBadge(medicine = medicine)
             }
-            Spacer(Modifier.width(10.dp))
             if (isDone) {
                 OutlinedButton(
                     onClick = onUndo,
-                    shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, GreenOk.copy(alpha = 0.5f)),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, GreenBorder),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
                 ) {
-                    Text("Taken (Undo)", color = GreenOk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Undo", color = GreenOk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
             } else {
                 Button(
                     onClick = onTake,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = TealPrimary),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 9.dp)
                 ) {
-                    Text(if (allowRepeat && takenLog != null) "Log Again" else "Take", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        text = if (allowRepeat && takenLog != null) "Log +" else "Take",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             }
         }

@@ -1,6 +1,7 @@
 package com.medkeep.app.data
 
 import android.content.Context
+import com.medkeep.app.model.Caregiver
 import com.medkeep.app.model.DoseLog
 import com.medkeep.app.model.DoseSlot
 import com.medkeep.app.model.FamilyMember
@@ -17,6 +18,7 @@ import java.time.LocalDate
 
 data class MedKeepSnapshot(
     val members: List<FamilyMember> = emptyList(),
+    val caregivers: List<Caregiver> = emptyList(),
     val medicines: List<Medicine> = emptyList(),
     val todayLogs: List<DoseLog> = emptyList(),
     val recentLogs: List<DoseLog> = emptyList(),
@@ -39,6 +41,7 @@ class MedKeepRepository(context: Context) {
         val weekStartIso = today.minusDays(6).toString()
         _snapshot.value = MedKeepSnapshot(
             members = db.listMembers(),
+            caregivers = db.listCaregivers(),
             medicines = db.listMedicines(),
             todayLogs = db.listDoseLogsForDate(todayIso),
             recentLogs = db.listDoseLogsSince(weekStartIso),
@@ -91,9 +94,20 @@ class MedKeepRepository(context: Context) {
         refresh()
     }
 
-    suspend fun takeDose(medicine: Medicine, slot: DoseSlot) {
+    suspend fun saveCaregiver(caregiver: Caregiver): Long {
+        val id = withContext(Dispatchers.IO) { db.saveCaregiver(caregiver) }
+        refresh()
+        return id
+    }
+
+    suspend fun deleteCaregiver(caregiverId: Long) {
+        withContext(Dispatchers.IO) { db.deleteCaregiver(caregiverId) }
+        refresh()
+    }
+
+    suspend fun takeDose(medicine: Medicine, slot: DoseSlot, takenByName: String = "") {
         val todayIso = LocalDate.now().toString()
-        withContext(Dispatchers.IO) { db.markDoseTaken(medicine, todayIso, slot) }
+        withContext(Dispatchers.IO) { db.markDoseTaken(medicine, todayIso, slot, takenByName) }
         refresh()
     }
 

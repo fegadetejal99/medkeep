@@ -1,5 +1,7 @@
 package com.medkeep.app.domain
 
+import com.medkeep.app.model.Caregiver
+import com.medkeep.app.model.CaregiverRole
 import com.medkeep.app.model.DoseLog
 import com.medkeep.app.model.DoseSlot
 import com.medkeep.app.model.FamilyMember
@@ -164,6 +166,60 @@ object MedKeepRules {
         }
         return streak
     }
+
+    fun visibleMembersFor(caregiver: Caregiver?, allMembers: List<FamilyMember>): List<FamilyMember> {
+        if (caregiver == null || caregiver.role == CaregiverRole.OWNER || caregiver.assignedMemberIds.isEmpty()) {
+            return allMembers
+        }
+        return allMembers.filter { it.id in caregiver.assignedMemberIds }
+    }
+
+    fun buildCareHandoffText(
+        caregiver: Caregiver?,
+        member: FamilyMember,
+        activeMedicines: List<Medicine>,
+        todayLogs: List<DoseLog>,
+        today: LocalDate = LocalDate.now()
+    ): String = buildString {
+        appendLine("MEDKEEP CARE HANDOFF")
+        appendLine("--------------------")
+        appendLine("Patient: ${member.name} (${member.relationship.label})")
+        appendLine("Date: ${today.format(DISPLAY_DATE)}")
+        if (caregiver != null) appendLine("Shared by: ${caregiver.name} (${caregiver.role.label})")
+        appendLine()
+        val scheduled = activeMedicines.flatMap { med ->
+            med.slots.filter { it != DoseSlot.AS_NEEDED }.map { med to it }
+        }
+        val taken = scheduled.filter { (med, slot) -> todayLogs.any { it.medicineId == med.id && it.slot == slot } }
+        val pending = scheduled.filterNot { (med, slot) -> todayLogs.any { it.medicineId == med.id && it.slot == slot } }
+        appendLine("TAKEN TODAY (${taken.size})")
+        if (taken.isEmpty()) {
+            appendLine("- None logged yet")
+        } else {
+            taken.forEach { (med, slot) ->
+                val log = todayLogs.firstOrNull { it.medicineId == med.id && it.slot == slot }
+                val by = log?.takenByName?.takeIf { it.isNotBlank() }?.let { " (by $it)" } ?: ""
+                appendLine("- ${slot.label}: ${med.name}$by")
+            }
+        }
+        appendLine()
+        appendLine("STILL PENDING (${pending.size})")
+        if (pending.isEmpty()) {
+            appendLine("- All scheduled doses complete!")
+        } else {
+            pending.forEach { (med, slot) ->
+                appendLine("- ${slot.label}: ${med.name} (${formatAmount(med.doseAmount)} ${med.unit})")
+            }
+        }
+        val low = activeMedicines.filter { isLowStock(it) }
+        if (low.isNotEmpty()) {
+            appendLine()
+            appendLine("LOW STOCK REFILLS")
+            low.forEach { appendLine("- ${it.name}: ${stockBadgeText(it)}") }
+        }
+        appendLine()
+        appendLine("Tip: Share the JSON backup from MedKeep Settings to sync records to another phone.")
+    }.trimEnd()
 
     fun buildEmergencySummaryText(
         member: FamilyMember,

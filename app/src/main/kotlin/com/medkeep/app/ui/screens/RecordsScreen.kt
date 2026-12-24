@@ -1,13 +1,16 @@
 package com.medkeep.app.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -15,9 +18,9 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -27,8 +30,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.medkeep.app.domain.MedKeepRules
 import com.medkeep.app.model.FamilyMember
 import com.medkeep.app.model.LabReport
@@ -37,13 +43,16 @@ import com.medkeep.app.model.RecordFilter
 import com.medkeep.app.model.Vaccination
 import com.medkeep.app.ui.components.EmptyStateCard
 import com.medkeep.app.ui.components.InfoChip
+import com.medkeep.app.ui.components.SearchField
 import com.medkeep.app.ui.components.VaccineBadge
 import com.medkeep.app.ui.theme.BorderSubtle
 import com.medkeep.app.ui.theme.RedAlert
 import com.medkeep.app.ui.theme.SlateInk
 import com.medkeep.app.ui.theme.SlateMuted
+import com.medkeep.app.ui.theme.SurfaceCard
 import com.medkeep.app.ui.theme.TealContainer
 import com.medkeep.app.ui.theme.TealDark
+import com.medkeep.app.ui.theme.TealPrimary
 import com.medkeep.app.ui.theme.TealSoft
 
 @Composable
@@ -87,17 +96,14 @@ fun RecordsScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 104.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            OutlinedTextField(
+            SearchField(
                 value = search,
                 onValueChange = { search = it },
-                placeholder = { Text("Search doctor, lab test, vaccine...") },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth()
+                placeholder = "Search doctor, lab test, vaccine..."
             )
         }
         item {
@@ -106,6 +112,7 @@ fun RecordsScreen(
                     FilterChip(
                         selected = filter == tab,
                         onClick = { onFilterChange(tab) },
+                        shape = RoundedCornerShape(999.dp),
                         label = { Text(tab.label) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = TealContainer,
@@ -130,7 +137,10 @@ fun RecordsScreen(
                     }
                 } else {
                     items(filteredRx, key = { "rx_${it.id}" }) { rx ->
-                        RecordCard(
+                        VaultRecordCard(
+                            tag = "RX",
+                            tagBg = Color(0xFFE0F2FE),
+                            tagFg = Color(0xFF0369A1),
                             title = "Dr. ${rx.doctorName}",
                             subtitle = listOf(MedKeepRules.formatDisplayDate(rx.dateIso), rx.clinicName)
                                 .filter { it.isNotBlank() }.joinToString("  |  "),
@@ -158,7 +168,10 @@ fun RecordsScreen(
                     }
                 } else {
                     items(filteredLabs, key = { "lab_${it.id}" }) { lab ->
-                        RecordCard(
+                        VaultRecordCard(
+                            tag = "LAB",
+                            tagBg = Color(0xFFEDE9FE),
+                            tagFg = Color(0xFF5B21B6),
                             title = lab.testName,
                             subtitle = listOf(MedKeepRules.formatDisplayDate(lab.dateIso), lab.labName)
                                 .filter { it.isNotBlank() }.joinToString("  |  "),
@@ -189,20 +202,22 @@ fun RecordsScreen(
                         val status = MedKeepRules.vaccineStatus(vax)
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color.White),
-                            border = BorderStroke(1.dp, BorderSubtle)
+                            shape = RoundedCornerShape(20.dp),
+                            colors = CardDefaults.cardColors(containerColor = SurfaceCard),
+                            border = BorderStroke(1.dp, BorderSubtle),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                         ) {
                             Column(
-                                modifier = Modifier.padding(14.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                                     verticalAlignment = Alignment.Top
                                 ) {
-                                    Column(modifier = Modifier.weight(1f)) {
+                                    TagSquare("VAX", TealSoft, TealDark)
+                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                         Text(vax.vaccineName, style = MaterialTheme.typography.titleMedium, color = SlateInk)
                                         Text(
                                             text = "${vax.doseLabel}  |  Given ${MedKeepRules.formatDisplayDate(vax.givenDateIso)}",
@@ -226,7 +241,8 @@ fun RecordsScreen(
                                         color = SlateMuted
                                     )
                                 }
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                HorizontalDivider(color = BorderSubtle)
+                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     TextButton(onClick = { onEditVaccination(vax) }) { Text("Edit") }
                                     TextButton(onClick = { onDeleteVaccination(vax) }) { Text("Delete", color = RedAlert) }
                                 }
@@ -240,7 +256,29 @@ fun RecordsScreen(
 }
 
 @Composable
-private fun RecordCard(
+private fun TagSquare(label: String, bg: Color, fg: Color) {
+    Box(
+        modifier = Modifier
+            .size(44.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(bg),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            color = fg,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.ExtraBold,
+            letterSpacing = 0.5.sp
+        )
+    }
+}
+
+@Composable
+private fun VaultRecordCard(
+    tag: String,
+    tagBg: Color,
+    tagFg: Color,
     title: String,
     subtitle: String,
     highlight: String,
@@ -252,17 +290,27 @@ private fun RecordCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(1.dp, BorderSubtle)
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceCard),
+        border = BorderStroke(1.dp, BorderSubtle),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = SlateInk)
-            if (subtitle.isNotBlank()) {
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = SlateMuted)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                TagSquare(tag, tagBg, tagFg)
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(title, style = MaterialTheme.typography.titleMedium, color = SlateInk)
+                    if (subtitle.isNotBlank()) {
+                        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = SlateMuted)
+                    }
+                }
             }
             if (highlight.isNotBlank()) {
                 InfoChip(text = highlight, bg = TealSoft, fg = TealDark)
@@ -270,22 +318,28 @@ private fun RecordCard(
             if (notes.isNotBlank()) {
                 Text(notes, style = MaterialTheme.typography.bodySmall, color = SlateInk)
             }
+            HorizontalDivider(color = BorderSubtle)
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (onOpenFile != null) {
                     OutlinedButton(
                         onClick = onOpenFile,
                         shape = RoundedCornerShape(10.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                        border = BorderStroke(1.dp, TealPrimary.copy(alpha = 0.4f)),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                     ) {
-                        Text(attachmentName.ifBlank { "Open File" }.take(22))
+                        Text(attachmentName.ifBlank { "Open File" }.take(20), color = TealDark)
                     }
+                } else {
+                    Text("No file attached", style = MaterialTheme.typography.bodySmall, color = SlateMuted)
                 }
-                TextButton(onClick = onEdit) { Text("Edit") }
-                TextButton(onClick = onDelete) { Text("Delete", color = RedAlert) }
+                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    TextButton(onClick = onEdit) { Text("Edit") }
+                    TextButton(onClick = onDelete) { Text("Delete", color = RedAlert) }
+                }
             }
         }
     }

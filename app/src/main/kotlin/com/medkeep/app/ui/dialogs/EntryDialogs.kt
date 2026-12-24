@@ -1,0 +1,496 @@
+package com.medkeep.app.ui.dialogs
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.medkeep.app.data.DocumentStorage
+import com.medkeep.app.domain.MedKeepRules
+import com.medkeep.app.model.BloodGroup
+import com.medkeep.app.model.DoseSlot
+import com.medkeep.app.model.FamilyMember
+import com.medkeep.app.model.LabReport
+import com.medkeep.app.model.Medicine
+import com.medkeep.app.model.Prescription
+import com.medkeep.app.model.Relationship
+import com.medkeep.app.model.Vaccination
+import com.medkeep.app.ui.theme.RedAlert
+import java.time.LocalDate
+
+@Composable
+fun MemberDialog(
+    initial: FamilyMember?,
+    onDismiss: () -> Unit,
+    onSave: (FamilyMember) -> Unit
+) {
+    var name by remember(initial) { mutableStateOf(initial?.name ?: "") }
+    var relationship by remember(initial) { mutableStateOf(initial?.relationship ?: Relationship.SELF) }
+    var ageText by remember(initial) { mutableStateOf(initial?.age?.toString() ?: "") }
+    var bloodGroup by remember(initial) { mutableStateOf(initial?.bloodGroup ?: BloodGroup.UNKNOWN) }
+    var allergies by remember(initial) { mutableStateOf(initial?.allergies ?: "") }
+    var conditions by remember(initial) { mutableStateOf(initial?.chronicConditions ?: "") }
+    var doctor by remember(initial) { mutableStateOf(initial?.primaryDoctor ?: "") }
+    var doctorPhone by remember(initial) { mutableStateOf(initial?.doctorPhone ?: "") }
+    var ecName by remember(initial) { mutableStateOf(initial?.emergencyContactName ?: "") }
+    var ecPhone by remember(initial) { mutableStateOf(initial?.emergencyContactPhone ?: "") }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (initial == null) "Add Family Member" else "Edit Profile") },
+        text = {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(name, { name = it; error = null }, label = { Text("Name *") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Text("Relationship", style = MaterialTheme.typography.labelMedium)
+                Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Relationship.entries.forEach { rel ->
+                        FilterChip(selected = relationship == rel, onClick = { relationship = rel }, label = { Text(rel.label) })
+                    }
+                }
+                OutlinedTextField(
+                    ageText, { ageText = it.filter(Char::isDigit) },
+                    label = { Text("Age (optional)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text("Blood Group", style = MaterialTheme.typography.labelMedium)
+                Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    BloodGroup.entries.forEach { bg ->
+                        FilterChip(selected = bloodGroup == bg, onClick = { bloodGroup = bg }, label = { Text(bg.label) })
+                    }
+                }
+                OutlinedTextField(allergies, { allergies = it }, label = { Text("Known Allergies") }, placeholder = { Text("e.g. Penicillin, Peanuts") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(conditions, { conditions = it }, label = { Text("Chronic Conditions") }, placeholder = { Text("e.g. Diabetes, Hypertension") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(doctor, { doctor = it }, label = { Text("Primary Doctor") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(doctorPhone, { doctorPhone = it }, label = { Text("Doctor Phone") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(ecName, { ecName = it }, label = { Text("Emergency Contact Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(ecPhone, { ecPhone = it }, label = { Text("Emergency Contact Phone") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), singleLine = true, modifier = Modifier.fillMaxWidth())
+                if (error != null) Text(error!!, color = RedAlert, style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                if (name.isBlank()) {
+                    error = "Please enter a name."
+                    return@Button
+                }
+                onSave(
+                    FamilyMember(
+                        id = initial?.id ?: 0,
+                        name = name.trim(),
+                        relationship = relationship,
+                        age = ageText.toIntOrNull(),
+                        bloodGroup = bloodGroup,
+                        allergies = allergies.trim(),
+                        chronicConditions = conditions.trim(),
+                        primaryDoctor = doctor.trim(),
+                        doctorPhone = doctorPhone.trim(),
+                        emergencyContactName = ecName.trim(),
+                        emergencyContactPhone = ecPhone.trim(),
+                        notes = initial?.notes ?: ""
+                    )
+                )
+            }) { Text("Save") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}
+
+@Composable
+fun MedicineDialog(
+    memberId: Long,
+    initial: Medicine?,
+    onDismiss: () -> Unit,
+    onSave: (Medicine) -> Unit
+) {
+    var name by remember(initial) { mutableStateOf(initial?.name ?: "") }
+    var strength by remember(initial) { mutableStateOf(initial?.strength ?: "") }
+    var form by remember(initial) { mutableStateOf(initial?.form ?: "Tablet") }
+    var doseText by remember(initial) { mutableStateOf(MedKeepRules.formatAmount(initial?.doseAmount ?: 1.0)) }
+    var unit by remember(initial) { mutableStateOf(initial?.unit ?: "tablets") }
+    var selectedSlots by remember(initial) { mutableStateOf((initial?.slots ?: listOf(DoseSlot.MORNING)).toSet()) }
+    var instructions by remember(initial) { mutableStateOf(initial?.instructions ?: "After food") }
+    var stockText by remember(initial) { mutableStateOf(MedKeepRules.formatAmount(initial?.stockCount ?: 10.0)) }
+    var thresholdText by remember(initial) { mutableStateOf(MedKeepRules.formatAmount(initial?.refillThreshold ?: 5.0)) }
+    var prescribedBy by remember(initial) { mutableStateOf(initial?.prescribedBy ?: "") }
+    var active by remember(initial) { mutableStateOf(initial?.active ?: true) }
+    var notes by remember(initial) { mutableStateOf(initial?.notes ?: "") }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (initial == null) "Add Medicine" else "Edit Medicine") },
+        text = {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 440.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(name, { name = it; error = null }, label = { Text("Medicine Name *") }, placeholder = { Text("e.g. Paracetamol") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(strength, { strength = it }, label = { Text("Strength") }, placeholder = { Text("500 mg") }, singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(form, { form = it }, label = { Text("Form") }, placeholder = { Text("Tablet") }, singleLine = true, modifier = Modifier.weight(1f))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(doseText, { doseText = it }, label = { Text("Dose qty") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(unit, { unit = it }, label = { Text("Unit") }, placeholder = { Text("tablets") }, singleLine = true, modifier = Modifier.weight(1f))
+                }
+                Text("Schedule", style = MaterialTheme.typography.labelMedium)
+                Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    DoseSlot.entries.forEach { slot ->
+                        val picked = slot in selectedSlots
+                        FilterChip(
+                            selected = picked,
+                            onClick = {
+                                selectedSlots = if (picked && selectedSlots.size > 1) selectedSlots - slot else selectedSlots + slot
+                            },
+                            label = { Text(slot.label) }
+                        )
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(stockText, { stockText = it }, label = { Text("Stock left") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(thresholdText, { thresholdText = it }, label = { Text("Refill alert at") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
+                }
+                OutlinedTextField(instructions, { instructions = it }, label = { Text("Instructions") }, placeholder = { Text("After food") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(prescribedBy, { prescribedBy = it }, label = { Text("Prescribed by") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(notes, { notes = it }, label = { Text("Notes") }, modifier = Modifier.fillMaxWidth())
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = active, onCheckedChange = { active = it })
+                    Text("Active daily tracking", style = MaterialTheme.typography.bodyMedium)
+                }
+                if (error != null) Text(error!!, color = RedAlert, style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                if (name.isBlank()) {
+                    error = "Please enter a medicine name."
+                    return@Button
+                }
+                val doseVal = doseText.toDoubleOrNull()?.takeIf { it > 0 } ?: 1.0
+                val stockVal = stockText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
+                val threshVal = thresholdText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 5.0
+                onSave(
+                    Medicine(
+                        id = initial?.id ?: 0,
+                        memberId = memberId,
+                        name = name.trim(),
+                        strength = strength.trim(),
+                        form = form.trim().ifBlank { "Tablet" },
+                        doseAmount = doseVal,
+                        unit = unit.trim().ifBlank { "tablets" },
+                        slots = DoseSlot.entries.filter { it in selectedSlots },
+                        instructions = instructions.trim(),
+                        stockCount = stockVal,
+                        refillThreshold = threshVal,
+                        prescribedBy = prescribedBy.trim(),
+                        active = active,
+                        notes = notes.trim()
+                    )
+                )
+            }) { Text("Save") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}
+
+@Composable
+fun RefillDialog(
+    medicine: Medicine,
+    onDismiss: () -> Unit,
+    onRefill: (Double) -> Unit
+) {
+    var amountText by remember { mutableStateOf("10") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Refill ${medicine.name}") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Current stock: ${MedKeepRules.formatAmount(medicine.stockCount)} ${medicine.unit}", style = MaterialTheme.typography.bodyMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("10", "15", "30").forEach { preset ->
+                        FilterChip(selected = amountText == preset, onClick = { amountText = preset }, label = { Text("+$preset") })
+                    }
+                }
+                OutlinedTextField(
+                    value = amountText,
+                    onValueChange = { amountText = it },
+                    label = { Text("Quantity to add (${medicine.unit})") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                val added = amountText.toDoubleOrNull() ?: 0.0
+                if (added > 0) onRefill(added)
+            }) { Text("Add Stock") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}
+
+@Composable
+fun PrescriptionDialog(
+    memberId: Long,
+    initial: Prescription?,
+    onDismiss: () -> Unit,
+    onSave: (Prescription) -> Unit
+) {
+    val context = LocalContext.current
+    var doctor by remember(initial) { mutableStateOf(initial?.doctorName ?: "") }
+    var clinic by remember(initial) { mutableStateOf(initial?.clinicName ?: "") }
+    var dateIso by remember(initial) { mutableStateOf(initial?.dateIso ?: LocalDate.now().toString()) }
+    var diagnosis by remember(initial) { mutableStateOf(initial?.diagnosis ?: "") }
+    var notes by remember(initial) { mutableStateOf(initial?.notes ?: "") }
+    var attachPath by remember(initial) { mutableStateOf(initial?.attachmentPath ?: "") }
+    var attachName by remember(initial) { mutableStateOf(initial?.attachmentName ?: "") }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val stored = DocumentStorage.importFromUri(context, uri)
+            if (stored != null) {
+                attachPath = stored.path
+                attachName = stored.displayName
+            }
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (initial == null) "Add Prescription" else "Edit Prescription") },
+        text = {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(doctor, { doctor = it; error = null }, label = { Text("Doctor Name *") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(clinic, { clinic = it }, label = { Text("Clinic / Hospital") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(dateIso, { dateIso = it }, label = { Text("Date (YYYY-MM-DD)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(diagnosis, { diagnosis = it }, label = { Text("Diagnosis / Reason") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(notes, { notes = it }, label = { Text("Notes") }, modifier = Modifier.fillMaxWidth())
+                OutlinedButton(
+                    onClick = { picker.launch(arrayOf("application/pdf", "image/*")) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (attachName.isBlank()) "Attach PDF or Photo" else "Attached: ${attachName.take(24)}")
+                }
+                if (error != null) Text(error!!, color = RedAlert, style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                if (doctor.isBlank()) {
+                    error = "Please enter the doctor name."
+                    return@Button
+                }
+                onSave(
+                    Prescription(
+                        id = initial?.id ?: 0,
+                        memberId = memberId,
+                        doctorName = doctor.trim(),
+                        clinicName = clinic.trim(),
+                        dateIso = dateIso.trim().ifBlank { LocalDate.now().toString() },
+                        diagnosis = diagnosis.trim(),
+                        notes = notes.trim(),
+                        attachmentPath = attachPath,
+                        attachmentName = attachName
+                    )
+                )
+            }) { Text("Save") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}
+
+@Composable
+fun LabReportDialog(
+    memberId: Long,
+    initial: LabReport?,
+    onDismiss: () -> Unit,
+    onSave: (LabReport) -> Unit
+) {
+    val context = LocalContext.current
+    var testName by remember(initial) { mutableStateOf(initial?.testName ?: "") }
+    var labName by remember(initial) { mutableStateOf(initial?.labName ?: "") }
+    var dateIso by remember(initial) { mutableStateOf(initial?.dateIso ?: LocalDate.now().toString()) }
+    var findings by remember(initial) { mutableStateOf(initial?.keyFindings ?: "") }
+    var attachPath by remember(initial) { mutableStateOf(initial?.attachmentPath ?: "") }
+    var attachName by remember(initial) { mutableStateOf(initial?.attachmentName ?: "") }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val stored = DocumentStorage.importFromUri(context, uri)
+            if (stored != null) {
+                attachPath = stored.path
+                attachName = stored.displayName
+            }
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (initial == null) "Add Lab Report" else "Edit Lab Report") },
+        text = {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(testName, { testName = it; error = null }, label = { Text("Test Name *") }, placeholder = { Text("e.g. HbA1c, CBC") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(labName, { labName = it }, label = { Text("Lab Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(dateIso, { dateIso = it }, label = { Text("Date (YYYY-MM-DD)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(findings, { findings = it }, label = { Text("Key Findings / Values") }, modifier = Modifier.fillMaxWidth())
+                OutlinedButton(
+                    onClick = { picker.launch(arrayOf("application/pdf", "image/*")) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (attachName.isBlank()) "Attach Lab PDF or Image" else "Attached: ${attachName.take(24)}")
+                }
+                if (error != null) Text(error!!, color = RedAlert, style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                if (testName.isBlank()) {
+                    error = "Please enter a test name."
+                    return@Button
+                }
+                onSave(
+                    LabReport(
+                        id = initial?.id ?: 0,
+                        memberId = memberId,
+                        testName = testName.trim(),
+                        labName = labName.trim(),
+                        dateIso = dateIso.trim().ifBlank { LocalDate.now().toString() },
+                        keyFindings = findings.trim(),
+                        attachmentPath = attachPath,
+                        attachmentName = attachName
+                    )
+                )
+            }) { Text("Save") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}
+
+@Composable
+fun VaccinationDialog(
+    memberId: Long,
+    initial: Vaccination?,
+    onDismiss: () -> Unit,
+    onSave: (Vaccination) -> Unit
+) {
+    var vaccineName by remember(initial) { mutableStateOf(initial?.vaccineName ?: "") }
+    var doseLabel by remember(initial) { mutableStateOf(initial?.doseLabel ?: "Dose 1") }
+    var givenDate by remember(initial) { mutableStateOf(initial?.givenDateIso ?: LocalDate.now().toString()) }
+    var nextDueDate by remember(initial) { mutableStateOf(initial?.nextDueDateIso ?: "") }
+    var facility by remember(initial) { mutableStateOf(initial?.facility ?: "") }
+    var notes by remember(initial) { mutableStateOf(initial?.notes ?: "") }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (initial == null) "Add Vaccination" else "Edit Vaccination") },
+        text = {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(vaccineName, { vaccineName = it; error = null }, label = { Text("Vaccine Name *") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(doseLabel, { doseLabel = it }, label = { Text("Dose Label") }, placeholder = { Text("Dose 1 / Booster") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(givenDate, { givenDate = it }, label = { Text("Given Date (YYYY-MM-DD)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(nextDueDate, { nextDueDate = it }, label = { Text("Next Due Date (optional)") }, placeholder = { Text("YYYY-MM-DD") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(facility, { facility = it }, label = { Text("Clinic / Hospital") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(notes, { notes = it }, label = { Text("Notes") }, modifier = Modifier.fillMaxWidth())
+                if (error != null) Text(error!!, color = RedAlert, style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                if (vaccineName.isBlank()) {
+                    error = "Please enter a vaccine name."
+                    return@Button
+                }
+                onSave(
+                    Vaccination(
+                        id = initial?.id ?: 0,
+                        memberId = memberId,
+                        vaccineName = vaccineName.trim(),
+                        doseLabel = doseLabel.trim().ifBlank { "Dose 1" },
+                        givenDateIso = givenDate.trim().ifBlank { LocalDate.now().toString() },
+                        nextDueDateIso = nextDueDate.trim(),
+                        facility = facility.trim(),
+                        notes = notes.trim()
+                    )
+                )
+            }) { Text("Save") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}
+
+@Composable
+fun ConfirmDeleteDialog(
+    title: String,
+    message: String,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = { Text(message, style = MaterialTheme.typography.bodyMedium) },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                colors = ButtonDefaults.buttonColors(containerColor = RedAlert)
+            ) { Text("Delete") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}

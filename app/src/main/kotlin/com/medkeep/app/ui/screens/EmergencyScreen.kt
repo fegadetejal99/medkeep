@@ -1,0 +1,357 @@
+package com.medkeep.app.ui.screens
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.medkeep.app.domain.MedKeepRules
+import com.medkeep.app.model.FamilyMember
+import com.medkeep.app.model.LabReport
+import com.medkeep.app.model.Medicine
+import com.medkeep.app.model.Prescription
+import com.medkeep.app.model.Vaccination
+import com.medkeep.app.ui.components.StockBadge
+import com.medkeep.app.ui.components.VaccineBadge
+import com.medkeep.app.ui.theme.BorderSubtle
+import com.medkeep.app.ui.theme.GreenBg
+import com.medkeep.app.ui.theme.GreenOk
+import com.medkeep.app.ui.theme.RedAlert
+import com.medkeep.app.ui.theme.RedBg
+import com.medkeep.app.ui.theme.SlateInk
+import com.medkeep.app.ui.theme.SlateMuted
+import com.medkeep.app.ui.theme.TealDark
+import com.medkeep.app.ui.theme.TealPrimary
+import com.medkeep.app.ui.theme.TealSoft
+
+@Composable
+fun EmergencyScreen(
+    member: FamilyMember,
+    activeMedicines: List<Medicine>,
+    prescriptions: List<Prescription>,
+    labReports: List<LabReport>,
+    vaccinations: List<Vaccination>,
+    onShareText: () -> Unit,
+    onExportPdf: () -> Unit,
+    onCallPhone: (String) -> Unit,
+    onEditMember: () -> Unit,
+    onDeleteMember: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val hasAllergy = member.allergies.isNotBlank() && !member.allergies.equals("None known", ignoreCase = true)
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                border = BorderStroke(1.dp, BorderSubtle)
+            ) {
+                Column {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
+                            .background(Brush.linearGradient(listOf(TealPrimary, TealDark)))
+                            .padding(18.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "EMERGENCY SUMMARY CARD",
+                                    color = Color(0xFFCCFBF1),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.sp
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    text = member.name,
+                                    color = Color.White,
+                                    fontSize = 22.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = buildString {
+                                        append(member.relationship.label)
+                                        if (member.age != null) append("  |  ${member.age} yrs")
+                                    },
+                                    color = Color(0xFFCCFBF1),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = Color.White.copy(alpha = 0.2f),
+                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.5f))
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text("BLOOD", color = Color(0xFFCCFBF1), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        text = member.bloodGroup.label,
+                                        color = Color.White,
+                                        fontSize = 20.sp,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (hasAllergy) RedBg else GreenBg,
+                            border = BorderStroke(1.dp, if (hasAllergy) RedAlert.copy(alpha = 0.35f) else GreenOk.copy(alpha = 0.3f))
+                        ) {
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                Text(
+                                    text = "ALLERGIES",
+                                    color = if (hasAllergy) RedAlert else GreenOk,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.6.sp
+                                )
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    text = member.allergies.ifBlank { "None recorded" },
+                                    color = SlateInk,
+                                    style = MaterialTheme.typography.titleSmall
+                                )
+                            }
+                        }
+
+                        if (member.chronicConditions.isNotBlank()) {
+                            Column {
+                                Text("CHRONIC CONDITIONS", color = SlateMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text(member.chronicConditions, color = SlateInk, style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Button(
+                                onClick = onExportPdf,
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = TealPrimary),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("Doctor Visit PDF", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                            OutlinedButton(
+                                onClick = onShareText,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("Share Summary", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (member.primaryDoctor.isNotBlank() || member.doctorPhone.isNotBlank() ||
+            member.emergencyContactName.isNotBlank() || member.emergencyContactPhone.isNotBlank()
+        ) {
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    border = BorderStroke(1.dp, BorderSubtle)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text("Quick Contacts", style = MaterialTheme.typography.titleSmall, color = SlateInk)
+                        if (member.emergencyContactName.isNotBlank() || member.emergencyContactPhone.isNotBlank()) {
+                            ContactRow(
+                                label = "Emergency Contact",
+                                name = member.emergencyContactName.ifBlank { "Family Contact" },
+                                phone = member.emergencyContactPhone,
+                                onCall = { onCallPhone(member.emergencyContactPhone) }
+                            )
+                        }
+                        if (member.primaryDoctor.isNotBlank() || member.doctorPhone.isNotBlank()) {
+                            ContactRow(
+                                label = "Primary Doctor",
+                                name = if (member.primaryDoctor.isNotBlank()) "Dr. ${member.primaryDoctor}" else "Doctor",
+                                phone = member.doctorPhone,
+                                onCall = { onCallPhone(member.doctorPhone) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                border = BorderStroke(1.dp, BorderSubtle)
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "Active Medications (${activeMedicines.size})",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = SlateInk
+                    )
+                    if (activeMedicines.isEmpty()) {
+                        Text("No active medications recorded.", style = MaterialTheme.typography.bodySmall, color = SlateMuted)
+                    } else {
+                        activeMedicines.forEach { med ->
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = TealSoft,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(10.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = listOf(med.name, med.strength).filter { it.isNotBlank() }.joinToString(" "),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = SlateInk
+                                        )
+                                        Text(
+                                            text = "${MedKeepRules.formatAmount(med.doseAmount)} ${med.unit}  |  ${med.slots.joinToString(", ") { it.label }}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = SlateMuted
+                                        )
+                                    }
+                                    StockBadge(medicine = med)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                border = BorderStroke(1.dp, BorderSubtle)
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("Records Snapshot", style = MaterialTheme.typography.titleSmall, color = SlateInk)
+                    Text(
+                        text = "${prescriptions.size} prescription(s)  |  ${labReports.size} lab report(s)  |  ${vaccinations.size} vaccination(s)",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SlateMuted
+                    )
+                    vaccinations.take(3).forEach { vax ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "${vax.vaccineName} (${vax.doseLabel})",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = SlateInk,
+                                modifier = Modifier.weight(1f)
+                            )
+                            VaccineBadge(MedKeepRules.vaccineStatus(vax))
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                OutlinedButton(onClick = onEditMember, shape = RoundedCornerShape(10.dp)) {
+                    Text("Edit Profile")
+                }
+                TextButton(onClick = onDeleteMember) {
+                    Text("Remove Member", color = RedAlert)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ContactRow(label: String, name: String, phone: String, onCall: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(label, color = SlateMuted, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+            Text(name, color = SlateInk, style = MaterialTheme.typography.labelMedium)
+            if (phone.isNotBlank()) Text(phone, color = SlateMuted, style = MaterialTheme.typography.bodySmall)
+        }
+        if (phone.isNotBlank()) {
+            OutlinedButton(
+                onClick = onCall,
+                shape = RoundedCornerShape(10.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+            ) {
+                Text("Call", fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+}

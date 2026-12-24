@@ -1,0 +1,538 @@
+package com.medkeep.app.ui
+
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.medkeep.app.data.DocumentStorage
+import com.medkeep.app.data.MedKeepSnapshot
+import com.medkeep.app.domain.MedKeepRules
+import com.medkeep.app.model.AppTab
+import com.medkeep.app.model.BloodGroup
+import com.medkeep.app.model.DoseLog
+import com.medkeep.app.model.DoseSlot
+import com.medkeep.app.model.FamilyMember
+import com.medkeep.app.model.LabReport
+import com.medkeep.app.model.Medicine
+import com.medkeep.app.model.Prescription
+import com.medkeep.app.model.RecordFilter
+import com.medkeep.app.model.Relationship
+import com.medkeep.app.model.Vaccination
+import com.medkeep.app.pdf.EmergencyPdfGenerator
+import com.medkeep.app.ui.components.EmptyStateCard
+import com.medkeep.app.ui.components.FamilyMemberStrip
+import com.medkeep.app.ui.components.MedIcons
+import com.medkeep.app.ui.dialogs.ConfirmDeleteDialog
+import com.medkeep.app.ui.dialogs.LabReportDialog
+import com.medkeep.app.ui.dialogs.MedicineDialog
+import com.medkeep.app.ui.dialogs.MemberDialog
+import com.medkeep.app.ui.dialogs.PrescriptionDialog
+import com.medkeep.app.ui.dialogs.RefillDialog
+import com.medkeep.app.ui.dialogs.VaccinationDialog
+import com.medkeep.app.ui.main.MedKeepUiState
+import com.medkeep.app.ui.screens.EmergencyScreen
+import com.medkeep.app.ui.screens.MedsScreen
+import com.medkeep.app.ui.screens.RecordsScreen
+import com.medkeep.app.ui.screens.TodayScreen
+import com.medkeep.app.ui.theme.MedKeepTheme
+import com.medkeep.app.ui.theme.SurfaceCanvas
+import com.medkeep.app.ui.theme.TealContainer
+import com.medkeep.app.ui.theme.TealDark
+import com.medkeep.app.ui.theme.TealPrimary
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MedKeepApp(
+    state: MedKeepUiState,
+    onSelectMember: (Long) -> Unit,
+    onSelectTab: (AppTab) -> Unit,
+    onSelectRecordFilter: (RecordFilter) -> Unit,
+    onSaveMember: (FamilyMember) -> Unit,
+    onDeleteMember: (FamilyMember) -> Unit,
+    onSaveMedicine: (Medicine) -> Unit,
+    onDeleteMedicine: (Medicine) -> Unit,
+    onRefillMedicine: (Medicine, Double) -> Unit,
+    onTakeDose: (Medicine, DoseSlot) -> Unit,
+    onUndoDose: (DoseLog, String) -> Unit,
+    onSavePrescription: (Prescription) -> Unit,
+    onDeletePrescription: (Prescription) -> Unit,
+    onSaveLabReport: (LabReport) -> Unit,
+    onDeleteLabReport: (LabReport) -> Unit,
+    onSaveVaccination: (Vaccination) -> Unit,
+    onDeleteVaccination: (Vaccination) -> Unit,
+    onToastShown: () -> Unit,
+    onShowMessage: (String) -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val snackbar = remember { SnackbarHostState() }
+
+    var editingMember by remember { mutableStateOf<FamilyMember?>(null) }
+    var showMemberDialog by remember { mutableStateOf(false) }
+    var editingMedicine by remember { mutableStateOf<Medicine?>(null) }
+    var showMedicineDialog by remember { mutableStateOf(false) }
+    var refillTarget by remember { mutableStateOf<Medicine?>(null) }
+    var editingPrescription by remember { mutableStateOf<Prescription?>(null) }
+    var showPrescriptionDialog by remember { mutableStateOf(false) }
+    var editingLab by remember { mutableStateOf<LabReport?>(null) }
+    var showLabDialog by remember { mutableStateOf(false) }
+    var editingVax by remember { mutableStateOf<Vaccination?>(null) }
+    var showVaxDialog by remember { mutableStateOf(false) }
+    var pendingDelete by remember { mutableStateOf<Triple<String, String, () -> Unit>?>(null) }
+
+    LaunchedEffect(state.toastMessage) {
+        state.toastMessage?.let { msg ->
+            snackbar.showSnackbar(msg)
+            onToastShown()
+        }
+    }
+
+    val activeMember = state.activeMember
+
+    fun openAddForCurrentTab() {
+        if (activeMember == null) {
+            editingMember = null
+            showMemberDialog = true
+            return
+        }
+        when (state.selectedTab) {
+            AppTab.TODAY, AppTab.MEDS -> {
+                editingMedicine = null
+                showMedicineDialog = true
+            }
+            AppTab.RECORDS -> when (state.recordFilter) {
+                RecordFilter.PRESCRIPTIONS -> {
+                    editingPrescription = null
+                    showPrescriptionDialog = true
+                }
+                RecordFilter.LAB_REPORTS -> {
+                    editingLab = null
+                    showLabDialog = true
+                }
+                RecordFilter.VACCINES -> {
+                    editingVax = null
+                    showVaxDialog = true
+                }
+            }
+            AppTab.EMERGENCY -> {
+                editingMember = activeMember
+                showMemberDialog = true
+            }
+        }
+    }
+
+    Scaffold(
+        containerColor = SurfaceCanvas,
+        snackbarHost = { SnackbarHost(snackbar) },
+        topBar = {
+            Column(modifier = Modifier.background(Color.White)) {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text(
+                                text = "MedKeep",
+                                fontWeight = FontWeight.Bold,
+                                color = TealDark
+                            )
+                            Text(
+                                text = "Family Medicine & Prescription Companion",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+                )
+                FamilyMemberStrip(
+                    members = state.snapshot.members,
+                    selectedMemberId = activeMember?.id,
+                    onSelect = onSelectMember,
+                    onAddMember = {
+                        editingMember = null
+                        showMemberDialog = true
+                    }
+                )
+            }
+        },
+        bottomBar = {
+            NavigationBar(containerColor = Color.White) {
+                AppTab.entries.forEach { tab ->
+                    val icon = when (tab) {
+                        AppTab.TODAY -> MedIcons.Calendar
+                        AppTab.MEDS -> MedIcons.Pill
+                        AppTab.RECORDS -> MedIcons.Folder
+                        AppTab.EMERGENCY -> MedIcons.Shield
+                    }
+                    NavigationBarItem(
+                        selected = state.selectedTab == tab,
+                        onClick = { onSelectTab(tab) },
+                        icon = { Icon(icon, contentDescription = tab.label) },
+                        label = { Text(tab.label) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = TealDark,
+                            selectedTextColor = TealDark,
+                            indicatorColor = TealContainer
+                        )
+                    )
+                }
+            }
+        },
+        floatingActionButton = {
+            if (activeMember != null && state.selectedTab != AppTab.EMERGENCY) {
+                FloatingActionButton(
+                    onClick = { openAddForCurrentTab() },
+                    containerColor = TealPrimary,
+                    contentColor = Color.White
+                ) {
+                    Icon(MedIcons.Plus, contentDescription = "Add")
+                }
+            }
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+        ) {
+            if (activeMember == null) {
+                EmptyStateCard(
+                    title = "Welcome to MedKeep",
+                    subtitle = "Add yourself, parents, or kids to track daily doses, refill countdowns, prescriptions, lab PDFs, and emergency cards offline.",
+                    actionLabel = "+ Add First Member",
+                    onAction = {
+                        editingMember = null
+                        showMemberDialog = true
+                    },
+                    modifier = Modifier.padding(16.dp)
+                )
+            } else {
+                when (state.selectedTab) {
+                    AppTab.TODAY -> TodayScreen(
+                        member = activeMember,
+                        medicines = state.memberMedicines,
+                        todayLogs = state.memberTodayLogs,
+                        todayIso = state.snapshot.todayIso,
+                        onTakeDose = onTakeDose,
+                        onUndoDose = onUndoDose,
+                        onQuickRefill = { refillTarget = it },
+                        onAddMedicine = {
+                            editingMedicine = null
+                            showMedicineDialog = true
+                        }
+                    )
+
+                    AppTab.MEDS -> MedsScreen(
+                        member = activeMember,
+                        medicines = state.memberMedicines,
+                        onAddMedicine = {
+                            editingMedicine = null
+                            showMedicineDialog = true
+                        },
+                        onEditMedicine = {
+                            editingMedicine = it
+                            showMedicineDialog = true
+                        },
+                        onDeleteMedicine = { med ->
+                            pendingDelete = Triple(
+                                "Delete ${med.name}?",
+                                "This removes the medicine and its dose history for ${activeMember.name}."
+                            ) { onDeleteMedicine(med) }
+                        },
+                        onRefillMedicine = { refillTarget = it }
+                    )
+
+                    AppTab.RECORDS -> RecordsScreen(
+                        member = activeMember,
+                        filter = state.recordFilter,
+                        prescriptions = state.memberPrescriptions,
+                        labReports = state.memberLabReports,
+                        vaccinations = state.memberVaccinations,
+                        onFilterChange = onSelectRecordFilter,
+                        onAddRecord = { openAddForCurrentTab() },
+                        onOpenAttachment = { path ->
+                            val intent = DocumentStorage.createViewIntent(context, path)
+                            if (intent != null) {
+                                runCatching { context.startActivity(intent) }
+                                    .onFailure { onShowMessage("No app installed to open this file.") }
+                            } else {
+                                onShowMessage("Attachment file was not found.")
+                            }
+                        },
+                        onEditPrescription = {
+                            editingPrescription = it
+                            showPrescriptionDialog = true
+                        },
+                        onDeletePrescription = { rx ->
+                            pendingDelete = Triple(
+                                "Delete prescription?",
+                                "Remove prescription from Dr. ${rx.doctorName}?"
+                            ) { onDeletePrescription(rx) }
+                        },
+                        onEditLabReport = {
+                            editingLab = it
+                            showLabDialog = true
+                        },
+                        onDeleteLabReport = { lab ->
+                            pendingDelete = Triple(
+                                "Delete lab report?",
+                                "Remove ${lab.testName} and its attached file?"
+                            ) { onDeleteLabReport(lab) }
+                        },
+                        onEditVaccination = {
+                            editingVax = it
+                            showVaxDialog = true
+                        },
+                        onDeleteVaccination = { vax ->
+                            pendingDelete = Triple(
+                                "Delete vaccination?",
+                                "Remove ${vax.vaccineName} (${vax.doseLabel})?"
+                            ) { onDeleteVaccination(vax) }
+                        }
+                    )
+
+                    AppTab.EMERGENCY -> EmergencyScreen(
+                        member = activeMember,
+                        activeMedicines = state.memberMedicines.filter { it.active },
+                        prescriptions = state.memberPrescriptions,
+                        labReports = state.memberLabReports,
+                        vaccinations = state.memberVaccinations,
+                        onShareText = {
+                            val summary = MedKeepRules.buildEmergencySummaryText(
+                                member = activeMember,
+                                activeMedicines = state.memberMedicines.filter { it.active },
+                                vaccinations = state.memberVaccinations,
+                                prescriptions = state.memberPrescriptions,
+                                labReports = state.memberLabReports
+                            )
+                            val send = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_SUBJECT, "${activeMember.name} - Emergency Medical Summary")
+                                putExtra(Intent.EXTRA_TEXT, summary)
+                            }
+                            context.startActivity(Intent.createChooser(send, "Share Emergency Summary"))
+                        },
+                        onExportPdf = {
+                            scope.launch {
+                                val result = runCatching {
+                                    withContext(Dispatchers.IO) {
+                                        EmergencyPdfGenerator.generate(
+                                            context = context,
+                                            member = activeMember,
+                                            activeMedicines = state.memberMedicines.filter { it.active },
+                                            prescriptions = state.memberPrescriptions,
+                                            labReports = state.memberLabReports,
+                                            vaccinations = state.memberVaccinations
+                                        )
+                                    }
+                                }
+                                result.onSuccess { file ->
+                                    val share = DocumentStorage.createShareFileIntent(
+                                        context,
+                                        file,
+                                        "application/pdf",
+                                        "Share Doctor Visit PDF"
+                                    )
+                                    context.startActivity(share)
+                                }.onFailure { err ->
+                                    onShowMessage(err.message ?: "Could not export PDF.")
+                                }
+                            }
+                        },
+                        onCallPhone = { phone ->
+                            val dial = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone"))
+                            runCatching { context.startActivity(dial) }
+                        },
+                        onEditMember = {
+                            editingMember = activeMember
+                            showMemberDialog = true
+                        },
+                        onDeleteMember = {
+                            pendingDelete = Triple(
+                                "Remove ${activeMember.name}?",
+                                "This deletes all medicines, dose logs, prescriptions, lab reports, and vaccines for this profile."
+                            ) { onDeleteMember(activeMember) }
+                        }
+                    )
+                }
+            }
+        }
+    }
+
+    if (showMemberDialog) {
+        MemberDialog(
+            initial = editingMember,
+            onDismiss = { showMemberDialog = false },
+            onSave = {
+                showMemberDialog = false
+                onSaveMember(it)
+            }
+        )
+    }
+
+    if (showMedicineDialog && activeMember != null) {
+        MedicineDialog(
+            memberId = activeMember.id,
+            initial = editingMedicine,
+            onDismiss = { showMedicineDialog = false },
+            onSave = {
+                showMedicineDialog = false
+                onSaveMedicine(it)
+            }
+        )
+    }
+
+    refillTarget?.let { med ->
+        RefillDialog(
+            medicine = med,
+            onDismiss = { refillTarget = null },
+            onRefill = { added ->
+                refillTarget = null
+                onRefillMedicine(med, added)
+            }
+        )
+    }
+
+    if (showPrescriptionDialog && activeMember != null) {
+        PrescriptionDialog(
+            memberId = activeMember.id,
+            initial = editingPrescription,
+            onDismiss = { showPrescriptionDialog = false },
+            onSave = {
+                showPrescriptionDialog = false
+                onSavePrescription(it)
+            }
+        )
+    }
+
+    if (showLabDialog && activeMember != null) {
+        LabReportDialog(
+            memberId = activeMember.id,
+            initial = editingLab,
+            onDismiss = { showLabDialog = false },
+            onSave = {
+                showLabDialog = false
+                onSaveLabReport(it)
+            }
+        )
+    }
+
+    if (showVaxDialog && activeMember != null) {
+        VaccinationDialog(
+            memberId = activeMember.id,
+            initial = editingVax,
+            onDismiss = { showVaxDialog = false },
+            onSave = {
+                showVaxDialog = false
+                onSaveVaccination(it)
+            }
+        )
+    }
+
+    pendingDelete?.let { (title, message, action) ->
+        ConfirmDeleteDialog(
+            title = title,
+            message = message,
+            onDismiss = { pendingDelete = null },
+            onConfirm = {
+                pendingDelete = null
+                action()
+            }
+        )
+    }
+}
+
+private fun previewState(tab: AppTab): MedKeepUiState {
+    val mom = FamilyMember(
+        id = 1,
+        name = "Sunita (Mom)",
+        relationship = Relationship.MOTHER,
+        age = 62,
+        bloodGroup = BloodGroup.B_POS,
+        allergies = "Penicillin, Sulfa drugs",
+        chronicConditions = "Type 2 Diabetes, Mild Hypertension",
+        primaryDoctor = "Meera Kulkarni",
+        doctorPhone = "+91 98200 11223",
+        emergencyContactName = "Aarav (Son)",
+        emergencyContactPhone = "+91 98765 43210"
+    )
+    val dad = FamilyMember(id = 2, name = "Rajesh (Dad)", relationship = Relationship.FATHER, age = 66, bloodGroup = BloodGroup.O_POS)
+    val meds = listOf(
+        Medicine(1, 1, "Paracetamol", "500 mg", "Tablet", 1.0, "tablets", listOf(DoseSlot.MORNING, DoseSlot.NIGHT), "After food", 4.0, 6.0),
+        Medicine(2, 1, "Metformin", "500 mg", "Tablet", 1.0, "tablets", listOf(DoseSlot.MORNING, DoseSlot.NIGHT), "With meals", 24.0, 8.0)
+    )
+    return MedKeepUiState(
+        snapshot = MedKeepSnapshot(
+            members = listOf(mom, dad),
+            medicines = meds,
+            todayLogs = listOf(DoseLog(1, 2, 1, "2026-12-24", DoseSlot.MORNING, 1.0, 0L)),
+            prescriptions = listOf(Prescription(1, 1, "Meera Kulkarni", "City Care Clinic", "2026-12-06", "Quarterly Review")),
+            labReports = listOf(LabReport(1, 1, "HbA1c & Glucose", "HealthLine Labs", "2026-12-02", "HbA1c 6.8%")),
+            vaccinations = listOf(Vaccination(1, 1, "Influenza", "2026 Shot", "2026-01-10", "2027-01-05")),
+            todayIso = "2026-12-24",
+            loaded = true
+        ),
+        selectedMemberId = 1,
+        selectedTab = tab
+    )
+}
+
+@Preview(showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun PreviewToday() {
+    MedKeepTheme {
+        MedKeepApp(
+            state = previewState(AppTab.TODAY),
+            onSelectMember = {}, onSelectTab = {}, onSelectRecordFilter = {},
+            onSaveMember = {}, onDeleteMember = {}, onSaveMedicine = {}, onDeleteMedicine = {},
+            onRefillMedicine = { _, _ -> }, onTakeDose = { _, _ -> }, onUndoDose = { _, _ -> },
+            onSavePrescription = {}, onDeletePrescription = {}, onSaveLabReport = {}, onDeleteLabReport = {},
+            onSaveVaccination = {}, onDeleteVaccination = {}, onToastShown = {}, onShowMessage = {}
+        )
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun PreviewEmergency() {
+    MedKeepTheme {
+        MedKeepApp(
+            state = previewState(AppTab.EMERGENCY),
+            onSelectMember = {}, onSelectTab = {}, onSelectRecordFilter = {},
+            onSaveMember = {}, onDeleteMember = {}, onSaveMedicine = {}, onDeleteMedicine = {},
+            onRefillMedicine = { _, _ -> }, onTakeDose = { _, _ -> }, onUndoDose = { _, _ -> },
+            onSavePrescription = {}, onDeletePrescription = {}, onSaveLabReport = {}, onDeleteLabReport = {},
+            onSaveVaccination = {}, onDeleteVaccination = {}, onToastShown = {}, onShowMessage = {}
+        )
+    }
+}

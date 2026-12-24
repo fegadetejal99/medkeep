@@ -1,0 +1,185 @@
+package com.medkeep.app.ui.main
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.medkeep.app.data.MedKeepRepository
+import com.medkeep.app.data.MedKeepSnapshot
+import com.medkeep.app.model.AppTab
+import com.medkeep.app.model.DoseLog
+import com.medkeep.app.model.DoseSlot
+import com.medkeep.app.model.FamilyMember
+import com.medkeep.app.model.LabReport
+import com.medkeep.app.model.Medicine
+import com.medkeep.app.model.Prescription
+import com.medkeep.app.model.RecordFilter
+import com.medkeep.app.model.Vaccination
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+data class MedKeepUiState(
+    val snapshot: MedKeepSnapshot = MedKeepSnapshot(),
+    val selectedMemberId: Long? = null,
+    val selectedTab: AppTab = AppTab.TODAY,
+    val recordFilter: RecordFilter = RecordFilter.PRESCRIPTIONS,
+    val toastMessage: String? = null
+) {
+    val activeMember: FamilyMember?
+        get() = snapshot.members.firstOrNull { it.id == selectedMemberId } ?: snapshot.members.firstOrNull()
+
+    val memberMedicines: List<Medicine>
+        get() {
+            val id = activeMember?.id ?: return emptyList()
+            return snapshot.medicines.filter { it.memberId == id }
+        }
+
+    val memberTodayLogs: List<DoseLog>
+        get() {
+            val id = activeMember?.id ?: return emptyList()
+            return snapshot.todayLogs.filter { it.memberId == id }
+        }
+
+    val memberPrescriptions: List<Prescription>
+        get() {
+            val id = activeMember?.id ?: return emptyList()
+            return snapshot.prescriptions.filter { it.memberId == id }
+        }
+
+    val memberLabReports: List<LabReport>
+        get() {
+            val id = activeMember?.id ?: return emptyList()
+            return snapshot.labReports.filter { it.memberId == id }
+        }
+
+    val memberVaccinations: List<Vaccination>
+        get() {
+            val id = activeMember?.id ?: return emptyList()
+            return snapshot.vaccinations.filter { it.memberId == id }
+        }
+}
+
+class MedKeepViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val repo = MedKeepRepository(application)
+    private val selectedMemberId = MutableStateFlow<Long?>(null)
+    private val selectedTab = MutableStateFlow(AppTab.TODAY)
+    private val recordFilter = MutableStateFlow(RecordFilter.PRESCRIPTIONS)
+    private val toastMessage = MutableStateFlow<String?>(null)
+
+    val uiState: StateFlow<MedKeepUiState> = combine(
+        repo.snapshot,
+        selectedMemberId,
+        selectedTab,
+        recordFilter,
+        toastMessage
+    ) { snapshot, memberId, tab, recFilter, toast ->
+        val resolvedId = when {
+            snapshot.members.isEmpty() -> null
+            memberId != null && snapshot.members.any { it.id == memberId } -> memberId
+            else -> snapshot.members.first().id
+        }
+        MedKeepUiState(
+            snapshot = snapshot,
+            selectedMemberId = resolvedId,
+            selectedTab = tab,
+            recordFilter = recFilter,
+            toastMessage = toast
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MedKeepUiState())
+
+    init {
+        viewModelScope.launch { repo.refresh() }
+    }
+
+    fun selectMember(memberId: Long) {
+        selectedMemberId.value = memberId
+    }
+
+    fun selectTab(tab: AppTab) {
+        selectedTab.value = tab
+    }
+
+    fun selectRecordFilter(filter: RecordFilter) {
+        recordFilter.value = filter
+    }
+
+    fun showToast(message: String) {
+        toastMessage.value = message
+    }
+
+    fun clearToast() {
+        toastMessage.value = null
+    }
+
+    fun saveMember(member: FamilyMember) = viewModelScope.launch {
+        val id = repo.saveMember(member)
+        selectedMemberId.value = id
+        toastMessage.value = if (member.id == 0L) "Added ${member.name}" else "Updated ${member.name}"
+    }
+
+    fun deleteMember(member: FamilyMember) = viewModelScope.launch {
+        repo.deleteMember(member.id)
+        if (selectedMemberId.value == member.id) selectedMemberId.value = null
+        toastMessage.value = "Removed ${member.name}"
+    }
+
+    fun saveMedicine(medicine: Medicine) = viewModelScope.launch {
+        repo.saveMedicine(medicine)
+        toastMessage.value = if (medicine.id == 0L) "Added ${medicine.name}" else "Updated ${medicine.name}"
+    }
+
+    fun deleteMedicine(medicine: Medicine) = viewModelScope.launch {
+        repo.deleteMedicine(medicine.id)
+        toastMessage.value = "Removed ${medicine.name}"
+    }
+
+    fun refillMedicine(medicine: Medicine, added: Double) = viewModelScope.launch {
+        repo.refillMedicine(medicine.id, added)
+        toastMessage.value = "Refilled ${medicine.name}"
+    }
+
+    fun takeDose(medicine: Medicine, slot: DoseSlot) = viewModelScope.launch {
+        repo.takeDose(medicine, slot)
+        toastMessage.value = "Logged ${medicine.name} (${slot.label})"
+    }
+
+    fun undoDose(log: DoseLog, medName: String) = viewModelScope.launch {
+        repo.undoDose(log)
+        toastMessage.value = "Undid $medName dose"
+    }
+
+    fun savePrescription(item: Prescription) = viewModelScope.launch {
+        repo.savePrescription(item)
+        toastMessage.value = "Saved prescription"
+    }
+
+    fun deletePrescription(item: Prescription) = viewModelScope.launch {
+        repo.deletePrescription(item)
+        toastMessage.value = "Deleted prescription"
+    }
+
+    fun saveLabReport(item: LabReport) = viewModelScope.launch {
+        repo.saveLabReport(item)
+        toastMessage.value = "Saved lab report"
+    }
+
+    fun deleteLabReport(item: LabReport) = viewModelScope.launch {
+        repo.deleteLabReport(item)
+        toastMessage.value = "Deleted lab report"
+    }
+
+    fun saveVaccination(item: Vaccination) = viewModelScope.launch {
+        repo.saveVaccination(item)
+        toastMessage.value = "Saved vaccination"
+    }
+
+    fun deleteVaccination(item: Vaccination) = viewModelScope.launch {
+        repo.deleteVaccination(item.id)
+        toastMessage.value = "Deleted vaccination"
+    }
+}

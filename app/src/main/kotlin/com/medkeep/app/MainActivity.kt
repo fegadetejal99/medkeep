@@ -1,0 +1,48 @@
+package com.medkeep.app
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.medkeep.app.ui.MedKeepApp
+import com.medkeep.app.ui.main.MedKeepViewModel
+import com.medkeep.app.ui.theme.MedKeepTheme
+
+class MainActivity : ComponentActivity() {
+
+    private val viewModel: MedKeepViewModel by viewModels()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            MedKeepTheme {
+                val state by viewModel.uiState.collectAsStateWithLifecycle()
+                MedKeepApp(
+                    state = state,
+                    onSelectMember = viewModel::selectMember,
+                    onSelectTab = viewModel::selectTab,
+                    onSelectRecordFilter = viewModel::selectRecordFilter,
+                    onSaveMember = viewModel::saveMember,
+                    onDeleteMember = viewModel::deleteMember,
+                    onSaveMedicine = viewModel::saveMedicine,
+                    onDeleteMedicine = viewModel::deleteMedicine,
+                    onRefillMedicine = viewModel::refillMedicine,
+                    onTakeDose = viewModel::takeDose,
+                    onUndoDose = viewModel::undoDose,
+                    onSavePrescription = viewModel::savePrescription,
+                    onDeletePrescription = viewModel::deletePrescription,
+                    onSaveLabReport = viewModel::saveLabReport,
+                    onDeleteLabReport = viewModel::deleteLabReport,
+                    onSaveVaccination = viewModel::saveVaccination,
+                    onDeleteVaccination = viewModel::deleteVaccination,
+                    onToastShown = viewModel::clearToast,
+                    onShowMessage = viewModel::showToast
+                )
+            }
+        }
+    }
+}

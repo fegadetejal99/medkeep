@@ -1,0 +1,125 @@
+package com.medkeep.app.data
+
+import android.content.Context
+import com.medkeep.app.model.DoseLog
+import com.medkeep.app.model.DoseSlot
+import com.medkeep.app.model.FamilyMember
+import com.medkeep.app.model.LabReport
+import com.medkeep.app.model.Medicine
+import com.medkeep.app.model.Prescription
+import com.medkeep.app.model.Vaccination
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
+import java.time.LocalDate
+
+data class MedKeepSnapshot(
+    val members: List<FamilyMember> = emptyList(),
+    val medicines: List<Medicine> = emptyList(),
+    val todayLogs: List<DoseLog> = emptyList(),
+    val prescriptions: List<Prescription> = emptyList(),
+    val labReports: List<LabReport> = emptyList(),
+    val vaccinations: List<Vaccination> = emptyList(),
+    val todayIso: String = LocalDate.now().toString(),
+    val loaded: Boolean = false
+)
+
+class MedKeepRepository(context: Context) {
+
+    private val db = MedKeepDatabase(context.applicationContext)
+    private val _snapshot = MutableStateFlow(MedKeepSnapshot())
+    val snapshot: StateFlow<MedKeepSnapshot> = _snapshot.asStateFlow()
+
+    suspend fun refresh() = withContext(Dispatchers.IO) {
+        val todayIso = LocalDate.now().toString()
+        _snapshot.value = MedKeepSnapshot(
+            members = db.listMembers(),
+            medicines = db.listMedicines(),
+            todayLogs = db.listDoseLogsForDate(todayIso),
+            prescriptions = db.listPrescriptions(),
+            labReports = db.listLabReports(),
+            vaccinations = db.listVaccinations(),
+            todayIso = todayIso,
+            loaded = true
+        )
+    }
+
+    suspend fun saveMember(member: FamilyMember): Long {
+        val id = withContext(Dispatchers.IO) { db.saveMember(member) }
+        refresh()
+        return id
+    }
+
+    suspend fun deleteMember(memberId: Long) {
+        withContext(Dispatchers.IO) { db.deleteMember(memberId) }
+        refresh()
+    }
+
+    suspend fun saveMedicine(medicine: Medicine): Long {
+        val id = withContext(Dispatchers.IO) { db.saveMedicine(medicine) }
+        refresh()
+        return id
+    }
+
+    suspend fun deleteMedicine(medicineId: Long) {
+        withContext(Dispatchers.IO) { db.deleteMedicine(medicineId) }
+        refresh()
+    }
+
+    suspend fun refillMedicine(medicineId: Long, addedAmount: Double) {
+        withContext(Dispatchers.IO) { db.refillMedicine(medicineId, addedAmount) }
+        refresh()
+    }
+
+    suspend fun takeDose(medicine: Medicine, slot: DoseSlot) {
+        val todayIso = LocalDate.now().toString()
+        withContext(Dispatchers.IO) { db.markDoseTaken(medicine, todayIso, slot) }
+        refresh()
+    }
+
+    suspend fun undoDose(log: DoseLog) {
+        withContext(Dispatchers.IO) { db.undoDoseLog(log) }
+        refresh()
+    }
+
+    suspend fun savePrescription(item: Prescription): Long {
+        val id = withContext(Dispatchers.IO) { db.savePrescription(item) }
+        refresh()
+        return id
+    }
+
+    suspend fun deletePrescription(item: Prescription) {
+        withContext(Dispatchers.IO) {
+            DocumentStorage.deleteIfExists(item.attachmentPath)
+            db.deletePrescription(item.id)
+        }
+        refresh()
+    }
+
+    suspend fun saveLabReport(item: LabReport): Long {
+        val id = withContext(Dispatchers.IO) { db.saveLabReport(item) }
+        refresh()
+        return id
+    }
+
+    suspend fun deleteLabReport(item: LabReport) {
+        withContext(Dispatchers.IO) {
+            DocumentStorage.deleteIfExists(item.attachmentPath)
+            db.deleteLabReport(item.id)
+        }
+        refresh()
+    }
+
+    suspend fun saveVaccination(item: Vaccination): Long {
+        val id = withContext(Dispatchers.IO) { db.saveVaccination(item) }
+        refresh()
+        return id
+    }
+
+    suspend fun deleteVaccination(id: Long) {
+        withContext(Dispatchers.IO) { db.deleteVaccination(id) }
+        refresh()
+    }
+}

@@ -45,7 +45,7 @@ Requirements: JDK 17 and Android SDK (`platforms/android-36`, `build-tools/36.1.
 ./gradlew installDebug
 ```
 
-Debug APK output: `app/build/outputs/apk/debug/app-debug.apk`.
+Debug APK output: `app/build/outputs/apk/debug/MedKeep-v1.0.0-debug.apk`.
 
 ## Project Structure
 

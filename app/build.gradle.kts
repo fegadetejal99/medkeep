@@ -43,6 +43,10 @@ kotlin {
   jvmToolchain(17)
 }
 
+base {
+  archivesName.set("MedKeep-v${android.defaultConfig.versionName}")
+}
+
 dependencies {
   val composeBom = platform(libs.androidx.compose.bom)
   implementation(composeBom)

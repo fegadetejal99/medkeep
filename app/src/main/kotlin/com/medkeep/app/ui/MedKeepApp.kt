@@ -2,6 +2,7 @@ package com.medkeep.app.ui
 
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -81,13 +82,13 @@ import com.medkeep.app.ui.dialogs.MedicineDialog
 import com.medkeep.app.ui.dialogs.MemberDialog
 import com.medkeep.app.ui.dialogs.PrescriptionDialog
 import com.medkeep.app.ui.dialogs.RefillDialog
-import com.medkeep.app.ui.dialogs.SettingsDialog
 import com.medkeep.app.ui.dialogs.VaccinationDialog
 import com.medkeep.app.ui.main.MedKeepUiState
 import com.medkeep.app.ui.screens.BpMonitorSection
 import com.medkeep.app.ui.screens.EmergencyScreen
 import com.medkeep.app.ui.screens.MedsScreen
 import com.medkeep.app.ui.screens.RecordsScreen
+import com.medkeep.app.ui.screens.SettingsScreen
 import com.medkeep.app.ui.screens.TodayScreen
 import com.medkeep.app.ui.theme.MedKeepTheme
 import com.medkeep.app.ui.theme.SurfaceCanvas
@@ -198,6 +199,19 @@ fun MedKeepApp(
         }
     }
 
+    if (showSettingsDialog) {
+        BackHandler { showSettingsDialog = false }
+        SettingsScreen(
+            onBack = { showSettingsDialog = false },
+            onExportBackupJson = onExportBackupJson,
+            onRestoreBackupJson = onRestoreBackupJson,
+            onOpenCloudSync = { showCloudDialog = true },
+            onOpenEncryption = { showEncryptionDialog = true },
+            onOpenDataErasure = { showErasureDialog = true },
+            onOfflineModeChanged = { offlineOnlyMode = it },
+            onMessage = onShowMessage
+        )
+    } else {
     Scaffold(
         containerColor = SurfaceCanvas,
         snackbarHost = { SnackbarHost(snackbar) },
@@ -559,6 +573,7 @@ fun MedKeepApp(
             }
         }
     }
+    }
 
     if (showMemberDialog) {
         MemberDialog(
@@ -654,28 +669,6 @@ fun MedKeepApp(
                 }
                 context.startActivity(Intent.createChooser(send, "Share Care Handoff"))
             }
-        )
-    }
-
-    if (showSettingsDialog) {
-        SettingsDialog(
-            onDismiss = { showSettingsDialog = false },
-            onExportBackupJson = onExportBackupJson,
-            onRestoreBackupJson = onRestoreBackupJson,
-            onOpenCloudSync = {
-                showSettingsDialog = false
-                showCloudDialog = true
-            },
-            onOpenEncryption = {
-                showSettingsDialog = false
-                showEncryptionDialog = true
-            },
-            onOpenDataErasure = {
-                showSettingsDialog = false
-                showErasureDialog = true
-            },
-            onOfflineModeChanged = { offlineOnlyMode = it },
-            onMessage = onShowMessage
         )
     }
 

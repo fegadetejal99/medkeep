@@ -143,6 +143,21 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
             )
             """.trimIndent()
         )
+        db.execSQL(
+            """
+            CREATE TABLE stock_transactions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                medicine_id INTEGER NOT NULL,
+                member_id INTEGER NOT NULL,
+                delta_amount REAL NOT NULL,
+                balance_after REAL NOT NULL,
+                reason TEXT NOT NULL,
+                actor_name TEXT NOT NULL DEFAULT '',
+                created_at_ms INTEGER NOT NULL,
+                FOREIGN KEY(medicine_id) REFERENCES medicines(id) ON DELETE CASCADE
+            )
+            """.trimIndent()
+        )
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -162,6 +177,25 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
             runCatching { db.execSQL("ALTER TABLE prescriptions ADD COLUMN ocr_raw_text TEXT NOT NULL DEFAULT ''") }
             runCatching { db.execSQL("ALTER TABLE prescriptions ADD COLUMN ocr_confidence_summary TEXT NOT NULL DEFAULT ''") }
             runCatching { db.execSQL("ALTER TABLE prescriptions ADD COLUMN attachment_paths_csv TEXT NOT NULL DEFAULT ''") }
+        }
+        if (oldVersion < 4) {
+            runCatching {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS stock_transactions (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        medicine_id INTEGER NOT NULL,
+                        member_id INTEGER NOT NULL,
+                        delta_amount REAL NOT NULL,
+                        balance_after REAL NOT NULL,
+                        reason TEXT NOT NULL,
+                        actor_name TEXT NOT NULL DEFAULT '',
+                        created_at_ms INTEGER NOT NULL,
+                        FOREIGN KEY(medicine_id) REFERENCES medicines(id) ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+            }
         }
     }
 
@@ -239,12 +273,48 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
         writableDatabase.delete("medicines", "id = ?", arrayOf(medicineId.toString()))
     }
 
-    fun refillMedicine(medicineId: Long, addedAmount: Double) {
+    fun refillMedicine(medicineId: Long, addedAmount: Double, actorName: String = "", reason: String = "REFILL") {
         if (addedAmount <= 0.0) return
-        writableDatabase.execSQL(
-            "UPDATE medicines SET stock_count = stock_count + ? WHERE id = ?",
-            arrayOf<Any>(addedAmount, medicineId)
-        )
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.execSQL(
+                "UPDATE medicines SET stock_count = stock_count + ? WHERE id = ?",
+                arrayOf<Any>(addedAmount, medicineId)
+            )
+            recordStockTransactionInternal(db, medicineId, 0L, addedAmount, reason, actorName)
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    private fun recordStockTransactionInternal(
+        db: SQLiteDatabase,
+        medicineId: Long,
+        memberId: Long,
+        deltaAmount: Double,
+        reason: String,
+        actorName: String
+    ) {
+        var resolvedMemberId = memberId
+        var balanceAfter = 0.0
+        db.rawQuery("SELECT member_id, stock_count FROM medicines WHERE id = ? LIMIT 1", arrayOf(medicineId.toString())).use { c ->
+            if (c.moveToFirst()) {
+                resolvedMemberId = c.getLong(0)
+                balanceAfter = c.getDouble(1)
+            }
+        }
+        val tx = ContentValues().apply {
+            put("medicine_id", medicineId)
+            put("member_id", resolvedMemberId)
+            put("delta_amount", deltaAmount)
+            put("balance_after", balanceAfter)
+            put("reason", reason)
+            put("actor_name", actorName.trim())
+            put("created_at_ms", System.currentTimeMillis())
+        }
+        runCatching { db.insert("stock_transactions", null, tx) }
     }
 
     // --- Dose Logs (atomic take / undo with stock updates) ---
@@ -322,10 +392,33 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
         }
     }
 
-    fun markDoseTaken(medicine: Medicine, dateIso: String, slot: DoseSlot, takenByName: String = "") {
+    fun isDoseTaken(medicineId: Long, memberId: Long, dateIso: String, slot: DoseSlot): Boolean {
+        if (slot == DoseSlot.AS_NEEDED) return false
+        return readableDatabase.rawQuery(
+            "SELECT 1 FROM dose_logs WHERE medicine_id = ? AND member_id = ? AND date_iso = ? AND slot = ? LIMIT 1",
+            arrayOf(medicineId.toString(), memberId.toString(), dateIso, slot.name)
+        ).use { c -> c.moveToFirst() }
+    }
+
+    /**
+     * Atomically records a dose and decrements stock once.
+     * Returns true if newly recorded, false if already recorded for (medicine, member, date, slot).
+     */
+    fun markDoseTaken(medicine: Medicine, dateIso: String, slot: DoseSlot, takenByName: String = ""): Boolean {
         val db = writableDatabase
         db.beginTransaction()
         try {
+            if (slot != DoseSlot.AS_NEEDED) {
+                db.rawQuery(
+                    "SELECT 1 FROM dose_logs WHERE medicine_id = ? AND member_id = ? AND date_iso = ? AND slot = ? LIMIT 1",
+                    arrayOf(medicine.id.toString(), medicine.memberId.toString(), dateIso, slot.name)
+                ).use { c ->
+                    if (c.moveToFirst()) {
+                        db.setTransactionSuccessful()
+                        return false
+                    }
+                }
+            }
             val values = ContentValues().apply {
                 put("medicine_id", medicine.id)
                 put("member_id", medicine.memberId)
@@ -340,7 +433,9 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
                 "UPDATE medicines SET stock_count = MAX(0, stock_count - ?) WHERE id = ?",
                 arrayOf<Any>(medicine.doseAmount, medicine.id)
             )
+            recordStockTransactionInternal(db, medicine.id, medicine.memberId, -medicine.doseAmount, "DOSE_TAKEN", takenByName)
             db.setTransactionSuccessful()
+            return true
         } finally {
             db.endTransaction()
         }
@@ -631,6 +726,6 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
 
     companion object {
         private const val DB_NAME = "medkeep.db"
-        private const val DB_VERSION = 3
+        private const val DB_VERSION = 4
     }
 }

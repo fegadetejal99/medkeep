@@ -76,6 +76,14 @@ In **Records -> Prescriptions**, tap **Scan Prescription** to capture a photo, p
 - **Confidence & Verification**: Every extracted field tracks confidence (`HIGH`, `MEDIUM`, `LOW`) and verification status. Unreadable names are flagged `Needs verification` without guessing or fabricating dosages.
 - **User Approval & Duplicate Check**: Full editable review screen with original document preview, raw OCR viewer, duplicate medicine detection (`Update Existing` vs `Create Separate`), **Save Rx Only**, and **Approve & Save Meds** (which creates medicines and schedules approved reminders).
 
+## Smart Medication Notifications & Connected Workflow
+
+- **End-to-End Connected Pipeline**: `Prescription → Medicine Schedule → Reminder → Dose Confirmation → Stock Update → Adherence History → Health Reports`.
+- **One-Tap Notification Actions**: Grouped per-member pending medicine notifications (`"Mother — 3 medicines pending"`) with individual **MARK TAKEN** and configurable **SNOOZE** (`10m / 15m / 30m`) actions that execute atomically in background `BroadcastReceiver`s even when the app process is closed.
+- **Duplicate Prevention & Stock Ledger**: Deterministic dose identity `(medicine, member, date, slot)` prevents double-logging and double stock deduction; stock changes are recorded in `stock_transactions`.
+- **In-App Pending Medicines Sheet**: Filterable bottom sheet (`All`, `Overdue`, `Due now`, `Upcoming`, `Completed`) with smart non-intrusive session triggers and persistent Today shortcut.
+- **Notification Privacy**: Configurable `Full details`, `Medicine names only`, or `Private reminder` modes with lock-screen privacy protection.
+
 ## Privacy
 
 All health data, prescriptions, and lab report PDFs stay locally on your device inside MedKeep's private app storage. Nothing is uploaded to any server.

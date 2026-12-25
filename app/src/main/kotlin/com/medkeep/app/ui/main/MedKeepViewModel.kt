@@ -16,7 +16,13 @@ import com.medkeep.app.model.Medicine
 import com.medkeep.app.model.Prescription
 import com.medkeep.app.model.RecordFilter
 import com.medkeep.app.model.Vaccination
+import com.medkeep.app.data.ReminderSettingsStore
+import com.medkeep.app.notifications.DoseConfirmationEvents
+import com.medkeep.app.notifications.DoseConfirmationManager
+import com.medkeep.app.notifications.MedicineAlarmScheduler
+import com.medkeep.app.notifications.MedicineNotificationHelper
 import com.medkeep.app.notifications.ReminderScheduler
+import com.medkeep.app.notifications.SnoozeStateStore
 import com.medkeep.app.scanner.ExtractedPrescriptionDraft
 import com.medkeep.app.scanner.PrescriptionApprovalSaver
 import com.medkeep.app.scanner.ScannedSourcePage
@@ -116,7 +122,21 @@ class MedKeepViewModel(application: Application) : AndroidViewModel(application)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MedKeepUiState())
 
     init {
-        viewModelScope.launch { repo.refresh() }
+        viewModelScope.launch {
+            repo.refresh()
+            uiState.value.activeCaregiver?.let {
+                ReminderSettingsStore.setActiveCaregiverLabel(getApplication(), it.name)
+            }
+        }
+        viewModelScope.launch {
+            DoseConfirmationEvents.refreshed.collect {
+                repo.refresh()
+            }
+        }
+    }
+
+    fun refreshData() = viewModelScope.launch {
+        repo.refresh()
     }
 
     fun selectMember(memberId: Long) {
@@ -126,12 +146,18 @@ class MedKeepViewModel(application: Application) : AndroidViewModel(application)
     fun selectCaregiver(caregiverId: Long) {
         activeCaregiverId.value = caregiverId
         val cg = uiState.value.snapshot.caregivers.firstOrNull { it.id == caregiverId }
-        if (cg != null) toastMessage.value = "Logging as ${cg.name}"
+        if (cg != null) {
+            ReminderSettingsStore.setActiveCaregiverLabel(getApplication(), cg.name)
+            toastMessage.value = "Logging as ${cg.name}"
+        }
     }
 
     fun saveCaregiver(caregiver: Caregiver) = viewModelScope.launch {
         val id = repo.saveCaregiver(caregiver)
-        if (activeCaregiverId.value == null) activeCaregiverId.value = id
+        if (activeCaregiverId.value == null || activeCaregiverId.value == id) {
+            activeCaregiverId.value = id
+            ReminderSettingsStore.setActiveCaregiverLabel(getApplication(), caregiver.name)
+        }
         toastMessage.value = if (caregiver.id == 0L) "Added caregiver ${caregiver.name}" else "Updated ${caregiver.name}"
     }
 
@@ -170,12 +196,20 @@ class MedKeepViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun saveMedicine(medicine: Medicine) = viewModelScope.launch {
-        repo.saveMedicine(medicine)
+        val savedId = repo.saveMedicine(medicine)
+        if (!medicine.active) {
+            MedicineAlarmScheduler.cancelForMedicine(getApplication(), "rx_med_$savedId")
+            MedicineAlarmScheduler.cancelForMedicine(getApplication(), savedId.toString())
+        }
+        ReminderScheduler.scheduleAll(getApplication())
         toastMessage.value = if (medicine.id == 0L) "Added ${medicine.name}" else "Updated ${medicine.name}"
     }
 
     fun deleteMedicine(medicine: Medicine) = viewModelScope.launch {
         repo.deleteMedicine(medicine.id)
+        MedicineAlarmScheduler.cancelForMedicine(getApplication(), "rx_med_${medicine.id}")
+        MedicineAlarmScheduler.cancelForMedicine(getApplication(), medicine.id.toString())
+        ReminderScheduler.scheduleAll(getApplication())
         toastMessage.value = "Removed ${medicine.name}"
     }
 
@@ -185,8 +219,24 @@ class MedKeepViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun takeDose(medicine: Medicine, slot: DoseSlot) = viewModelScope.launch {
-        val actor = uiState.value.activeCaregiver?.name ?: ""
-        repo.takeDose(medicine, slot, actor)
+        val activeCg = uiState.value.activeCaregiver
+        val allowed = MedKeepRules.visibleMembersFor(activeCg, uiState.value.snapshot.members).any { it.id == medicine.memberId }
+        if (!allowed) {
+            toastMessage.value = "Caregiver is not assigned to this family member."
+            return@launch
+        }
+        val actor = activeCg?.name ?: ""
+        val todayIso = uiState.value.snapshot.todayIso
+        val recorded = repo.takeDose(medicine, slot, actor)
+        if (!recorded) {
+            toastMessage.value = "Already recorded ${medicine.name} (${slot.label})"
+            return@launch
+        }
+        SnoozeStateStore.clearSnooze(getApplication(), medicine.id.toString(), todayIso, slot)
+        MedicineNotificationHelper.cancelDoseNotification(getApplication(), medicine.id.toString(), slot)
+        MedicineNotificationHelper.cancelDoseNotification(getApplication(), "rx_med_${medicine.id}", slot)
+        MedicineNotificationHelper.refreshLocalGroupedNotificationsForMember(getApplication(), medicine.memberId, slot, todayIso)
+
         val remaining = (medicine.stockCount - medicine.doseAmount).coerceAtLeast(0.0)
         val by = if (actor.isNotBlank()) " by $actor" else ""
         if (medicine.refillThreshold > 0.0 && remaining <= medicine.refillThreshold) {
@@ -201,6 +251,19 @@ class MedKeepViewModel(application: Application) : AndroidViewModel(application)
         } else {
             toastMessage.value = "Logged ${medicine.name} (${slot.label})$by"
         }
+    }
+
+    fun snoozeDose(medicine: Medicine, slot: DoseSlot, customMinutes: Int? = null) = viewModelScope.launch {
+        val todayIso = uiState.value.snapshot.todayIso
+        DoseConfirmationManager.snoozeDose(
+            context = getApplication(),
+            rawMedicineId = medicine.id.toString(),
+            slot = slot,
+            dateIso = todayIso,
+            customMinutes = customMinutes
+        )
+        val mins = customMinutes ?: ReminderSettingsStore.load(getApplication()).snoozeMinutes
+        toastMessage.value = "Snoozed ${medicine.name} for $mins min"
     }
 
     fun undoDose(log: DoseLog, medName: String) = viewModelScope.launch {

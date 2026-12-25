@@ -11,7 +11,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,6 +48,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.medkeep.app.data.MedKeepBackup
+import com.medkeep.app.data.NotificationPrivacyMode
 import com.medkeep.app.data.ReminderPreferences
 import com.medkeep.app.data.ReminderSettingsStore
 import com.medkeep.app.domain.MedKeepRules
@@ -396,6 +400,48 @@ fun RemindersDialog(
                             )
                         }
                     }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Snooze Duration", style = MaterialTheme.typography.titleSmall, color = SlateInk)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        ReminderPreferences.SNOOZE_OPTIONS.forEach { mins ->
+                            FilterChip(
+                                selected = prefs.snoozeMinutes == mins,
+                                onClick = { updatePrefs(prefs.copy(snoozeMinutes = mins)) },
+                                label = { Text("${mins}m") },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = TealSoft,
+                                    selectedLabelColor = TealDark
+                                )
+                            )
+                        }
+                    }
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Notification Privacy", style = MaterialTheme.typography.titleSmall, color = SlateInk)
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        NotificationPrivacyMode.entries.forEach { mode ->
+                            FilterChip(
+                                selected = prefs.privacyMode == mode,
+                                onClick = { updatePrefs(prefs.copy(privacyMode = mode)) },
+                                label = { Text(mode.label, maxLines = 1, softWrap = false) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = TealSoft,
+                                    selectedLabelColor = TealDark
+                                )
+                            )
+                        }
+                    }
+                    Text(prefs.privacyMode.description, style = MaterialTheme.typography.bodySmall, color = SlateMuted)
                 }
 
                 OutlinedButton(

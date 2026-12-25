@@ -168,7 +168,7 @@ object VaultCryptoEngine {
         val keyBytes = decryptBytes(wrapped, kek)
         val actualFp = computeFingerprint(keyBytes)
         if (!fingerprintsMatch(expectedFp, actualFp)) {
-            throw SecurityException("Key fingerprint mismatch — wrong passphrase or corrupted recovery bundle")
+            throw SecurityException("Recovery bundle could not be unlocked. Check the passphrase or bundle.")
         }
         return keyBytes
     }

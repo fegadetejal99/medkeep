@@ -32,14 +32,17 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -64,6 +67,8 @@ import com.medkeep.app.ui.theme.TealContainer
 import com.medkeep.app.ui.theme.TealDark
 import com.medkeep.app.ui.theme.TealPrimary
 import com.medkeep.app.ui.theme.TealSoft
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 
 @Composable
@@ -145,8 +150,8 @@ fun RecordsScreen(
                             title = if (prescriptions.isEmpty()) "No prescriptions saved" else "No matching prescriptions",
                             subtitle = if (prescriptions.isEmpty()) "Save doctor visit notes and attach prescription photos or PDFs for ${member.name}."
                             else "Try clearing your search.",
-                            actionLabel = if (prescriptions.isEmpty()) "+ Add Prescription" else null,
-                            onAction = if (prescriptions.isEmpty()) onAddRecord else null
+                            actionLabel = if (prescriptions.isEmpty()) "+ Add Prescription" else "Clear search",
+                            onAction = if (prescriptions.isEmpty()) onAddRecord else ({ search = "" })
                         )
                     }
                 } else {
@@ -155,7 +160,7 @@ fun RecordsScreen(
                             tag = "RX",
                             tagBg = Color(0xFFE0F2FE),
                             tagFg = Color(0xFF0369A1),
-                            title = "Dr. ${rx.doctorName}",
+                            title = if (rx.doctorName.startsWith("Dr.", ignoreCase = true)) rx.doctorName else "Dr. ${rx.doctorName}",
                             subtitle = listOf(MedKeepRules.formatDisplayDate(rx.dateIso), rx.clinicName)
                                 .filter { it.isNotBlank() }.joinToString("  |  "),
                             highlight = rx.diagnosis,
@@ -177,8 +182,8 @@ fun RecordsScreen(
                             title = if (labReports.isEmpty()) "No lab reports saved" else "No matching lab reports",
                             subtitle = if (labReports.isEmpty()) "Attach past blood test PDFs, X-rays, and key values to share quickly at doctor visits."
                             else "Try clearing your search.",
-                            actionLabel = if (labReports.isEmpty()) "+ Add Lab Report" else null,
-                            onAction = if (labReports.isEmpty()) onAddRecord else null
+                            actionLabel = if (labReports.isEmpty()) "+ Add Lab Report" else "Clear search",
+                            onAction = if (labReports.isEmpty()) onAddRecord else ({ search = "" })
                         )
                     }
                 } else {
@@ -209,8 +214,8 @@ fun RecordsScreen(
                             title = if (vaccinations.isEmpty()) "No vaccinations logged" else "No matching vaccinations",
                             subtitle = if (vaccinations.isEmpty()) "Track childhood immunizations, annual flu shots, and booster due dates."
                             else "Try clearing your search.",
-                            actionLabel = if (vaccinations.isEmpty()) "+ Add Vaccination" else null,
-                            onAction = if (vaccinations.isEmpty()) onAddRecord else null
+                            actionLabel = if (vaccinations.isEmpty()) "+ Add Vaccination" else "Clear search",
+                            onAction = if (vaccinations.isEmpty()) onAddRecord else ({ search = "" })
                         )
                     }
                 } else {
@@ -321,19 +326,25 @@ private fun VaultRecordCard(
         val lower = "$attachmentPath $attachmentName".lowercase()
         lower.contains(".jpg") || lower.contains(".jpeg") || lower.contains(".png") || lower.contains(".webp")
     }
-    val thumbnail = remember(attachmentPath, isImage) {
-        if (!isImage || attachmentPath.isBlank()) null
-        else runCatching {
-            val file = File(attachmentPath)
-            if (!file.exists()) return@runCatching null
-            val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeFile(file.absolutePath, opts)
-            var sample = 1
-            while (opts.outWidth / sample > 240 || opts.outHeight / sample > 240) sample *= 2
-            BitmapFactory.decodeFile(file.absolutePath, BitmapFactory.Options().apply { inSampleSize = sample })
-                ?.asImageBitmap()
-        }.getOrNull()
+    val thumbnail by produceState<ImageBitmap?>(null, attachmentPath, isImage) {
+        value = withContext(Dispatchers.IO) {
+            if (!isImage || attachmentPath.isBlank()) {
+                null
+            } else {
+                runCatching {
+                    val file = File(attachmentPath)
+                    if (!file.exists()) return@runCatching null
+                    val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    BitmapFactory.decodeFile(file.absolutePath, opts)
+                    var sample = 1
+                    while (opts.outWidth / sample > 240 || opts.outHeight / sample > 240) sample *= 2
+                    BitmapFactory.decodeFile(file.absolutePath, BitmapFactory.Options().apply { inSampleSize = sample })
+                        ?.asImageBitmap()
+                }.getOrNull()
+            }
+        }
     }
+    val loadedThumbnail = thumbnail
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -384,7 +395,7 @@ private fun VaultRecordCard(
                     border = BorderStroke(1.dp, TealPrimary.copy(alpha = 0.25f)),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onOpenFile() }
+                        .clickable(role = Role.Button, onClick = onOpenFile)
                 ) {
                     Row(
                         modifier = Modifier
@@ -393,9 +404,9 @@ private fun VaultRecordCard(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        if (thumbnail != null) {
+                        if (loadedThumbnail != null) {
                             Image(
-                                bitmap = thumbnail,
+                                bitmap = loadedThumbnail,
                                 contentDescription = "Attachment preview",
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier

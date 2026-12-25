@@ -42,14 +42,22 @@ object PrivacyErasureManager {
         if (!cfg.isSignedIn) {
             error("Not signed in to a cloud account.")
         }
-        val res = SupabaseRestClient.callRpc(
+        val response = SupabaseRestClient.callEdgeFunction(
             cfg,
-            "request_data_erasure",
-            JSONObject().put("p_erase_owned_families", eraseOwnedFamilies)
+            "delete-account",
+            JSONObject().put("erase_owned_families", eraseOwnedFamilies)
         )
-        val reqId = res.optString("request_id", UUID.randomUUID().toString())
-        val scope = res.optString("scope", if (eraseOwnedFamilies) "FAMILY_WORKSPACE" else "USER_DATA")
-        val completed = res.optString("completed_at", Instant.now().toString())
+        if (!response.optBoolean("ok") || !response.optBoolean("account_deleted")) {
+            error(response.optString("error").ifBlank { "Cloud account erasure did not complete." })
+        }
+        val res = response.optJSONObject("receipt")
+            ?: error("Cloud erasure completed without a receipt.")
+        val reqId = res.optString("request_id").takeIf { it.isNotBlank() }
+            ?: error("Cloud erasure receipt is missing its request ID.")
+        val scope = res.optString("scope").takeIf { it.isNotBlank() }
+            ?: error("Cloud erasure receipt is missing its scope.")
+        val completed = res.optString("completed_at").takeIf { it.isNotBlank() }
+            ?: error("Cloud erasure receipt is missing its completion time.")
         val counts = res.optJSONObject("deleted_counts")
         val detail = if (counts != null) {
             "Cloud families deleted: ${counts.optInt("families_deleted")}, memberships removed: ${counts.optInt("memberships_removed")}, logs anonymized: ${counts.optInt("activity_logs_anonymized")}. Local device data and encryption key shredded."

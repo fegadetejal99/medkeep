@@ -114,7 +114,7 @@ fun SettingsDialog(
                             "• Refill threshold defaults to 0 (= off) with instant refill reminder alerts when enabled\n" +
                             "• Redesigned Add Medicine, Prescription, Lab Report & BP screens\n" +
                             "• Split Settings menu & live Exact Alarm permission refresh\n" +
-                            "• Offline-Only Mode, AES-256-GCM encryption & GDPR/DPDP data erasure",
+                            "• Offline-Only Mode, protected cloud records & data erasure",
                         style = MaterialTheme.typography.bodySmall,
                         color = SlateMuted
                     )
@@ -182,8 +182,8 @@ fun SettingsDialog(
                 )
 
                 SettingsMenuCard(
-                    title = "Encryption & Key Fingerprint",
-                    subtitle = "AES-256-GCM vault key & SHA-256 fingerprint",
+                    title = "Protect Cloud Health Data",
+                    subtitle = "Encryption and recovery options",
                     onClick = onOpenEncryption
                 )
 

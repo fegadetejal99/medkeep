@@ -73,7 +73,6 @@ import com.medkeep.app.ui.theme.AmberWarning
 import com.medkeep.app.ui.theme.BorderSubtle
 import com.medkeep.app.ui.theme.TealSoft
 import com.medkeep.app.ui.dialogs.CaregiversDialog
-import com.medkeep.app.ui.dialogs.CloudWorkspaceDialog
 import com.medkeep.app.ui.dialogs.ConfirmDeleteDialog
 import com.medkeep.app.ui.dialogs.DataErasureDialog
 import com.medkeep.app.ui.dialogs.EncryptionVaultDialog
@@ -85,6 +84,7 @@ import com.medkeep.app.ui.dialogs.RefillDialog
 import com.medkeep.app.ui.dialogs.VaccinationDialog
 import com.medkeep.app.ui.main.MedKeepUiState
 import com.medkeep.app.ui.screens.BpMonitorSection
+import com.medkeep.app.ui.screens.CloudWorkspaceScreen
 import com.medkeep.app.ui.screens.EmergencyScreen
 import com.medkeep.app.ui.screens.MedsScreen
 import com.medkeep.app.ui.screens.RecordsScreen
@@ -199,10 +199,18 @@ fun MedKeepApp(
         }
     }
 
-    if (showSettingsDialog) {
+    if (showCloudDialog) {
+        BackHandler { showCloudDialog = false }
+        CloudWorkspaceScreen(
+            onBack = { showCloudDialog = false },
+            snackbarHostState = snackbar,
+            onMessage = onShowMessage
+        )
+    } else if (showSettingsDialog) {
         BackHandler { showSettingsDialog = false }
         SettingsScreen(
             onBack = { showSettingsDialog = false },
+            snackbarHostState = snackbar,
             onExportBackupJson = onExportBackupJson,
             onRestoreBackupJson = onRestoreBackupJson,
             onOpenCloudSync = { showCloudDialog = true },
@@ -291,7 +299,7 @@ fun MedKeepApp(
                             IconButton(onClick = { showSettingsDialog = true }) {
                                 Icon(
                                     imageVector = MedIcons.Settings,
-                                    contentDescription = "Reminders & Backup",
+                                    contentDescription = "Settings",
                                     tint = TealDark,
                                     modifier = Modifier.size(20.dp)
                                 )
@@ -345,7 +353,19 @@ fun MedKeepApp(
                     contentColor = Color.White,
                     shape = RoundedCornerShape(16.dp)
                 ) {
-                    Icon(MedIcons.Plus, contentDescription = "Add")
+                    Icon(
+                        MedIcons.Plus,
+                        contentDescription = when (state.selectedTab) {
+                            AppTab.TODAY, AppTab.MEDS -> "Add medicine"
+                            AppTab.RECORDS -> when (state.recordFilter) {
+                                RecordFilter.PRESCRIPTIONS -> "Add prescription"
+                                RecordFilter.LAB_REPORTS -> "Add lab report"
+                                RecordFilter.VACCINES -> "Add vaccination"
+                                RecordFilter.BP -> "Add blood pressure reading"
+                            }
+                            AppTab.EMERGENCY -> "Add"
+                        }
+                    )
                 }
             }
         }
@@ -361,7 +381,7 @@ fun MedKeepApp(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "Offline-Only Mode — stored locally & encrypted on this device",
+                        text = "Offline-Only Mode — cloud sync is paused; changes stay on this device",
                         style = MaterialTheme.typography.labelSmall,
                         color = TealDark,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
@@ -669,13 +689,6 @@ fun MedKeepApp(
                 }
                 context.startActivity(Intent.createChooser(send, "Share Care Handoff"))
             }
-        )
-    }
-
-    if (showCloudDialog) {
-        CloudWorkspaceDialog(
-            onDismiss = { showCloudDialog = false },
-            onMessage = onShowMessage
         )
     }
 

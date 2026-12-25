@@ -129,4 +129,10 @@ interface SyncOutboxDao {
 
     @Query("SELECT COUNT(*) FROM sync_outbox")
     fun observePendingCount(): Flow<Int>
+
+    @Query("UPDATE sync_outbox SET next_attempt_at_ms = 0")
+    suspend fun resetAllBackoffs()
+
+    @Query("SELECT last_error FROM sync_outbox WHERE last_error IS NOT NULL ORDER BY next_attempt_at_ms DESC LIMIT 1")
+    suspend fun getLatestError(): String?
 }

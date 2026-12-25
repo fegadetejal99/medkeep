@@ -48,6 +48,9 @@ import com.medkeep.app.ui.components.MedIcons
 import com.medkeep.app.ui.components.StockBadge
 import com.medkeep.app.ui.components.VaccineBadge
 import com.medkeep.app.ui.theme.BorderSubtle
+import com.medkeep.app.ui.theme.AmberBg
+import com.medkeep.app.ui.theme.AmberBorder
+import com.medkeep.app.ui.theme.AmberWarning
 import com.medkeep.app.ui.theme.GreenBg
 import com.medkeep.app.ui.theme.GreenBorder
 import com.medkeep.app.ui.theme.GreenOk
@@ -77,7 +80,33 @@ fun EmergencyScreen(
     onDeleteMember: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val hasAllergy = member.allergies.isNotBlank() && !member.allergies.equals("None known", ignoreCase = true)
+    val allergyInfoMissing = member.allergies.isBlank()
+    val hasKnownAllergy = !allergyInfoMissing && !member.allergies.equals("None known", ignoreCase = true)
+    val allergyBg = when {
+        allergyInfoMissing -> AmberBg
+        hasKnownAllergy -> RedBg
+        else -> GreenBg
+    }
+    val allergyBorder = when {
+        allergyInfoMissing -> AmberBorder
+        hasKnownAllergy -> RedBorder
+        else -> GreenBorder
+    }
+    val allergyColor = when {
+        allergyInfoMissing -> AmberWarning
+        hasKnownAllergy -> RedAlert
+        else -> GreenOk
+    }
+    val allergyLabel = when {
+        allergyInfoMissing -> "ALLERGY INFORMATION"
+        hasKnownAllergy -> "KNOWN ALLERGIES"
+        else -> "ALLERGIES"
+    }
+    val allergyValue = when {
+        allergyInfoMissing -> "Not recorded"
+        hasKnownAllergy -> member.allergies
+        else -> "No known allergies"
+    }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -162,8 +191,8 @@ fun EmergencyScreen(
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(14.dp),
-                            color = if (hasAllergy) RedBg else GreenBg,
-                            border = BorderStroke(1.dp, if (hasAllergy) RedBorder else GreenBorder)
+                            color = allergyBg,
+                            border = BorderStroke(1.dp, allergyBorder)
                         ) {
                             Row(
                                 modifier = Modifier.padding(12.dp),
@@ -174,25 +203,25 @@ fun EmergencyScreen(
                                     modifier = Modifier
                                         .size(34.dp)
                                         .clip(CircleShape)
-                                        .background(if (hasAllergy) RedAlert.copy(alpha = 0.14f) else GreenOk.copy(alpha = 0.14f)),
+                                        .background(allergyColor.copy(alpha = 0.14f)),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
-                                        imageVector = if (hasAllergy) MedIcons.AlertTriangle else MedIcons.Shield,
+                                        imageVector = if (allergyInfoMissing || hasKnownAllergy) MedIcons.AlertTriangle else MedIcons.Shield,
                                         contentDescription = null,
-                                        tint = if (hasAllergy) RedAlert else GreenOk,
+                                        tint = allergyColor,
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
                                 Column {
                                     Text(
-                                        text = "KNOWN ALLERGIES",
-                                        color = if (hasAllergy) RedAlert else GreenOk,
+                                        text = allergyLabel,
+                                        color = allergyColor,
                                         style = MaterialTheme.typography.labelSmall
                                     )
                                     Spacer(Modifier.height(1.dp))
                                     Text(
-                                        text = member.allergies.ifBlank { "None recorded" },
+                                        text = allergyValue,
                                         color = SlateInk,
                                         style = MaterialTheme.typography.titleSmall
                                     )
@@ -259,7 +288,11 @@ fun EmergencyScreen(
                         if (member.primaryDoctor.isNotBlank() || member.doctorPhone.isNotBlank()) {
                             ContactRow(
                                 label = "Primary Doctor",
-                                name = if (member.primaryDoctor.isNotBlank()) "Dr. ${member.primaryDoctor}" else "Doctor",
+                                name = if (member.primaryDoctor.isBlank() || member.primaryDoctor.startsWith("Dr.", ignoreCase = true)) {
+                                    member.primaryDoctor.ifBlank { "Doctor" }
+                                } else {
+                                    "Dr. ${member.primaryDoctor}"
+                                },
                                 phone = member.doctorPhone,
                                 onCall = { onCallPhone(member.doctorPhone) }
                             )

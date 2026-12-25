@@ -1,7 +1,5 @@
 package com.medkeep.app.ui.dialogs
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.BorderStroke
@@ -61,7 +59,6 @@ fun EncryptionVaultDialog(
 ) {
     val context = LocalContext.current
     var e2eeEnabled by remember { mutableStateOf(LocalVaultKeyStore.isEncryptionEnabled(context)) }
-    var fingerprint by remember { mutableStateOf(LocalVaultKeyStore.getFingerprint(context)) }
     var passphrase by remember { mutableStateOf("") }
     var importBundle by remember { mutableStateOf("") }
     var showImport by remember { mutableStateOf(false) }
@@ -69,7 +66,7 @@ fun EncryptionVaultDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Zero-Knowledge Encryption") },
+        title = { Text("Protect Cloud Health Data") },
         text = {
             Column(
                 modifier = Modifier
@@ -84,9 +81,9 @@ fun EncryptionVaultDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Encrypt Cloud Data (AES-256-GCM)", style = MaterialTheme.typography.titleSmall, color = SlateInk)
+                        Text("Encrypt synced health details", style = MaterialTheme.typography.titleSmall, color = SlateInk)
                         Text(
-                            "Clinical text & uploaded files are encrypted on this device before leaving it. Nobody on the server can read them.",
+                            "Sensitive text details and attached files are encrypted on this device before cloud sync. Basic record details needed to organize care may remain visible to the cloud service.",
                             style = MaterialTheme.typography.bodySmall,
                             color = SlateMuted
                         )
@@ -107,37 +104,27 @@ fun EncryptionVaultDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("SHA-256 Key Fingerprint", style = MaterialTheme.typography.labelSmall, color = SlateMuted)
                         Text(
-                            text = fingerprint,
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Bold,
+                            "Keep your recovery bundle safe. You need it to read encrypted records on another device; without it, those records cannot be recovered.",
                             style = MaterialTheme.typography.bodySmall,
                             color = TealDark
                         )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TextButton(onClick = {
-                                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                cm.setPrimaryClip(ClipData.newPlainText("MedKeep Key Fingerprint", fingerprint))
-                                onMessage("Fingerprint copied")
-                            }) { Text("Copy Fingerprint") }
-                        }
                     }
                 }
 
                 Text(
-                    "Note: Internal UUIDs, stock numbers, and slot timestamps remain non-encrypted structural metadata so atomic dose conflict checks continue to work.",
+                    "Turning encryption off affects future cloud syncs. Information already encrypted in the cloud remains encrypted.",
                     style = MaterialTheme.typography.labelSmall,
                     color = SlateMuted
                 )
 
                 HorizontalDivider()
 
-                Text("Share Key With Another Family Device", style = MaterialTheme.typography.titleSmall, color = SlateInk)
+                Text("Use your recovery bundle on another device", style = MaterialTheme.typography.titleSmall, color = SlateInk)
                 OutlinedTextField(
                     value = passphrase,
                     onValueChange = { passphrase = it; error = null },
-                    label = { Text("Vault passphrase (min 8 chars)") },
+                    label = { Text("Recovery passphrase (at least 8 characters)") },
                     visualTransformation = PasswordVisualTransformation(),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -149,17 +136,17 @@ fun EncryptionVaultDialog(
                             val bundle = LocalVaultKeyStore.exportKeyBundle(context, passphrase)
                             val share = Intent(Intent.ACTION_SEND).apply {
                                 type = "text/plain"
-                                putExtra(Intent.EXTRA_SUBJECT, "MedKeep Encrypted Vault Key")
+                                putExtra(Intent.EXTRA_SUBJECT, "MedKeep Recovery Bundle")
                                 putExtra(Intent.EXTRA_TEXT, bundle)
                             }
-                            context.startActivity(Intent.createChooser(share, "Share Encrypted Recovery Key"))
+                            context.startActivity(Intent.createChooser(share, "Share Recovery Bundle"))
                         }.onFailure { error = it.message }
                     },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Export Recovery Bundle") }
+                ) { Text("Create Recovery Bundle") }
 
                 TextButton(onClick = { showImport = !showImport }) {
-                    Text(if (showImport) "Hide Import" else "Import Recovery Bundle on This Device")
+                    Text(if (showImport) "Hide Restore Options" else "Restore Recovery Bundle on This Device")
                 }
                 if (showImport) {
                     OutlinedTextField(
@@ -173,15 +160,14 @@ fun EncryptionVaultDialog(
                         enabled = passphrase.length >= 8 && importBundle.isNotBlank(),
                         onClick = {
                             runCatching {
-                                val nextFp = LocalVaultKeyStore.importKeyBundle(context, importBundle, passphrase)
-                                fingerprint = nextFp
+                                LocalVaultKeyStore.importKeyBundle(context, importBundle, passphrase)
                                 showImport = false
                                 importBundle = ""
-                                onMessage("Vault key imported & fingerprint verified!")
+                                onMessage("Recovery bundle restored on this device")
                             }.onFailure { error = it.message }
                         },
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text("Verify Fingerprint & Import Key") }
+                    ) { Text("Restore Recovery Bundle") }
                 }
                 if (error != null) Text(error!!, color = RedAlert, style = MaterialTheme.typography.bodySmall)
             }

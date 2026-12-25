@@ -28,22 +28,38 @@ Deno.serve(async (req) => {
     const admin = createClient(supabaseUrl, serviceKey);
 
     if (eraseOwnedFamilies) {
-      const { data: ownedFamilies } = await admin
-        .from("families")
-        .select("id")
-        .eq("owner_id", uid);
+      const pageSize = 500;
+      for (let familyOffset = 0; ; familyOffset += pageSize) {
+        const { data: ownedFamilies, error: familiesErr } = await admin
+          .from("families")
+          .select("id")
+          .eq("owner_id", uid)
+          .range(familyOffset, familyOffset + pageSize - 1);
+        if (familiesErr) throw familiesErr;
 
-      for (const fam of ownedFamilies ?? []) {
-        const { data: docs } = await admin
-          .from("documents")
-          .select("storage_path")
-          .eq("family_id", fam.id)
-          .not("storage_path", "is", null);
+        const families = ownedFamilies ?? [];
+        for (const fam of families) {
+          for (let documentOffset = 0; ; documentOffset += pageSize) {
+            const { data: docs, error: docsErr } = await admin
+              .from("documents")
+              .select("storage_path")
+              .eq("family_id", fam.id)
+              .not("storage_path", "is", null)
+              .range(documentOffset, documentOffset + pageSize - 1);
+            if (docsErr) throw docsErr;
 
-        const paths = (docs ?? []).map((d) => d.storage_path).filter(Boolean) as string[];
-        if (paths.length > 0) {
-          await admin.storage.from("medical-documents").remove(paths);
+            const documents = docs ?? [];
+            const paths = documents.map((d) => d.storage_path).filter(Boolean) as string[];
+            for (let i = 0; i < paths.length; i += 100) {
+              const { error: storageErr } = await admin
+                .storage.from("medical-documents")
+                .remove(paths.slice(i, i + 100));
+              if (storageErr) throw storageErr;
+            }
+            if (documents.length < pageSize) break;
+          }
         }
+        if (families.length < pageSize) break;
       }
     }
 

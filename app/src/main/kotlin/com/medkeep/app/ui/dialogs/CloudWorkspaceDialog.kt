@@ -239,7 +239,6 @@ fun CloudWorkspaceDialog(
                         }
                     }
 
-                    val localFp = remember { LocalVaultKeyStore.getFingerprint(context) }
                     val remoteFp = workspaces.firstOrNull { it.familyId == cfg.activeFamilyId }?.vaultFingerprint.orEmpty()
                     if (remoteFp.isNotBlank() && !LocalVaultKeyStore.verifyFingerprint(context, remoteFp)) {
                         Surface(
@@ -248,7 +247,7 @@ fun CloudWorkspaceDialog(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
-                                "Vault key fingerprint mismatch! Import the family recovery bundle in Settings → Encryption. Local: ${localFp.take(9)}…",
+                                "This device does not have this family's recovery key. Restore the family recovery bundle in Settings → Protect Cloud Health Data.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = RedAlert,
                                 modifier = Modifier.padding(10.dp)

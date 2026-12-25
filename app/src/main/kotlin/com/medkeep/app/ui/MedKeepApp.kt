@@ -45,19 +45,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.medkeep.app.data.DocumentStorage
-import com.medkeep.app.data.MedKeepSnapshot
 import com.medkeep.app.data.cloud.CloudSyncService
 import com.medkeep.app.data.cloud.SupabaseConfigStore
 import com.medkeep.app.data.local.MedKeepRoomDatabase
 import com.medkeep.app.domain.MedKeepRules
 import com.medkeep.app.security.LocalVaultKeyStore
 import com.medkeep.app.model.AppTab
-import com.medkeep.app.model.BloodGroup
 import com.medkeep.app.model.Caregiver
-import com.medkeep.app.model.CaregiverRole
 import com.medkeep.app.model.DoseLog
 import com.medkeep.app.model.DoseSlot
 import com.medkeep.app.model.FamilyMember
@@ -65,7 +61,6 @@ import com.medkeep.app.model.LabReport
 import com.medkeep.app.model.Medicine
 import com.medkeep.app.model.Prescription
 import com.medkeep.app.model.RecordFilter
-import com.medkeep.app.model.Relationship
 import com.medkeep.app.model.Vaccination
 import com.medkeep.app.pdf.EmergencyPdfGenerator
 import com.medkeep.app.ui.components.BrandMark
@@ -713,80 +708,6 @@ fun MedKeepApp(
                 pendingDelete = null
                 action()
             }
-        )
-    }
-}
-
-private fun previewState(tab: AppTab): MedKeepUiState {
-    val mom = FamilyMember(
-        id = 1,
-        name = "Sunita (Mom)",
-        relationship = Relationship.MOTHER,
-        age = 62,
-        bloodGroup = BloodGroup.B_POS,
-        allergies = "Penicillin, Sulfa drugs",
-        chronicConditions = "Type 2 Diabetes, Mild Hypertension",
-        primaryDoctor = "Meera Kulkarni",
-        doctorPhone = "+91 98200 11223",
-        emergencyContactName = "Aarav (Son)",
-        emergencyContactPhone = "+91 98765 43210"
-    )
-    val dad = FamilyMember(id = 2, name = "Rajesh (Dad)", relationship = Relationship.FATHER, age = 66, bloodGroup = BloodGroup.O_POS)
-    val meds = listOf(
-        Medicine(1, 1, "Paracetamol", "500 mg", "Tablet", 1.0, "tablets", listOf(DoseSlot.MORNING, DoseSlot.NIGHT), "After food", 4.0, 6.0),
-        Medicine(2, 1, "Metformin", "500 mg", "Tablet", 1.0, "tablets", listOf(DoseSlot.MORNING, DoseSlot.NIGHT), "With meals", 24.0, 8.0)
-    )
-    return MedKeepUiState(
-        snapshot = MedKeepSnapshot(
-            members = listOf(mom, dad),
-            caregivers = listOf(
-                Caregiver(1, "Aarav (Me)", CaregiverRole.OWNER),
-                Caregiver(2, "Priya (Sister)", CaregiverRole.CO_CAREGIVER)
-            ),
-            medicines = meds,
-            todayLogs = listOf(DoseLog(1, 2, 1, "2026-12-24", DoseSlot.MORNING, 1.0, 0L, "Priya (Sister)")),
-            recentLogs = listOf(DoseLog(1, 2, 1, "2026-12-24", DoseSlot.MORNING, 1.0, 0L, "Priya (Sister)")),
-            prescriptions = listOf(Prescription(1, 1, "Meera Kulkarni", "City Care Clinic", "2026-12-06", "Quarterly Review")),
-            labReports = listOf(LabReport(1, 1, "HbA1c & Glucose", "HealthLine Labs", "2026-12-02", "HbA1c 6.8%")),
-            vaccinations = listOf(Vaccination(1, 1, "Influenza", "2026 Shot", "2026-01-10", "2027-01-05")),
-            todayIso = "2026-12-24",
-            loaded = true
-        ),
-        selectedMemberId = 1,
-        selectedTab = tab
-    )
-}
-
-@Preview(showBackground = true, widthDp = 390, heightDp = 844)
-@Composable
-private fun PreviewToday() {
-    MedKeepTheme {
-        MedKeepApp(
-            state = previewState(AppTab.TODAY),
-            onSelectMember = {}, onSelectCaregiver = {}, onSaveCaregiver = {}, onDeleteCaregiver = {}, onSelectTab = {}, onSelectRecordFilter = {},
-            onSaveMember = {}, onDeleteMember = {}, onSaveMedicine = {}, onDeleteMedicine = {},
-            onRefillMedicine = { _, _ -> }, onTakeDose = { _, _ -> }, onUndoDose = { _, _ -> },
-            onSavePrescription = {}, onDeletePrescription = {}, onSaveLabReport = {}, onDeleteLabReport = {},
-            onSaveVaccination = {}, onDeleteVaccination = {},
-            onExportBackupJson = { "{}" }, onRestoreBackupJson = {},
-            onToastShown = {}, onShowMessage = {}
-        )
-    }
-}
-
-@Preview(showBackground = true, widthDp = 390, heightDp = 844)
-@Composable
-private fun PreviewEmergency() {
-    MedKeepTheme {
-        MedKeepApp(
-            state = previewState(AppTab.EMERGENCY),
-            onSelectMember = {}, onSelectCaregiver = {}, onSaveCaregiver = {}, onDeleteCaregiver = {}, onSelectTab = {}, onSelectRecordFilter = {},
-            onSaveMember = {}, onDeleteMember = {}, onSaveMedicine = {}, onDeleteMedicine = {},
-            onRefillMedicine = { _, _ -> }, onTakeDose = { _, _ -> }, onUndoDose = { _, _ -> },
-            onSavePrescription = {}, onDeletePrescription = {}, onSaveLabReport = {}, onDeleteLabReport = {},
-            onSaveVaccination = {}, onDeleteVaccination = {},
-            onExportBackupJson = { "{}" }, onRestoreBackupJson = {},
-            onToastShown = {}, onShowMessage = {}
         )
     }
 }

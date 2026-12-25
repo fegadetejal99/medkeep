@@ -262,7 +262,7 @@ private fun CaregiverFormDialog(
                     value = name,
                     onValueChange = { name = it; error = null },
                     label = { Text("Name *") },
-                    placeholder = { Text("e.g. Priya (Sister)") },
+                    placeholder = { Text("e.g. Family member name") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )

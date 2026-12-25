@@ -89,6 +89,7 @@ import com.medkeep.app.scanner.ExtractedPrescriptionDraft
 import com.medkeep.app.scanner.ScannedSourcePage
 import com.medkeep.app.ui.dialogs.PendingMedicinesBottomSheet
 import com.medkeep.app.ui.main.MedKeepUiState
+import com.medkeep.app.ui.screens.AdherenceReportSection
 import com.medkeep.app.ui.screens.BpMonitorSection
 import com.medkeep.app.ui.screens.CloudWorkspaceScreen
 import com.medkeep.app.ui.screens.EmergencyScreen
@@ -228,8 +229,8 @@ fun MedKeepApp(
                     editingVax = null
                     showVaxDialog = true
                 }
-                RecordFilter.BP -> {
-                    // Handled inline in BpMonitorSection
+                RecordFilter.BP, RecordFilter.REPORTS -> {
+                    // Handled inline in BpMonitorSection / AdherenceReportSection
                 }
             }
             AppTab.EMERGENCY -> {
@@ -394,7 +395,7 @@ fun MedKeepApp(
             }
         },
         floatingActionButton = {
-            if (activeMember != null && state.selectedTab != AppTab.EMERGENCY && !(state.selectedTab == AppTab.RECORDS && state.recordFilter == RecordFilter.BP)) {
+            if (activeMember != null && state.selectedTab != AppTab.EMERGENCY && !(state.selectedTab == AppTab.RECORDS && (state.recordFilter == RecordFilter.BP || state.recordFilter == RecordFilter.REPORTS))) {
                 FloatingActionButton(
                     onClick = { openAddForCurrentTab() },
                     containerColor = TealPrimary,
@@ -410,6 +411,7 @@ fun MedKeepApp(
                                 RecordFilter.LAB_REPORTS -> "Add lab report"
                                 RecordFilter.VACCINES -> "Add vaccination"
                                 RecordFilter.BP -> "Add blood pressure reading"
+                                RecordFilter.REPORTS -> "Reports"
                             }
                             AppTab.EMERGENCY -> "Add"
                         }
@@ -490,6 +492,7 @@ fun MedKeepApp(
                             editingMedicine = null
                             showMedicineDialog = true
                         },
+                        onScanPrescription = { showScanPrescription = true },
                         onEditMedicine = {
                             editingMedicine = it
                             showMedicineDialog = true
@@ -503,7 +506,7 @@ fun MedKeepApp(
                         onRefillMedicine = { refillTarget = it }
                     )
 
-                    AppTab.RECORDS -> if (state.recordFilter == RecordFilter.BP) {
+                    AppTab.RECORDS -> if (state.recordFilter == RecordFilter.BP || state.recordFilter == RecordFilter.REPORTS) {
                         Column(modifier = Modifier.fillMaxSize()) {
                             Row(
                                 modifier = Modifier
@@ -524,7 +527,18 @@ fun MedKeepApp(
                                     )
                                 }
                             }
-                            BpMonitorSection(member = activeMember, onShowMessage = onShowMessage)
+                            if (state.recordFilter == RecordFilter.BP) {
+                                BpMonitorSection(member = activeMember, onShowMessage = onShowMessage)
+                            } else {
+                                AdherenceReportSection(
+                                    member = activeMember,
+                                    medicines = state.memberMedicines,
+                                    allLogs = state.memberAllLogs,
+                                    stockTransactions = state.memberStockTransactions,
+                                    todayIso = state.snapshot.todayIso,
+                                    onShowMessage = onShowMessage
+                                )
+                            }
                         }
                     } else {
                         RecordsScreen(

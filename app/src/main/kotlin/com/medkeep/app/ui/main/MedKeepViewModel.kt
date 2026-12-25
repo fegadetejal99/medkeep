@@ -15,6 +15,7 @@ import com.medkeep.app.model.LabReport
 import com.medkeep.app.model.Medicine
 import com.medkeep.app.model.Prescription
 import com.medkeep.app.model.RecordFilter
+import com.medkeep.app.model.StockTransaction
 import com.medkeep.app.model.Vaccination
 import com.medkeep.app.data.ReminderSettingsStore
 import com.medkeep.app.notifications.DoseConfirmationEvents
@@ -70,6 +71,18 @@ data class MedKeepUiState(
         get() {
             val id = activeMember?.id ?: return emptyList()
             return snapshot.recentLogs.filter { it.memberId == id }
+        }
+
+    val memberAllLogs: List<DoseLog>
+        get() {
+            val id = activeMember?.id ?: return emptyList()
+            return snapshot.allLogs.filter { it.memberId == id }
+        }
+
+    val memberStockTransactions: List<StockTransaction>
+        get() {
+            val id = activeMember?.id ?: return emptyList()
+            return snapshot.stockTransactions.filter { it.memberId == id }
         }
 
     val memberPrescriptions: List<Prescription>
@@ -214,7 +227,8 @@ class MedKeepViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun refillMedicine(medicine: Medicine, added: Double) = viewModelScope.launch {
-        repo.refillMedicine(medicine.id, added)
+        val actor = uiState.value.activeCaregiver?.name ?: ""
+        repo.refillMedicine(medicine.id, added, actor)
         toastMessage.value = "Refilled ${medicine.name}"
     }
 
@@ -227,18 +241,21 @@ class MedKeepViewModel(application: Application) : AndroidViewModel(application)
         }
         val actor = activeCg?.name ?: ""
         val todayIso = uiState.value.snapshot.todayIso
-        val recorded = repo.takeDose(medicine, slot, actor)
-        if (!recorded) {
+        val outcome = DoseConfirmationManager.confirmDoseFromNotification(
+            context = getApplication(),
+            rawMedicineId = medicine.id.toString(),
+            slot = slot,
+            dateIso = todayIso,
+            explicitCaregiver = actor
+        )
+        repo.refresh()
+        if (outcome.alreadyRecorded) {
             toastMessage.value = "Already recorded ${medicine.name} (${slot.label})"
             return@launch
         }
-        SnoozeStateStore.clearSnooze(getApplication(), medicine.id.toString(), todayIso, slot)
-        MedicineNotificationHelper.cancelDoseNotification(getApplication(), medicine.id.toString(), slot)
-        MedicineNotificationHelper.cancelDoseNotification(getApplication(), "rx_med_${medicine.id}", slot)
-        MedicineNotificationHelper.refreshLocalGroupedNotificationsForMember(getApplication(), medicine.memberId, slot, todayIso)
 
         val remaining = (medicine.stockCount - medicine.doseAmount).coerceAtLeast(0.0)
-        val by = if (actor.isNotBlank()) " by $actor" else ""
+        val by = if (outcome.caregiverLabel.isNotBlank()) " by ${outcome.caregiverLabel}" else ""
         if (medicine.refillThreshold > 0.0 && remaining <= medicine.refillThreshold) {
             val qtyText = MedKeepRules.formatAmount(remaining)
             ReminderScheduler.postNotification(
@@ -267,7 +284,14 @@ class MedKeepViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun undoDose(log: DoseLog, medName: String) = viewModelScope.launch {
-        repo.undoDose(log)
+        val actor = uiState.value.activeCaregiver?.name ?: ""
+        repo.undoDose(log, actor)
+        MedicineNotificationHelper.refreshLocalGroupedNotificationsForMember(
+            context = getApplication(),
+            memberId = log.memberId,
+            slot = log.slot,
+            dateIso = log.dateIso
+        )
         toastMessage.value = "Undid $medName dose"
     }
 
@@ -307,18 +331,25 @@ class MedKeepViewModel(application: Application) : AndroidViewModel(application)
         draft: ExtractedPrescriptionDraft,
         createMedicinesAndReminders: Boolean
     ) = viewModelScope.launch {
-        val result = PrescriptionApprovalSaver.commitApprovedScan(
-            context = getApplication(),
-            repo = repo,
-            member = member,
-            pages = pages,
-            draft = draft,
-            createMedicinesAndReminders = createMedicinesAndReminders
-        )
-        toastMessage.value = if (createMedicinesAndReminders && result.savedMedicinesCount > 0) {
-            "Saved prescription + ${result.savedMedicinesCount} medicine(s) (${result.scheduledRemindersCount} reminder slot(s))"
-        } else {
-            "Saved prescription to ${member.name}'s records"
+        val actor = uiState.value.activeCaregiver?.name ?: ""
+        runCatching {
+            PrescriptionApprovalSaver.commitApprovedScan(
+                context = getApplication(),
+                repo = repo,
+                member = member,
+                pages = pages,
+                draft = draft,
+                createMedicinesAndReminders = createMedicinesAndReminders,
+                actorName = actor
+            )
+        }.onSuccess { result ->
+            toastMessage.value = if (createMedicinesAndReminders && result.savedMedicinesCount > 0) {
+                "Saved prescription + ${result.savedMedicinesCount} medicine(s) (${result.scheduledRemindersCount} reminder slot(s))"
+            } else {
+                "Saved prescription to ${member.name}'s records"
+            }
+        }.onFailure { err ->
+            toastMessage.value = err.message ?: "Failed to save prescription. Please retry."
         }
     }
 

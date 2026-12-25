@@ -84,9 +84,15 @@ In **Records -> Prescriptions**, tap **Scan Prescription** to capture a photo, p
 - **In-App Pending Medicines Sheet**: Filterable bottom sheet (`All`, `Overdue`, `Due now`, `Upcoming`, `Completed`) with smart non-intrusive session triggers and persistent Today shortcut.
 - **Notification Privacy**: Configurable `Full details`, `Medicine names only`, or `Private reminder` modes with lock-screen privacy protection.
 
-## Privacy
+## Architecture & Privacy
 
-All health data, prescriptions, and lab report PDFs stay locally on your device inside MedKeep's private app storage. Nothing is uploaded to any server.
+- **Local Databases**:
+  - `MedKeepDatabase` (`medkeep.db`, SQLite v4): Authoritative local store for family profiles, medicines, dose logs, prescriptions, lab reports, vaccinations, caregivers, and the `stock_transactions` audit ledger.
+  - `MedKeepRoomDatabase` (`medkeep_cloud.db`, Room): Stores BP readings, scheduled medicine reminder entities, and the `sync_outbox` queue for optional Supabase cloud sync.
+- **Offline-Only Mode & Cloud Sync**: Runs 100% offline by default. Users can enable **Offline-Only Mode** in Settings to prevent all cloud network/sync activity, or optionally connect a Supabase family workspace for cross-device sync.
+- **On-Device OCR Privacy**: Prescription scanning uses Play Services ML Kit on-device; prescription photos/PDFs stay in private app storage and are never sent to external AI services.
+- **Backup & Restore**: Full local `.json` export and restore in Settings.
+- **Reports (`Records -> Reports`)**: Daily, weekly, and monthly adherence summaries, missed-dose counts, medicine-specific history, stock transaction ledger, and native CSV/PDF export.
 
 ## License
 

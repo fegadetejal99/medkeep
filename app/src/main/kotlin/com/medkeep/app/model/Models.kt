@@ -171,6 +171,17 @@ data class Vaccination(
     val notes: String = ""
 )
 
+data class StockTransaction(
+    val id: Long = 0,
+    val medicineId: Long,
+    val memberId: Long,
+    val deltaAmount: Double,
+    val balanceAfter: Double,
+    val reason: String,
+    val actorName: String = "",
+    val createdAtMs: Long
+)
+
 enum class AppTab(val label: String) {
     TODAY("Today"),
     MEDS("Meds"),
@@ -182,5 +193,6 @@ enum class RecordFilter(val label: String) {
     PRESCRIPTIONS("Prescriptions"),
     LAB_REPORTS("Lab Reports"),
     VACCINES("Vaccines"),
-    BP("BP")
+    BP("BP"),
+    REPORTS("Reports")
 }

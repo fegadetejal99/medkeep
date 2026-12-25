@@ -15,6 +15,7 @@ import com.medkeep.app.model.LabReport
 import com.medkeep.app.model.Medicine
 import com.medkeep.app.model.Prescription
 import com.medkeep.app.model.Relationship
+import com.medkeep.app.model.StockTransaction
 import com.medkeep.app.model.TreatmentType
 import com.medkeep.app.model.Vaccination
 
@@ -259,13 +260,108 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
         "SELECT * FROM medicines ORDER BY active DESC, stock_count ASC, name COLLATE NOCASE ASC", null
     ).use { c -> generateSequence { if (c.moveToNext()) c.toMedicine() else null }.toList() }
 
-    fun saveMedicine(medicine: Medicine): Long {
+    fun saveMedicine(medicine: Medicine, actorName: String = "", stockReason: String? = null): Long {
         val db = writableDatabase
-        return if (medicine.id == 0L) {
-            insertMedicineInternal(db, medicine)
+        db.beginTransaction()
+        try {
+            val savedId = saveMedicineInternal(db, medicine, actorName, stockReason)
+            db.setTransactionSuccessful()
+            return savedId
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    private fun saveMedicineInternal(
+        db: SQLiteDatabase,
+        medicine: Medicine,
+        actorName: String,
+        stockReason: String?
+    ): Long {
+        if (medicine.id == 0L) {
+            val newId = insertMedicineInternal(db, medicine)
+            if (newId <= 0L) error("Failed to insert medicine ${medicine.name}")
+            if (medicine.stockCount > 0.0) {
+                recordStockTransactionInternal(
+                    db, newId, medicine.memberId, medicine.stockCount,
+                    stockReason ?: "INITIAL_STOCK", actorName
+                )
+            }
+            return newId
         } else {
-            db.update("medicines", medicine.toValues(), "id = ?", arrayOf(medicine.id.toString()))
-            medicine.id
+            var prevStock = 0.0
+            db.rawQuery("SELECT stock_count FROM medicines WHERE id = ? LIMIT 1", arrayOf(medicine.id.toString())).use { c ->
+                if (c.moveToFirst()) prevStock = c.getDouble(0)
+            }
+            val updatedRows = db.update("medicines", medicine.toValues(), "id = ?", arrayOf(medicine.id.toString()))
+            if (updatedRows <= 0) error("Failed to update medicine ${medicine.name}")
+            val delta = medicine.stockCount - prevStock
+            if (kotlin.math.abs(delta) > 1e-6) {
+                recordStockTransactionInternal(
+                    db, medicine.id, medicine.memberId, delta,
+                    stockReason ?: "MANUAL_ADJUSTMENT", actorName
+                )
+            }
+            return medicine.id
+        }
+    }
+
+    fun adjustMedicineStock(medicineId: Long, newStockCount: Double, reason: String, actorName: String = "") {
+        val clamped = newStockCount.coerceAtLeast(0.0)
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            var memberId = 0L
+            var prevStock = 0.0
+            db.rawQuery("SELECT member_id, stock_count FROM medicines WHERE id = ? LIMIT 1", arrayOf(medicineId.toString())).use { c ->
+                if (!c.moveToFirst()) error("Medicine $medicineId not found")
+                memberId = c.getLong(0)
+                prevStock = c.getDouble(1)
+            }
+            db.execSQL("UPDATE medicines SET stock_count = ? WHERE id = ?", arrayOf<Any>(clamped, medicineId))
+            val delta = clamped - prevStock
+            if (kotlin.math.abs(delta) > 1e-6) {
+                recordStockTransactionInternal(
+                    db, medicineId, memberId, delta,
+                    reason.trim().ifBlank { "MANUAL_ADJUSTMENT" }, actorName
+                )
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    fun listStockTransactions(memberId: Long? = null, medicineId: Long? = null): List<StockTransaction> {
+        val where = mutableListOf<String>()
+        val args = mutableListOf<String>()
+        if (memberId != null) {
+            where += "member_id = ?"
+            args += memberId.toString()
+        }
+        if (medicineId != null) {
+            where += "medicine_id = ?"
+            args += medicineId.toString()
+        }
+        val whereClause = if (where.isEmpty()) "" else "WHERE ${where.joinToString(" AND ")}"
+        return readableDatabase.rawQuery(
+            "SELECT * FROM stock_transactions $whereClause ORDER BY created_at_ms DESC, id DESC",
+            args.toTypedArray()
+        ).use { c ->
+            generateSequence {
+                if (c.moveToNext()) {
+                    StockTransaction(
+                        id = c.getLong(c.getColumnIndexOrThrow("id")),
+                        medicineId = c.getLong(c.getColumnIndexOrThrow("medicine_id")),
+                        memberId = c.getLong(c.getColumnIndexOrThrow("member_id")),
+                        deltaAmount = c.getDouble(c.getColumnIndexOrThrow("delta_amount")),
+                        balanceAfter = c.getDouble(c.getColumnIndexOrThrow("balance_after")),
+                        reason = c.getString(c.getColumnIndexOrThrow("reason")),
+                        actorName = c.getString(c.getColumnIndexOrThrow("actor_name")),
+                        createdAtMs = c.getLong(c.getColumnIndexOrThrow("created_at_ms"))
+                    )
+                } else null
+            }.toList()
         }
     }
 
@@ -441,7 +537,7 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
         }
     }
 
-    fun undoDoseLog(log: DoseLog) {
+    fun undoDoseLog(log: DoseLog, actorName: String = ""): Boolean {
         val db = writableDatabase
         db.beginTransaction()
         try {
@@ -451,8 +547,45 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
                     "UPDATE medicines SET stock_count = stock_count + ? WHERE id = ?",
                     arrayOf<Any>(log.doseAmount, log.medicineId)
                 )
+                recordStockTransactionInternal(
+                    db, log.medicineId, log.memberId, log.doseAmount,
+                    "DOSE_UNDONE", actorName.ifBlank { log.takenByName }
+                )
             }
             db.setTransactionSuccessful()
+            return removed > 0
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /**
+     * Atomically saves a prescription and all its approved medicines in a single transaction.
+     * Rolls back completely if any insert or update fails.
+     */
+    fun savePrescriptionAndMedicinesAtomically(
+        prescription: Prescription,
+        medicines: List<Medicine>,
+        actorName: String = ""
+    ): Pair<Long, List<Long>> {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val rxId = if (prescription.id == 0L) {
+                insertPrescriptionInternal(db, prescription).also {
+                    if (it <= 0L) error("Failed to save prescription")
+                }
+            } else {
+                val updated = db.update("prescriptions", prescription.toValues(), "id = ?", arrayOf(prescription.id.toString()))
+                if (updated <= 0) error("Failed to update prescription ${prescription.id}")
+                prescription.id
+            }
+
+            val savedMedIds = medicines.map { med ->
+                saveMedicineInternal(db, med.copy(sourcePrescriptionId = rxId), actorName, "PRESCRIPTION_APPROVED")
+            }
+            db.setTransactionSuccessful()
+            return rxId to savedMedIds
         } finally {
             db.endTransaction()
         }

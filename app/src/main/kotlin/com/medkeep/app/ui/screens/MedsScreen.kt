@@ -68,6 +68,7 @@ fun MedsScreen(
     member: FamilyMember,
     medicines: List<Medicine>,
     onAddMedicine: () -> Unit,
+    onScanPrescription: () -> Unit = {},
     onEditMedicine: (Medicine) -> Unit,
     onDeleteMedicine: (Medicine) -> Unit,
     onRefillMedicine: (Medicine) -> Unit,
@@ -98,11 +99,26 @@ fun MedsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            SearchField(
-                value = search,
-                onValueChange = { search = it },
-                placeholder = "Search medicine, strength, doctor..."
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(modifier = Modifier.weight(1f)) {
+                    SearchField(
+                        value = search,
+                        onValueChange = { search = it },
+                        placeholder = "Search medicine, strength, doctor..."
+                    )
+                }
+                OutlinedButton(
+                    onClick = onScanPrescription,
+                    shape = RoundedCornerShape(14.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+                ) {
+                    Text("Scan Rx", maxLines = 1, softWrap = false)
+                }
+            }
         }
         item {
             Row(

@@ -8,6 +8,7 @@ import com.medkeep.app.model.FamilyMember
 import com.medkeep.app.model.LabReport
 import com.medkeep.app.model.Medicine
 import com.medkeep.app.model.Prescription
+import com.medkeep.app.model.StockTransaction
 import com.medkeep.app.model.Vaccination
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +23,8 @@ data class MedKeepSnapshot(
     val medicines: List<Medicine> = emptyList(),
     val todayLogs: List<DoseLog> = emptyList(),
     val recentLogs: List<DoseLog> = emptyList(),
+    val allLogs: List<DoseLog> = emptyList(),
+    val stockTransactions: List<StockTransaction> = emptyList(),
     val prescriptions: List<Prescription> = emptyList(),
     val labReports: List<LabReport> = emptyList(),
     val vaccinations: List<Vaccination> = emptyList(),
@@ -45,6 +48,8 @@ class MedKeepRepository(context: Context) {
             medicines = db.listMedicines(),
             todayLogs = db.listDoseLogsForDate(todayIso),
             recentLogs = db.listDoseLogsSince(weekStartIso),
+            allLogs = db.listAllDoseLogs(),
+            stockTransactions = db.listStockTransactions(),
             prescriptions = db.listPrescriptions(),
             labReports = db.listLabReports(),
             vaccinations = db.listVaccinations(),
@@ -78,8 +83,8 @@ class MedKeepRepository(context: Context) {
         refresh()
     }
 
-    suspend fun saveMedicine(medicine: Medicine): Long {
-        val id = withContext(Dispatchers.IO) { db.saveMedicine(medicine) }
+    suspend fun saveMedicine(medicine: Medicine, actorName: String = "", stockReason: String? = null): Long {
+        val id = withContext(Dispatchers.IO) { db.saveMedicine(medicine, actorName, stockReason) }
         refresh()
         return id
     }
@@ -89,10 +94,18 @@ class MedKeepRepository(context: Context) {
         refresh()
     }
 
-    suspend fun refillMedicine(medicineId: Long, addedAmount: Double) {
-        withContext(Dispatchers.IO) { db.refillMedicine(medicineId, addedAmount) }
+    suspend fun refillMedicine(medicineId: Long, addedAmount: Double, actorName: String = "") {
+        withContext(Dispatchers.IO) { db.refillMedicine(medicineId, addedAmount, actorName, "REFILL") }
         refresh()
     }
+
+    suspend fun adjustMedicineStock(medicineId: Long, newStockCount: Double, reason: String, actorName: String = "") {
+        withContext(Dispatchers.IO) { db.adjustMedicineStock(medicineId, newStockCount, reason, actorName) }
+        refresh()
+    }
+
+    suspend fun listStockTransactions(memberId: Long? = null, medicineId: Long? = null): List<StockTransaction> =
+        withContext(Dispatchers.IO) { db.listStockTransactions(memberId, medicineId) }
 
     suspend fun saveCaregiver(caregiver: Caregiver): Long {
         val id = withContext(Dispatchers.IO) { db.saveCaregiver(caregiver) }
@@ -112,15 +125,28 @@ class MedKeepRepository(context: Context) {
         return recorded
     }
 
-    suspend fun undoDose(log: DoseLog) {
-        withContext(Dispatchers.IO) { db.undoDoseLog(log) }
+    suspend fun undoDose(log: DoseLog, actorName: String = ""): Boolean {
+        val removed = withContext(Dispatchers.IO) { db.undoDoseLog(log, actorName) }
         refresh()
+        return removed
     }
 
     suspend fun savePrescription(item: Prescription): Long {
         val id = withContext(Dispatchers.IO) { db.savePrescription(item) }
         refresh()
         return id
+    }
+
+    suspend fun savePrescriptionAndMedicinesAtomically(
+        prescription: Prescription,
+        medicines: List<Medicine>,
+        actorName: String = ""
+    ): Pair<Long, List<Long>> {
+        val res = withContext(Dispatchers.IO) {
+            db.savePrescriptionAndMedicinesAtomically(prescription, medicines, actorName)
+        }
+        refresh()
+        return res
     }
 
     suspend fun deletePrescription(item: Prescription) {

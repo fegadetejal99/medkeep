@@ -102,7 +102,9 @@ fun TodayScreen(
     val progress = if (totalScheduled > 0) completedScheduled.toFloat() / totalScheduled.toFloat() else 0f
     val todayDate = MedKeepRules.parseDateOrNull(todayIso) ?: LocalDate.now()
     val adherenceDays = MedKeepRules.computeWeeklyAdherence(activeMeds, recentLogs, todayDate)
-    val streak = MedKeepRules.computeStreakDays(adherenceDays)
+    val totalWeeklySched = adherenceDays.sumOf { it.scheduled }
+    val totalWeeklyTaken = adherenceDays.sumOf { it.taken }
+    val weeklyPercent = if (totalWeeklySched > 0) ((totalWeeklyTaken * 100.0) / totalWeeklySched).toInt().coerceIn(0, 100) else 0
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -193,10 +195,10 @@ fun TodayScreen(
             }
         }
 
-        // 7-Day Adherence & Streak Card
+        // 7-Day Adherence Card
         if (totalScheduled > 0) {
             item {
-                AdherenceStripCard(days = adherenceDays, streak = streak)
+                AdherenceStripCard(days = adherenceDays, adherencePercent = weeklyPercent)
             }
         }
 
@@ -470,7 +472,7 @@ private fun ProgressRing(progress: Float, centerText: String, subText: String) {
 }
 
 @Composable
-private fun AdherenceStripCard(days: List<AdherenceDay>, streak: Int) {
+private fun AdherenceStripCard(days: List<AdherenceDay>, adherencePercent: Int) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -490,13 +492,13 @@ private fun AdherenceStripCard(days: List<AdherenceDay>, streak: Int) {
                 Text("7-Day Adherence", style = MaterialTheme.typography.titleSmall, color = SlateInk)
                 Surface(
                     shape = RoundedCornerShape(999.dp),
-                    color = if (streak > 0) GreenBg else SurfaceMuted,
-                    border = BorderStroke(0.8.dp, if (streak > 0) GreenBorder else BorderSubtle)
+                    color = if (adherencePercent >= 80) GreenBg else SurfaceMuted,
+                    border = BorderStroke(0.8.dp, if (adherencePercent >= 80) GreenBorder else BorderSubtle)
                 ) {
                     Text(
-                        text = if (streak > 0) "$streak-day streak" else "Start streak",
+                        text = "$adherencePercent% adherence",
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (streak > 0) GreenOk else SlateMuted,
+                        color = if (adherencePercent >= 80) GreenOk else SlateMuted,
                         modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
                     )
                 }

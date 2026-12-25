@@ -81,9 +81,11 @@ object PrescriptionApprovalSaver {
                 val parsedDose = medDraft.doseAmount.value.toDoubleOrNull()?.takeIf { it > 0.0 }
                     ?: existing?.doseAmount
                     ?: 1.0
-                val parsedQty = medDraft.quantity.value.toDoubleOrNull()?.coerceAtLeast(0.0)
-                    ?: existing?.stockCount
-                    ?: 0.0
+                val parsedQty = if (existing != null) {
+                    medDraft.quantity.value.toDoubleOrNull()?.takeIf { it > 0.0 } ?: existing.stockCount
+                } else {
+                    medDraft.quantity.value.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
+                }
                 val resolvedSlots = medDraft.timeSlots.value.ifEmpty {
                     existing?.slots ?: listOf(DoseSlot.AS_NEEDED)
                 }
@@ -129,7 +131,8 @@ object PrescriptionApprovalSaver {
         member: FamilyMember,
         pages: List<ScannedSourcePage>,
         draft: ExtractedPrescriptionDraft,
-        createMedicinesAndReminders: Boolean
+        createMedicinesAndReminders: Boolean,
+        actorName: String = ""
     ): ApprovalSaveResult {
         val todayIso = LocalDate.now().toString()
         val artifacts = buildApprovedArtifacts(
@@ -140,59 +143,67 @@ object PrescriptionApprovalSaver {
             todayIso = todayIso
         )
 
-        val savedRxId = repo.savePrescription(artifacts.prescription)
-        var savedCount = 0
+        if (!createMedicinesAndReminders || artifacts.medicinesToSave.isEmpty()) {
+            val savedRxId = repo.savePrescription(artifacts.prescription)
+            return ApprovalSaveResult(
+                prescriptionId = savedRxId,
+                savedMedicinesCount = 0,
+                scheduledRemindersCount = 0
+            )
+        }
+
+        val (savedRxId, savedMedIds) = repo.savePrescriptionAndMedicinesAtomically(
+            prescription = artifacts.prescription,
+            medicines = artifacts.medicinesToSave,
+            actorName = actorName
+        )
+
+        val roomDb = MedKeepRoomDatabase.getInstance(context)
+        val nowMs = System.currentTimeMillis()
+        val roomEntities = mutableListOf<MedicineEntity>()
         var reminderCount = 0
 
-        if (createMedicinesAndReminders && artifacts.medicinesToSave.isNotEmpty()) {
-            val roomDb = MedKeepRoomDatabase.getInstance(context)
-            val nowMs = System.currentTimeMillis()
-            val roomEntities = mutableListOf<MedicineEntity>()
-
-            artifacts.medicinesToSave.forEach { med ->
-                val withRxRef = med.copy(sourcePrescriptionId = savedRxId)
-                val savedMedId = repo.saveMedicine(withRxRef)
-                savedCount++
-
-                val hasScheduledSlots = withRxRef.active && withRxRef.slots.any { it != DoseSlot.AS_NEEDED }
-                if (hasScheduledSlots) {
-                    val roomEntity = MedicineEntity(
-                        id = "rx_med_$savedMedId",
-                        familyId = "local",
-                        patientId = "local_member_${member.id}",
-                        name = withRxRef.name,
-                        strength = withRxRef.strength,
-                        form = withRxRef.form,
-                        doseAmount = withRxRef.doseAmount,
-                        unit = withRxRef.unit,
-                        slotsCsv = DoseSlot.toCsv(withRxRef.slots),
-                        instructions = withRxRef.instructions,
-                        prescribedBy = withRxRef.prescribedBy,
-                        treatmentType = withRxRef.treatmentType,
-                        status = MedicineStatus.ACTIVE,
-                        startDateIso = withRxRef.startDateIso.ifBlank { todayIso },
-                        endDateIso = withRxRef.endDateIso.ifBlank { null },
-                        stockCount = withRxRef.stockCount,
-                        refillThreshold = withRxRef.refillThreshold,
-                        reminderEnabled = true,
-                        notes = withRxRef.notes,
-                        updatedAtMs = nowMs
-                    )
-                    roomEntities += roomEntity
-                    MedicineAlarmScheduler.scheduleForMedicine(context, roomEntity)
-                    reminderCount += withRxRef.slots.count { it != DoseSlot.AS_NEEDED }
-                }
+        artifacts.medicinesToSave.forEachIndexed { index, med ->
+            val savedMedId = savedMedIds[index]
+            val withRxRef = med.copy(id = savedMedId, sourcePrescriptionId = savedRxId)
+            val hasScheduledSlots = withRxRef.active && withRxRef.slots.any { it != DoseSlot.AS_NEEDED }
+            if (hasScheduledSlots) {
+                roomEntities += MedicineEntity(
+                    id = "rx_med_$savedMedId",
+                    familyId = "local",
+                    patientId = "local_member_${member.id}",
+                    name = withRxRef.name,
+                    strength = withRxRef.strength,
+                    form = withRxRef.form,
+                    doseAmount = withRxRef.doseAmount,
+                    unit = withRxRef.unit,
+                    slotsCsv = DoseSlot.toCsv(withRxRef.slots),
+                    instructions = withRxRef.instructions,
+                    prescribedBy = withRxRef.prescribedBy,
+                    treatmentType = withRxRef.treatmentType,
+                    status = MedicineStatus.ACTIVE,
+                    startDateIso = withRxRef.startDateIso.ifBlank { todayIso },
+                    endDateIso = withRxRef.endDateIso.ifBlank { null },
+                    stockCount = withRxRef.stockCount,
+                    refillThreshold = withRxRef.refillThreshold,
+                    reminderEnabled = true,
+                    notes = withRxRef.notes,
+                    updatedAtMs = nowMs
+                )
+                reminderCount += withRxRef.slots.count { it != DoseSlot.AS_NEEDED }
             }
+        }
 
-            if (roomEntities.isNotEmpty()) {
-                runCatching { roomDb.medKeepDao().upsertMedicines(roomEntities) }
-                ReminderScheduler.scheduleAll(context)
-            }
+        // Persist Room medicine entities BEFORE scheduling alarms; never swallow DB errors silently.
+        if (roomEntities.isNotEmpty()) {
+            roomDb.medKeepDao().upsertMedicines(roomEntities)
+            roomEntities.forEach { MedicineAlarmScheduler.scheduleForMedicine(context, it) }
+            ReminderScheduler.scheduleAll(context)
         }
 
         return ApprovalSaveResult(
             prescriptionId = savedRxId,
-            savedMedicinesCount = savedCount,
+            savedMedicinesCount = savedMedIds.size,
             scheduledRemindersCount = reminderCount
         )
     }

@@ -2,8 +2,10 @@ package com.medkeep.app.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -11,16 +13,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -39,12 +44,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.medkeep.app.data.DocumentStorage
 import com.medkeep.app.data.cloud.CloudSyncService
 import com.medkeep.app.data.local.BpReadingEntity
@@ -65,8 +73,11 @@ import com.medkeep.app.ui.theme.RedAlert
 import com.medkeep.app.ui.theme.RedBg
 import com.medkeep.app.ui.theme.SlateInk
 import com.medkeep.app.ui.theme.SlateMuted
+import com.medkeep.app.ui.theme.SurfaceCard
+import com.medkeep.app.ui.theme.TealContainer
 import com.medkeep.app.ui.theme.TealDark
 import com.medkeep.app.ui.theme.TealPrimary
+import com.medkeep.app.ui.theme.TealSoft
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -80,6 +91,12 @@ private enum class BpRange(val label: String, val daysBack: Int?) {
     MONTH("30d", 30),
     YEAR("1y", 365),
     ALL("All", null)
+}
+
+private fun bpColors(category: String): Pair<Color, Color> = when {
+    category.startsWith("Normal") -> GreenBg to GreenOk
+    category.startsWith("Elevated") -> AmberBg to AmberWarning
+    else -> RedBg to RedAlert
 }
 
 @Composable
@@ -114,18 +131,37 @@ fun BpMonitorSection(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 36.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Blood Pressure — ${member.name}", style = MaterialTheme.typography.titleMedium, color = SlateInk)
-                Button(onClick = { editingReading = null; showAddDialog = true }) {
-                    Text("+ Log BP")
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Blood Pressure",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = SlateInk,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = member.name,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SlateMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Button(
+                    onClick = { editingReading = null; showAddDialog = true },
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
+                ) {
+                    Text("+ Log BP", maxLines = 1, softWrap = false)
                 }
             }
         }
@@ -139,7 +175,12 @@ fun BpMonitorSection(
                     FilterChip(
                         selected = selectedRange == range,
                         onClick = { selectedRange = range },
-                        label = { Text(range.label) }
+                        shape = RoundedCornerShape(999.dp),
+                        label = { Text(range.label, maxLines = 1, softWrap = false) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = TealContainer,
+                            selectedLabelColor = TealDark
+                        )
                     )
                 }
             }
@@ -149,40 +190,55 @@ fun BpMonitorSection(
             item {
                 val latest = stats.latest
                 val cat = BpAnalyzer.categoryLabel(latest.systolic, latest.diastolic)
-                val (bg, fg) = when {
-                    cat.startsWith("Normal") -> GreenBg to GreenOk
-                    cat.startsWith("Elevated") -> AmberBg to AmberWarning
-                    else -> RedBg to RedAlert
-                }
+                val (bg, fg) = bpColors(cat)
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = Color.White,
+                    shape = RoundedCornerShape(20.dp),
+                    color = SurfaceCard,
                     border = BorderStroke(1.dp, BorderSubtle),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column {
-                                Text("Latest Reading", style = MaterialTheme.typography.bodySmall, color = SlateMuted)
-                                Text(
-                                    "${latest.systolic}/${latest.diastolic} mmHg",
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = TealDark
-                                )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Latest Reading", style = MaterialTheme.typography.labelSmall, color = SlateMuted)
+                                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(
+                                        "${latest.systolic}/${latest.diastolic}",
+                                        style = MaterialTheme.typography.headlineMedium,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = TealDark
+                                    )
+                                    Text(
+                                        "mmHg",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = SlateMuted,
+                                        modifier = Modifier.padding(bottom = 4.dp)
+                                    )
+                                }
                             }
                             Surface(shape = RoundedCornerShape(999.dp), color = bg) {
-                                Text(cat, color = fg, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
+                                Text(
+                                    cat,
+                                    color = fg,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                )
                             }
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                            StatPill("Avg", "${stats.avgSystolic}/${stats.avgDiastolic}")
-                            StatPill("Sys Range", "${stats.minSystolic}–${stats.maxSystolic}")
-                            StatPill("Pulse", stats.avgPulse?.let { "$it bpm" } ?: "—")
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            StatTile("Average", "${stats.avgSystolic}/${stats.avgDiastolic}", Modifier.weight(1f))
+                            StatTile("Sys Range", "${stats.minSystolic}–${stats.maxSystolic}", Modifier.weight(1f))
+                            StatTile("Avg Pulse", stats.avgPulse?.let { "$it bpm" } ?: "—", Modifier.weight(1f))
                         }
                     }
                 }
@@ -195,7 +251,7 @@ fun BpMonitorSection(
             }
 
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                     OutlinedButton(
                         onClick = {
                             scope.launch {
@@ -203,8 +259,9 @@ fun BpMonitorSection(
                                 context.startActivity(DocumentStorage.createShareFileIntent(context, file, "text/csv", "Export BP CSV"))
                             }
                         },
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.weight(1f)
-                    ) { Text("Export CSV") }
+                    ) { Text("Export CSV", maxLines = 1, softWrap = false) }
                     OutlinedButton(
                         onClick = {
                             scope.launch {
@@ -212,8 +269,9 @@ fun BpMonitorSection(
                                 context.startActivity(DocumentStorage.createShareFileIntent(context, file, "application/pdf", "Export BP PDF"))
                             }
                         },
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.weight(1f)
-                    ) { Text("Export PDF") }
+                    ) { Text("Export PDF", maxLines = 1, softWrap = false) }
                 }
             }
         } else {
@@ -227,43 +285,86 @@ fun BpMonitorSection(
             }
         }
 
+        if (filtered.isNotEmpty()) {
+            item {
+                Text(
+                    "History (${filtered.size})",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = SlateInk,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
+        }
+
         items(filtered, key = { it.id }) { reading ->
             val cat = BpAnalyzer.categoryLabel(reading.systolic, reading.diastolic)
+            val (bg, fg) = bpColors(cat)
             Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = Color.White,
+                shape = RoundedCornerShape(16.dp),
+                color = SurfaceCard,
                 border = BorderStroke(1.dp, BorderSubtle),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            "${reading.systolic}/${reading.diastolic} mmHg" + (reading.pulse?.let { "  •  $it bpm" } ?: ""),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = SlateInk
-                        )
-                        Text(
-                            "$cat  •  ${reading.context.label}  •  ${dateFmt.format(Date(reading.measuredAtMs))}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = SlateMuted
-                        )
-                        if (reading.notes.isNotBlank()) {
-                            Text(reading.notes, style = MaterialTheme.typography.bodySmall, color = SlateInk)
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                "${reading.systolic}/${reading.diastolic} mmHg",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = SlateInk
+                            )
+                            Text(
+                                buildString {
+                                    reading.pulse?.let { append("$it bpm  •  ") }
+                                    append(reading.context.label)
+                                    append("  •  ")
+                                    append(dateFmt.format(Date(reading.measuredAtMs)))
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = SlateMuted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Surface(shape = RoundedCornerShape(999.dp), color = bg) {
+                            Text(
+                                cat,
+                                color = fg,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                            )
                         }
                     }
-                    Row {
-                        IconButton(onClick = { editingReading = reading; showAddDialog = true }) {
-                            Icon(MedIcons.Edit, contentDescription = "Edit", tint = TealDark)
+                    if (reading.notes.isNotBlank()) {
+                        Text(reading.notes, style = MaterialTheme.typography.bodySmall, color = SlateInk)
+                    }
+                    HorizontalDivider(color = BorderSubtle)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TextButton(
+                            onClick = { editingReading = reading; showAddDialog = true },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                        ) {
+                            Icon(MedIcons.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Text("  Edit", maxLines = 1, softWrap = false)
                         }
-                        IconButton(onClick = { deletingReading = reading }) {
-                            Icon(MedIcons.Trash, contentDescription = "Delete", tint = RedAlert)
+                        TextButton(
+                            onClick = { deletingReading = reading },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                        ) {
+                            Icon(MedIcons.Trash, contentDescription = null, tint = RedAlert, modifier = Modifier.size(16.dp))
+                            Text("  Delete", color = RedAlert, maxLines = 1, softWrap = false)
                         }
                     }
                 }
@@ -312,53 +413,116 @@ fun BpMonitorSection(
 }
 
 @Composable
-private fun StatPill(label: String, value: String) {
-    Column {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = SlateMuted)
-        Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = SlateInk)
+private fun StatTile(label: String, value: String, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(12.dp),
+        color = TealSoft.copy(alpha = 0.65f)
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+            Text(label, style = MaterialTheme.typography.labelSmall, color = SlateMuted, maxLines = 1)
+            Text(
+                value,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = SlateInk,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 
 @Composable
 private fun BpTrendChart(readings: List<BpReadingEntity>) {
+    val minVal = remember(readings) { (minOf(readings.minOf { it.diastolic }, 70) - 10).coerceAtLeast(40) }
+    val maxVal = remember(readings) { (maxOf(readings.maxOf { it.systolic }, 130) + 10).coerceAtMost(240) }
+    val midVal = (minVal + maxVal) / 2
+
     Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = Color.White,
+        shape = RoundedCornerShape(20.dp),
+        color = SurfaceCard,
         border = BorderStroke(1.dp, BorderSubtle),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("BP Trend (Systolic / Diastolic)", style = MaterialTheme.typography.labelMedium, color = SlateInk)
-            Canvas(modifier = Modifier.fillMaxWidth().height(130.dp)) {
-                val minVal = (readings.minOf { it.diastolic } - 10).coerceAtLeast(40).toFloat()
-                val maxVal = (readings.maxOf { it.systolic } + 10).coerceAtMost(240).toFloat()
-                val span = (maxVal - minVal).coerceAtLeast(20f)
-                val stepX = if (readings.size > 1) size.width / (readings.size - 1) else size.width
-
-                val sysPath = Path()
-                val diaPath = Path()
-                readings.forEachIndexed { idx, r ->
-                    val x = idx * stepX
-                    val sysY = size.height - ((r.systolic - minVal) / span) * size.height
-                    val diaY = size.height - ((r.diastolic - minVal) / span) * size.height
-                    if (idx == 0) {
-                        sysPath.moveTo(x, sysY)
-                        diaPath.moveTo(x, diaY)
-                    } else {
-                        sysPath.lineTo(x, sysY)
-                        diaPath.lineTo(x, diaY)
-                    }
-                    drawCircle(color = TealPrimary, radius = 4.dp.toPx(), center = Offset(x, sysY))
-                    drawCircle(color = SlateMuted, radius = 3.dp.toPx(), center = Offset(x, diaY))
-                }
-                drawPath(sysPath, color = TealPrimary, style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round))
-                drawPath(diaPath, color = SlateMuted, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("BP Trend", style = MaterialTheme.typography.titleSmall, color = SlateInk)
+                Text("${readings.size} readings", style = MaterialTheme.typography.labelSmall, color = SlateMuted)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("● Systolic", color = TealPrimary, style = MaterialTheme.typography.labelSmall)
-                Text("● Diastolic", color = SlateMuted, style = MaterialTheme.typography.labelSmall)
+            Row(
+                modifier = Modifier.fillMaxWidth().height(150.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Column(
+                    modifier = Modifier.height(136.dp),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                    horizontalAlignment = Alignment.End
+                ) {
+                    Text("$maxVal", fontSize = 10.sp, color = SlateMuted)
+                    Text("$midVal", fontSize = 10.sp, color = SlateMuted)
+                    Text("$minVal", fontSize = 10.sp, color = SlateMuted)
+                }
+                Canvas(modifier = Modifier.weight(1f).height(136.dp)) {
+                    val padX = 12.dp.toPx()
+                    val padY = 10.dp.toPx()
+                    val plotW = (size.width - padX * 2).coerceAtLeast(10f)
+                    val plotH = (size.height - padY * 2).coerceAtLeast(10f)
+                    val span = (maxVal - minVal).toFloat().coerceAtLeast(20f)
+                    val dash = PathEffect.dashPathEffect(floatArrayOf(8f, 8f), 0f)
+
+                    // Subtle reference lines for 120 and 80 mmHg
+                    listOf(120, 80).forEach { ref ->
+                        if (ref in minVal..maxVal) {
+                            val ry = padY + plotH - ((ref - minVal) / span) * plotH
+                            drawLine(
+                                color = Color(0xFFCBD5E1),
+                                start = Offset(0f, ry),
+                                end = Offset(size.width, ry),
+                                strokeWidth = 1.dp.toPx(),
+                                pathEffect = dash
+                            )
+                        }
+                    }
+
+                    val stepX = if (readings.size > 1) plotW / (readings.size - 1) else plotW
+                    val sysPath = Path()
+                    val diaPath = Path()
+                    readings.forEachIndexed { idx, r ->
+                        val x = padX + idx * stepX
+                        val sysY = padY + plotH - ((r.systolic - minVal) / span) * plotH
+                        val diaY = padY + plotH - ((r.diastolic - minVal) / span) * plotH
+                        if (idx == 0) {
+                            sysPath.moveTo(x, sysY)
+                            diaPath.moveTo(x, diaY)
+                        } else {
+                            sysPath.lineTo(x, sysY)
+                            diaPath.lineTo(x, diaY)
+                        }
+                        drawCircle(color = Color.White, radius = 6.dp.toPx(), center = Offset(x, sysY))
+                        drawCircle(color = TealPrimary, radius = 4.dp.toPx(), center = Offset(x, sysY))
+                        drawCircle(color = Color.White, radius = 5.dp.toPx(), center = Offset(x, diaY))
+                        drawCircle(color = SlateMuted, radius = 3.2.dp.toPx(), center = Offset(x, diaY))
+                    }
+                    drawPath(sysPath, color = TealPrimary, style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round))
+                    drawPath(diaPath, color = SlateMuted, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                LegendDot(TealPrimary, "Systolic")
+                LegendDot(SlateMuted, "Diastolic")
+                Text("Dashed: 120/80", fontSize = 10.sp, color = SlateMuted)
             }
         }
+    }
+}
+
+@Composable
+private fun LegendDot(color: Color, label: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(modifier = Modifier.size(8.dp).background(color, RoundedCornerShape(999.dp)))
+        Text(label, fontSize = 11.sp, color = SlateInk)
     }
 }
 
@@ -375,34 +539,67 @@ private fun BpEntryDialog(
     var notes by remember { mutableStateOf(initial?.notes.orEmpty()) }
     var error by remember { mutableStateOf<String?>(null) }
 
+    val previewCategory = remember(sys, dia) {
+        val s = sys.toIntOrNull()
+        val d = dia.toIntOrNull()
+        if (s != null && d != null && s in 40..300 && d in 20..200 && s > d) {
+            BpAnalyzer.categoryLabel(s, d)
+        } else null
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (initial == null) "Log Blood Pressure" else "Edit Blood Pressure") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
-                        sys, { sys = it.filter(Char::isDigit); error = null },
+                        sys, { sys = it.filter(Char::isDigit).take(3); error = null },
                         label = { Text("Systolic *") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true, modifier = Modifier.weight(1f)
                     )
                     OutlinedTextField(
-                        dia, { dia = it.filter(Char::isDigit); error = null },
+                        dia, { dia = it.filter(Char::isDigit).take(3); error = null },
                         label = { Text("Diastolic *") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true, modifier = Modifier.weight(1f)
                     )
                 }
+                previewCategory?.let { cat ->
+                    val (bg, fg) = bpColors(cat)
+                    Surface(shape = RoundedCornerShape(999.dp), color = bg) {
+                        Text(
+                            "Category: $cat",
+                            color = fg,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                        )
+                    }
+                }
                 OutlinedTextField(
-                    pulse, { pulse = it.filter(Char::isDigit) },
+                    pulse, { pulse = it.filter(Char::isDigit).take(3) },
                     label = { Text("Pulse bpm (optional)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true, modifier = Modifier.fillMaxWidth()
                 )
+                Text("Measurement Context", style = MaterialTheme.typography.labelSmall, color = SlateMuted)
                 Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     BpContext.entries.forEach { item ->
-                        FilterChip(selected = ctx == item, onClick = { ctx = item }, label = { Text(item.label) })
+                        FilterChip(
+                            selected = ctx == item,
+                            onClick = { ctx = item },
+                            shape = RoundedCornerShape(999.dp),
+                            label = { Text(item.label, maxLines = 1, softWrap = false) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = TealContainer,
+                                selectedLabelColor = TealDark
+                            )
+                        )
                     }
                 }
                 OutlinedTextField(
@@ -423,7 +620,7 @@ private fun BpEntryDialog(
                     return@Button
                 }
                 onSave(s, d, pulse.toIntOrNull(), ctx, notes)
-            }) { Text("Save") }
+            }) { Text("Save", maxLines = 1, softWrap = false) }
         }
     )
 }

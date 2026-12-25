@@ -1,7 +1,10 @@
 package com.medkeep.app.ui.screens
 
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
@@ -21,8 +24,9 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,7 +38,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.medkeep.app.domain.MedKeepRules
@@ -45,6 +52,7 @@ import com.medkeep.app.model.RecordFilter
 import com.medkeep.app.model.Vaccination
 import com.medkeep.app.ui.components.EmptyStateCard
 import com.medkeep.app.ui.components.InfoChip
+import com.medkeep.app.ui.components.MedIcons
 import com.medkeep.app.ui.components.SearchField
 import com.medkeep.app.ui.components.VaccineBadge
 import com.medkeep.app.ui.theme.BorderSubtle
@@ -56,6 +64,7 @@ import com.medkeep.app.ui.theme.TealContainer
 import com.medkeep.app.ui.theme.TealDark
 import com.medkeep.app.ui.theme.TealPrimary
 import com.medkeep.app.ui.theme.TealSoft
+import java.io.File
 
 @Composable
 fun RecordsScreen(
@@ -152,6 +161,7 @@ fun RecordsScreen(
                             highlight = rx.diagnosis,
                             notes = rx.notes,
                             attachmentName = rx.attachmentName,
+                            attachmentPath = rx.attachmentPath,
                             onOpenFile = if (rx.attachmentPath.isNotBlank()) ({ onOpenAttachment(rx.attachmentPath) }) else null,
                             onEdit = { onEditPrescription(rx) },
                             onDelete = { onDeletePrescription(rx) }
@@ -183,6 +193,7 @@ fun RecordsScreen(
                             highlight = lab.keyFindings,
                             notes = "",
                             attachmentName = lab.attachmentName,
+                            attachmentPath = lab.attachmentPath,
                             onOpenFile = if (lab.attachmentPath.isNotBlank()) ({ onOpenAttachment(lab.attachmentPath) }) else null,
                             onEdit = { onEditLabReport(lab) },
                             onDelete = { onDeleteLabReport(lab) }
@@ -247,9 +258,19 @@ fun RecordsScreen(
                                     )
                                 }
                                 HorizontalDivider(color = BorderSubtle)
-                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    TextButton(onClick = { onEditVaccination(vax) }) { Text("Edit") }
-                                    TextButton(onClick = { onDeleteVaccination(vax) }) { Text("Delete", color = RedAlert) }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.End,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    TextButton(onClick = { onEditVaccination(vax) }) {
+                                        Icon(MedIcons.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Text("  Edit", maxLines = 1, softWrap = false)
+                                    }
+                                    TextButton(onClick = { onDeleteVaccination(vax) }) {
+                                        Icon(MedIcons.Trash, contentDescription = null, tint = RedAlert, modifier = Modifier.size(16.dp))
+                                        Text("  Delete", color = RedAlert, maxLines = 1, softWrap = false)
+                                    }
                                 }
                             }
                         }
@@ -291,10 +312,29 @@ private fun VaultRecordCard(
     highlight: String,
     notes: String,
     attachmentName: String,
+    attachmentPath: String,
     onOpenFile: (() -> Unit)?,
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val isImage = remember(attachmentPath, attachmentName) {
+        val lower = "$attachmentPath $attachmentName".lowercase()
+        lower.contains(".jpg") || lower.contains(".jpeg") || lower.contains(".png") || lower.contains(".webp")
+    }
+    val thumbnail = remember(attachmentPath, isImage) {
+        if (!isImage || attachmentPath.isBlank()) null
+        else runCatching {
+            val file = File(attachmentPath)
+            if (!file.exists()) return@runCatching null
+            val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(file.absolutePath, opts)
+            var sample = 1
+            while (opts.outWidth / sample > 240 || opts.outHeight / sample > 240) sample *= 2
+            BitmapFactory.decodeFile(file.absolutePath, BitmapFactory.Options().apply { inSampleSize = sample })
+                ?.asImageBitmap()
+        }.getOrNull()
+    }
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -313,9 +353,21 @@ private fun VaultRecordCard(
             ) {
                 TagSquare(tag, tagBg, tagFg)
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(title, style = MaterialTheme.typography.titleMedium, color = SlateInk)
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = SlateInk,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
                     if (subtitle.isNotBlank()) {
-                        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = SlateMuted)
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = SlateMuted,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }
@@ -325,27 +377,110 @@ private fun VaultRecordCard(
             if (notes.isNotBlank()) {
                 Text(notes, style = MaterialTheme.typography.bodySmall, color = SlateInk)
             }
+            if (onOpenFile != null) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = TealSoft,
+                    border = BorderStroke(1.dp, TealPrimary.copy(alpha = 0.25f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onOpenFile() }
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (thumbnail != null) {
+                            Image(
+                                bitmap = thumbnail,
+                                contentDescription = "Attachment preview",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                            )
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .size(42.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(Color.White),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = if (isImage) "IMG" else "PDF",
+                                    color = TealDark,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
+                        }
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = attachmentName.ifBlank { if (isImage) "Attached photo" else "Attached document" },
+                                style = MaterialTheme.typography.labelMedium,
+                                color = SlateInk,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = if (isImage) "Image attachment • Tap to open" else "Document • Tap to open",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = SlateMuted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = TealPrimary
+                        ) {
+                            Text(
+                                text = "View",
+                                color = Color.White,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+                }
+            }
             HorizontalDivider(color = BorderSubtle)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                if (onOpenFile != null) {
-                    OutlinedButton(
-                        onClick = onOpenFile,
-                        shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, TealPrimary.copy(alpha = 0.4f)),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                Text(
+                    text = if (onOpenFile != null) "File attached" else "No file attached",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SlateMuted,
+                    maxLines = 1
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(
+                        onClick = onEdit,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
                     ) {
-                        Text(attachmentName.ifBlank { "Open File" }.take(20), color = TealDark)
+                        Icon(MedIcons.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Text("  Edit", maxLines = 1, softWrap = false)
                     }
-                } else {
-                    Text("No file attached", style = MaterialTheme.typography.bodySmall, color = SlateMuted)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    TextButton(onClick = onEdit) { Text("Edit") }
-                    TextButton(onClick = onDelete) { Text("Delete", color = RedAlert) }
+                    TextButton(
+                        onClick = onDelete,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Icon(MedIcons.Trash, contentDescription = null, tint = RedAlert, modifier = Modifier.size(16.dp))
+                        Text("  Delete", color = RedAlert, maxLines = 1, softWrap = false)
+                    }
                 }
             }
         }

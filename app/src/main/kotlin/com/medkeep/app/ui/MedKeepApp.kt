@@ -430,7 +430,12 @@ fun MedKeepApp(
                                     androidx.compose.material3.FilterChip(
                                         selected = state.recordFilter == rf,
                                         onClick = { onSelectRecordFilter(rf) },
-                                        label = { Text(rf.label) }
+                                        shape = RoundedCornerShape(999.dp),
+                                        label = { Text(rf.label, maxLines = 1, softWrap = false) },
+                                        colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = TealContainer,
+                                            selectedLabelColor = TealDark
+                                        )
                                     )
                                 }
                             }

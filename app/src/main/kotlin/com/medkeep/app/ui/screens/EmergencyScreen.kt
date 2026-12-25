@@ -35,6 +35,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.medkeep.app.domain.MedKeepRules
@@ -211,19 +212,19 @@ fun EmergencyScreen(
                                 onClick = onExportPdf,
                                 shape = RoundedCornerShape(14.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = TealPrimary),
-                                contentPadding = PaddingValues(vertical = 12.dp),
+                                contentPadding = PaddingValues(vertical = 12.dp, horizontal = 8.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text("Doctor Visit PDF", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                Text("Doctor Visit PDF", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             OutlinedButton(
                                 onClick = onShareText,
                                 shape = RoundedCornerShape(14.dp),
                                 border = BorderStroke(1.dp, TealPrimary.copy(alpha = 0.4f)),
-                                contentPadding = PaddingValues(vertical = 12.dp),
+                                contentPadding = PaddingValues(vertical = 12.dp, horizontal = 8.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text("Share Summary", color = TealDark, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                Text("Share Summary", color = TealDark, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -396,9 +397,9 @@ private fun ContactRow(label: String, name: String, phone: String, onCall: () ->
             )
         }
         Column(modifier = Modifier.weight(1f)) {
-            Text(label, color = SlateMuted, fontSize = 11.sp, fontWeight = FontWeight.Medium)
-            Text(name, color = SlateInk, style = MaterialTheme.typography.labelMedium)
-            if (phone.isNotBlank()) Text(phone, color = SlateMuted, style = MaterialTheme.typography.bodySmall)
+            Text(label, color = SlateMuted, fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+            Text(name, color = SlateInk, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (phone.isNotBlank()) Text(phone, color = SlateMuted, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (phone.isNotBlank()) {
             Button(
@@ -407,7 +408,7 @@ private fun ContactRow(label: String, name: String, phone: String, onCall: () ->
                 colors = ButtonDefaults.buttonColors(containerColor = TealPrimary),
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
             ) {
-                Text("Call", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text("Call", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
             }
         }
     }

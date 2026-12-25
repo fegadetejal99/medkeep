@@ -552,7 +552,7 @@ private fun DoseCard(
                     border = BorderStroke(1.dp, GreenBorder),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
                 ) {
-                    Text("Undo", color = GreenOk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Undo", color = GreenOk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
                 }
             } else {
                 Button(
@@ -564,7 +564,9 @@ private fun DoseCard(
                     Text(
                         text = if (allowRepeat && takenLog != null) "Log +" else "Take",
                         fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
             }

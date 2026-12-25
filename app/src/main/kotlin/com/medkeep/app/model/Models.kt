@@ -173,5 +173,5 @@ enum class RecordFilter(val label: String) {
     PRESCRIPTIONS("Prescriptions"),
     LAB_REPORTS("Lab Reports"),
     VACCINES("Vaccines"),
-    BP("Blood Pressure")
+    BP("BP")
 }

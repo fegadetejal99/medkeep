@@ -10,6 +10,7 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,6 +30,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,6 +41,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.medkeep.app.data.MedKeepBackup
 import com.medkeep.app.data.ReminderPreferences
 import com.medkeep.app.data.ReminderSettingsStore
@@ -51,10 +56,15 @@ import com.medkeep.app.ui.theme.BorderSubtle
 import com.medkeep.app.ui.theme.RedAlert
 import com.medkeep.app.ui.theme.SlateInk
 import com.medkeep.app.ui.theme.SlateMuted
+import com.medkeep.app.ui.theme.TealDark
 import com.medkeep.app.ui.theme.TealSoft
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
+/**
+ * Clean, split Settings Menu: keeps Reminders, Backup & Restore, Cloud Sync,
+ * and Privacy/Encryption/Erasure neatly separated instead of one long scrolling dialog.
+ */
 @Composable
 fun SettingsDialog(
     onDismiss: () -> Unit,
@@ -67,17 +77,170 @@ fun SettingsDialog(
     onMessage: (String) -> Unit
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var prefs by remember { mutableStateOf(ReminderSettingsStore.load(context)) }
     var offlineOnly by remember { mutableStateOf(LocalVaultKeyStore.isOfflineOnlyMode(context)) }
-    var hasNotifPerm by remember { mutableStateOf(ReminderScheduler.hasNotificationPermission(context)) }
-    val canExactAlarms = remember {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val am = context.getSystemService(AlarmManager::class.java)
-            am?.canScheduleExactAlarms() ?: true
-        } else true
+    var showReminders by remember { mutableStateOf(false) }
+    var showBackup by remember { mutableStateOf(false) }
+
+    if (showReminders) {
+        RemindersDialog(
+            onDismiss = { showReminders = false },
+            onMessage = onMessage
+        )
+        return
     }
-    var pendingRestoreRaw by remember { mutableStateOf<String?>(null) }
+
+    if (showBackup) {
+        BackupRestoreDialog(
+            onDismiss = { showBackup = false },
+            onExportBackupJson = onExportBackupJson,
+            onRestoreBackupJson = onRestoreBackupJson,
+            onDone = onDismiss,
+            onMessage = onMessage
+        )
+        return
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Settings") },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 460.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                SettingsMenuCard(
+                    title = "Dose Reminders & Alarms",
+                    subtitle = "Schedule times, exact alarms, test notification",
+                    onClick = { showReminders = true }
+                )
+
+                SettingsMenuCard(
+                    title = "Backup & Restore",
+                    subtitle = "Export or restore offline JSON backup file",
+                    onClick = { showBackup = true }
+                )
+
+                HorizontalDivider()
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Offline-Only Mode", style = MaterialTheme.typography.titleSmall, color = SlateInk)
+                        Text(
+                            "Keep all data strictly local and block all cloud sync.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = SlateMuted
+                        )
+                    }
+                    Switch(
+                        checked = offlineOnly,
+                        onCheckedChange = { enabled ->
+                            offlineOnly = enabled
+                            LocalVaultKeyStore.setOfflineOnlyMode(context, enabled)
+                            onOfflineModeChanged(enabled)
+                            onMessage(if (enabled) "Offline-Only Mode ON — cloud sync blocked" else "Cloud sync enabled")
+                        }
+                    )
+                }
+
+                SettingsMenuCard(
+                    title = "Cloud Sync & Workspace",
+                    subtitle = if (offlineOnly) "Locked while Offline-Only Mode is ON" else "Account sign-in, invites, activity log",
+                    enabled = !offlineOnly,
+                    onClick = onOpenCloudSync
+                )
+
+                SettingsMenuCard(
+                    title = "Encryption & Key Fingerprint",
+                    subtitle = "AES-256-GCM vault key & SHA-256 fingerprint",
+                    onClick = onOpenEncryption
+                )
+
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, RedAlert.copy(alpha = 0.25f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onOpenDataErasure() }
+                ) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("Request Data Erasure", style = MaterialTheme.typography.titleSmall, color = RedAlert)
+                        Text("Permanently erase local or cloud data (GDPR/DPDP)", style = MaterialTheme.typography.bodySmall, color = SlateMuted)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } }
+    )
+}
+
+@Composable
+private fun SettingsMenuCard(
+    title: String,
+    subtitle: String,
+    enabled: Boolean = true,
+    onClick: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = if (enabled) TealSoft.copy(alpha = 0.65f) else MaterialTheme.colorScheme.surfaceVariant,
+        border = BorderStroke(1.dp, BorderSubtle),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = enabled) { onClick() }
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, style = MaterialTheme.typography.titleSmall, color = if (enabled) SlateInk else SlateMuted)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = SlateMuted)
+            }
+            Text("›", style = MaterialTheme.typography.titleLarge, color = if (enabled) TealDark else SlateMuted)
+        }
+    }
+}
+
+@Composable
+fun RemindersDialog(
+    onDismiss: () -> Unit,
+    onMessage: (String) -> Unit
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var prefs by remember { mutableStateOf(ReminderSettingsStore.load(context)) }
+    var hasNotifPerm by remember { mutableStateOf(ReminderScheduler.hasNotificationPermission(context)) }
+    fun checkExactAlarm(): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            context.getSystemService(AlarmManager::class.java)?.canScheduleExactAlarms() ?: true
+        } else true
+    var canExactAlarms by remember { mutableStateOf(checkExactAlarm()) }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                hasNotifPerm = ReminderScheduler.hasNotificationPermission(context)
+                val nowExact = checkExactAlarm()
+                if (nowExact && !canExactAlarms) {
+                    ReminderScheduler.scheduleAll(context)
+                }
+                canExactAlarms = nowExact
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         hasNotifPerm = granted
@@ -89,29 +252,6 @@ fun SettingsDialog(
         }
     }
 
-    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) {
-            scope.launch {
-                runCatching {
-                    val json = onExportBackupJson()
-                    MedKeepBackup.writeToUri(context, uri, json)
-                }.onSuccess {
-                    onMessage("Backup exported successfully")
-                }.onFailure { err ->
-                    onMessage(err.message ?: "Backup export failed")
-                }
-            }
-        }
-    }
-
-    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            runCatching { MedKeepBackup.readFromUri(context, uri) }
-                .onSuccess { raw -> pendingRestoreRaw = raw }
-                .onFailure { err -> onMessage(err.message ?: "Could not read backup file") }
-        }
-    }
-
     fun updatePrefs(next: ReminderPreferences) {
         prefs = next
         ReminderSettingsStore.save(context, next)
@@ -120,7 +260,7 @@ fun SettingsDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Reminders & Backup") },
+        title = { Text("Dose Reminders & Alarms") },
         text = {
             Column(
                 modifier = Modifier
@@ -135,18 +275,29 @@ fun SettingsDialog(
                         border = BorderStroke(1.dp, AmberWarning.copy(alpha = 0.35f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Column(
-                            modifier = Modifier.padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Text(
-                                "Notifications are turned off",
-                                color = AmberWarning,
-                                style = MaterialTheme.typography.labelMedium
-                            )
+                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("Notifications are turned off", color = AmberWarning, style = MaterialTheme.typography.labelMedium)
                             Button(onClick = { permLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }) {
                                 Text("Allow Notifications")
                             }
+                        }
+                    }
+                }
+
+                if (!canExactAlarms && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = AmberBg,
+                        border = BorderStroke(1.dp, AmberWarning.copy(alpha = 0.35f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("Exact alarms are disabled", color = AmberWarning, style = MaterialTheme.typography.labelMedium)
+                            Text("Grant Alarms & reminders permission for precise dose alarm timing.", style = MaterialTheme.typography.bodySmall, color = SlateMuted)
+                            Button(onClick = {
+                                val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}"))
+                                runCatching { context.startActivity(intent) }
+                            }) { Text("Allow Exact Alarms") }
                         }
                     }
                 }
@@ -158,11 +309,7 @@ fun SettingsDialog(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text("Daily Dose Reminders", style = MaterialTheme.typography.titleSmall, color = SlateInk)
-                        Text(
-                            "Offline alerts only when doses are still pending.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = SlateMuted
-                        )
+                        Text("Offline alerts only when doses are still pending.", style = MaterialTheme.typography.bodySmall, color = SlateMuted)
                     }
                     Switch(
                         checked = prefs.globalEnabled,
@@ -191,26 +338,19 @@ fun SettingsDialog(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(cfg.slot.label, style = MaterialTheme.typography.labelMedium, color = SlateInk)
-                                TextButton(
-                                    onClick = {
-                                        TimePickerDialog(
-                                            context,
-                                            { _, h, m ->
-                                                val updated = prefs.slots.map {
-                                                    if (it.slot == cfg.slot) it.copy(hour = h, minute = m) else it
-                                                }
-                                                updatePrefs(prefs.copy(slots = updated))
-                                            },
-                                            cfg.hour,
-                                            cfg.minute,
-                                            false
-                                        ).show()
-                                    }
-                                ) {
-                                    Text(
-                                        MedKeepRules.formatReminderTime(cfg.hour, cfg.minute),
-                                        fontWeight = FontWeight.Bold
-                                    )
+                                TextButton(onClick = {
+                                    TimePickerDialog(
+                                        context,
+                                        { _, h, m ->
+                                            val updated = prefs.slots.map {
+                                                if (it.slot == cfg.slot) it.copy(hour = h, minute = m) else it
+                                            }
+                                            updatePrefs(prefs.copy(slots = updated))
+                                        },
+                                        cfg.hour, cfg.minute, false
+                                    ).show()
+                                }) {
+                                    Text(MedKeepRules.formatReminderTime(cfg.hour, cfg.minute), fontWeight = FontWeight.Bold)
                                 }
                             }
                             Switch(
@@ -237,116 +377,69 @@ fun SettingsDialog(
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Send Test Notification")
-                }
-
-                if (!canExactAlarms && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = AmberBg,
-                        border = BorderStroke(1.dp, AmberWarning.copy(alpha = 0.35f)),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Text(
-                                "Exact alarms are disabled",
-                                color = AmberWarning,
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                            Text(
-                                "Grant Alarms & reminders permission for precise dose alarm timing.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = SlateMuted
-                            )
-                            Button(onClick = {
-                                val intent = Intent(
-                                    Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-                                    Uri.parse("package:${context.packageName}")
-                                )
-                                runCatching { context.startActivity(intent) }
-                            }) {
-                                Text("Allow Exact Alarms")
-                            }
-                        }
-                    }
-                }
-
-                HorizontalDivider()
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Offline-Only Mode (Local Only)", style = MaterialTheme.typography.titleSmall, color = SlateInk)
-                        Text(
-                            "Keep all medicines strictly on this device. Blocks all cloud sync and network requests.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = SlateMuted
-                        )
-                    }
-                    Switch(
-                        checked = offlineOnly,
-                        onCheckedChange = { enabled ->
-                            offlineOnly = enabled
-                            LocalVaultKeyStore.setOfflineOnlyMode(context, enabled)
-                            onOfflineModeChanged(enabled)
-                            onMessage(if (enabled) "Offline-Only Mode ON — all cloud sync blocked" else "Cloud sync allowed again")
-                        }
-                    )
-                }
-
-                Text("Cloud Sync & Family Workspace", style = MaterialTheme.typography.titleSmall, color = SlateInk)
-                Text(
-                    if (offlineOnly) "Disabled while Offline-Only Mode is active."
-                    else "Connect a Supabase account to sync family profiles, BP logs, and activity history across devices.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = SlateMuted
-                )
-                OutlinedButton(
-                    enabled = !offlineOnly,
-                    onClick = onOpenCloudSync,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(if (offlineOnly) "Cloud Sync Locked (Offline-Only)" else "Open Cloud Sync & Workspace")
-                }
-
-                HorizontalDivider()
-
-                Text("Privacy, Encryption & Compliance", style = MaterialTheme.typography.titleSmall, color = SlateInk)
-                OutlinedButton(onClick = onOpenEncryption, modifier = Modifier.fillMaxWidth()) {
-                    Text("Encryption & Key Fingerprint (AES-256)")
-                }
-                OutlinedButton(onClick = onOpenDataErasure, modifier = Modifier.fillMaxWidth()) {
-                    Text("Request Data Erasure", color = RedAlert)
-                }
-
-                HorizontalDivider()
-
-                Text("Backup & Restore (Offline JSON)", style = MaterialTheme.typography.titleSmall, color = SlateInk)
-                Text(
-                    "Export all family profiles, medicines, dose history, prescriptions, labs, and vaccines to a safe local file.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = SlateMuted
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    Button(
-                        onClick = { exportLauncher.launch("medkeep-backup-${LocalDate.now()}.json") },
-                        modifier = Modifier.weight(1f)
-                    ) { Text("Export") }
-                    OutlinedButton(
-                        onClick = { importLauncher.launch(arrayOf("application/json", "*/*")) },
-                        modifier = Modifier.weight(1f)
-                    ) { Text("Restore") }
-                }
+                ) { Text("Send Test Notification") }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Back") } }
+    )
+}
+
+@Composable
+fun BackupRestoreDialog(
+    onDismiss: () -> Unit,
+    onExportBackupJson: suspend () -> String,
+    onRestoreBackupJson: (String) -> Unit,
+    onDone: () -> Unit,
+    onMessage: (String) -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var pendingRestoreRaw by remember { mutableStateOf<String?>(null) }
+
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) {
+            scope.launch {
+                runCatching {
+                    val json = onExportBackupJson()
+                    MedKeepBackup.writeToUri(context, uri, json)
+                }.onSuccess {
+                    onMessage("Backup exported successfully")
+                }.onFailure { err ->
+                    onMessage(err.message ?: "Backup export failed")
+                }
+            }
+        }
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching { MedKeepBackup.readFromUri(context, uri) }
+                .onSuccess { raw -> pendingRestoreRaw = raw }
+                .onFailure { err -> onMessage(err.message ?: "Could not read backup file") }
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Backup & Restore") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    "Export all family profiles, medicines, dose history, prescriptions, lab reports, and vaccinations to a safe local JSON file.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SlateMuted
+                )
+                Button(
+                    onClick = { exportLauncher.launch("medkeep-backup-${LocalDate.now()}.json") },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Export Local Backup (.json)") }
+                OutlinedButton(
+                    onClick = { importLauncher.launch(arrayOf("application/json", "*/*")) },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Restore from Backup File") }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Back") } }
     )
 
     pendingRestoreRaw?.let { raw ->
@@ -357,7 +450,7 @@ fun SettingsDialog(
             onConfirm = {
                 pendingRestoreRaw = null
                 onRestoreBackupJson(raw)
-                onDismiss()
+                onDone()
             }
         )
     }

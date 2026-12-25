@@ -224,11 +224,20 @@ fun MedsScreen(
                                 border = BorderStroke(1.dp, TealPrimary.copy(alpha = 0.4f)),
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                             ) {
-                                Text("Refill +", color = TealDark)
+                                Text("Refill +", color = TealDark, maxLines = 1, softWrap = false)
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                TextButton(onClick = { onEditMedicine(med) }) { Text("Edit") }
-                                TextButton(onClick = { onDeleteMedicine(med) }) { Text("Delete", color = RedAlert) }
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                TextButton(onClick = { onEditMedicine(med) }) {
+                                    Icon(MedIcons.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Text("  Edit", maxLines = 1, softWrap = false)
+                                }
+                                TextButton(onClick = { onDeleteMedicine(med) }) {
+                                    Icon(MedIcons.Trash, contentDescription = null, tint = RedAlert, modifier = Modifier.size(16.dp))
+                                    Text("  Delete", color = RedAlert, maxLines = 1, softWrap = false)
+                                }
                             }
                         }
                     }

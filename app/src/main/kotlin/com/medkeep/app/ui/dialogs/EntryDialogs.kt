@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.medkeep.app.data.DocumentStorage
 import com.medkeep.app.domain.MedKeepRules
@@ -42,6 +43,7 @@ import com.medkeep.app.model.Prescription
 import com.medkeep.app.model.Relationship
 import com.medkeep.app.model.Vaccination
 import com.medkeep.app.ui.theme.RedAlert
+import com.medkeep.app.ui.theme.SlateMuted
 import java.time.LocalDate
 
 @Composable
@@ -313,7 +315,30 @@ fun PrescriptionDialog(
                     onClick = { picker.launch(arrayOf("application/pdf", "image/*")) },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(if (attachName.isBlank()) "Attach PDF or Photo" else "Attached: ${attachName.take(24)}")
+                    Text(
+                        text = if (attachName.isBlank()) "Attach PDF or Photo" else "Change: $attachName",
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (attachName.isNotBlank()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = attachName,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = SlateMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(onClick = { attachPath = ""; attachName = "" }) {
+                            Text("Remove", color = RedAlert, maxLines = 1, softWrap = false)
+                        }
+                    }
                 }
                 if (error != null) Text(error!!, color = RedAlert, style = MaterialTheme.typography.bodySmall)
             }
@@ -387,7 +412,30 @@ fun LabReportDialog(
                     onClick = { picker.launch(arrayOf("application/pdf", "image/*")) },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(if (attachName.isBlank()) "Attach Lab PDF or Image" else "Attached: ${attachName.take(24)}")
+                    Text(
+                        text = if (attachName.isBlank()) "Attach Lab PDF or Image" else "Change: $attachName",
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (attachName.isNotBlank()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = attachName,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = SlateMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(onClick = { attachPath = ""; attachName = "" }) {
+                            Text("Remove", color = RedAlert, maxLines = 1, softWrap = false)
+                        }
+                    }
                 }
                 if (error != null) Text(error!!, color = RedAlert, style = MaterialTheme.typography.bodySmall)
             }

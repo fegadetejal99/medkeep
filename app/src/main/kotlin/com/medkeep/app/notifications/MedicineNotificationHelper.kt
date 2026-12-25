@@ -8,8 +8,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.media.AudioAttributes
-import android.media.RingtoneManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -36,7 +34,6 @@ data class FormattedNotificationCopy(
 
 object MedicineNotificationHelper {
     const val CHANNEL_REMINDERS = "medkeep_dose_notifications"
-    const val CHANNEL_ALARMS = "medkeep_dose_alarms"
     const val EXTRA_OPEN_PENDING_SHEET = "extra_open_pending_sheet"
     const val EXTRA_MEMBER_ID_LONG = "extra_member_id_long"
 
@@ -93,22 +90,6 @@ object MedicineNotificationHelper {
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_REMINDERS, "Medicine Dose Reminders", NotificationManager.IMPORTANCE_HIGH).apply {
                 description = "Scheduled notifications for daily and temporary medicines."
-                enableVibration(true)
-                lockscreenVisibility = Notification.VISIBILITY_PRIVATE
-            }
-        )
-        val alarmSound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-        nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_ALARMS, "Medicine Alarm Alerts", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Persistent alarm-mode reminders with acknowledgement."
-                setSound(
-                    alarmSound,
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ALARM)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .build()
-                )
                 enableVibration(true)
                 lockscreenVisibility = Notification.VISIBILITY_PRIVATE
             }

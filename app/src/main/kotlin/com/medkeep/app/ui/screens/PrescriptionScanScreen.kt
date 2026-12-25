@@ -88,7 +88,6 @@ import com.medkeep.app.scanner.ExtractedField
 import com.medkeep.app.scanner.ExtractedMedicineDraft
 import com.medkeep.app.scanner.ExtractedPrescriptionDraft
 import com.medkeep.app.scanner.ImageQualityAnalyzer
-import com.medkeep.app.scanner.NormalizedCropRect
 import com.medkeep.app.scanner.PrescriptionOcrEngine
 import com.medkeep.app.scanner.PrescriptionParser
 import com.medkeep.app.scanner.ScannedSourcePage
@@ -149,7 +148,6 @@ fun PrescriptionScanScreen(
     var draft by remember { mutableStateOf<ExtractedPrescriptionDraft?>(null) }
     var showOriginalPreviewDialog by remember { mutableStateOf(false) }
     var showRawOcrDialog by remember { mutableStateOf(false) }
-    var cropEditingPage by remember { mutableStateOf<ScannedSourcePage?>(null) }
     var validationError by remember { mutableStateOf<String?>(null) }
 
     BackHandler {
@@ -346,7 +344,6 @@ fun PrescriptionScanScreen(
                             if (it.id == pageId) it.copy(rotationDegrees = (it.rotationDegrees + 90) % 360) else it
                         }
                     },
-                    onCropPage = { cropEditingPage = it },
                     onRemovePage = { pageId ->
                         pages = pages.filterNot { it.id == pageId }
                     },
@@ -420,17 +417,6 @@ fun PrescriptionScanScreen(
         }
     }
 
-    cropEditingPage?.let { editing ->
-        CropAdjustDialog(
-            page = editing,
-            onDismiss = { cropEditingPage = null },
-            onApply = { newCrop ->
-                pages = pages.map { if (it.id == editing.id) it.copy(cropRect = newCrop) else it }
-                cropEditingPage = null
-            }
-        )
-    }
-
     if (showOriginalPreviewDialog) {
         OriginalDocumentsPreviewDialog(
             pages = pages,
@@ -467,7 +453,6 @@ private fun UploadStageContent(
     onGalleryClick: () -> Unit,
     onPdfClick: () -> Unit,
     onRotatePage: (String) -> Unit,
-    onCropPage: (ScannedSourcePage) -> Unit,
     onRemovePage: (String) -> Unit,
     onExtractClick: () -> Unit,
     onManualWithAttachmentClick: () -> Unit
@@ -564,7 +549,6 @@ private fun UploadStageContent(
                     index = index,
                     page = page,
                     onRotate = { onRotatePage(page.id) },
-                    onCrop = { onCropPage(page) },
                     onRemove = { onRemovePage(page.id) }
                 )
             }
@@ -595,10 +579,9 @@ private fun PagePreviewCard(
     index: Int,
     page: ScannedSourcePage,
     onRotate: () -> Unit,
-    onCrop: () -> Unit,
     onRemove: () -> Unit
 ) {
-    val thumb by produceState<ImageBitmap?>(initialValue = null, page.localFilePath, page.rotationDegrees, page.cropRect) {
+    val thumb by produceState<ImageBitmap?>(initialValue = null, page.localFilePath, page.rotationDegrees) {
         value = withContext(Dispatchers.IO) {
             renderPageThumbnail(page)
         }
@@ -677,7 +660,6 @@ private fun PagePreviewCard(
             ) {
                 if (!page.isPdf) {
                     TextButton(onClick = onRotate) { Text("Rotate 90°") }
-                    TextButton(onClick = onCrop) { Text(if (page.cropRect.isFullImage) "Crop" else "Crop (Active)") }
                 }
                 TextButton(onClick = onRemove) { Text("Remove", color = RedAlert) }
             }
@@ -1202,45 +1184,6 @@ private fun ConfidenceBadge(level: ConfidenceLevel) {
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
         )
     }
-}
-
-@Composable
-private fun CropAdjustDialog(
-    page: ScannedSourcePage,
-    onDismiss: () -> Unit,
-    onApply: (NormalizedCropRect) -> Unit
-) {
-    var top by remember(page) { mutableFloatStateOf(page.cropRect.top) }
-    var bottom by remember(page) { mutableFloatStateOf(page.cropRect.bottom) }
-    var left by remember(page) { mutableFloatStateOf(page.cropRect.left) }
-    var right by remember(page) { mutableFloatStateOf(page.cropRect.right) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Crop OCR Area") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Trim borders to focus OCR on the prescription area. Original file stays intact.", style = MaterialTheme.typography.bodySmall, color = SlateMuted)
-                Text("Top margin: ${(top * 100).toInt()}%", style = MaterialTheme.typography.labelSmall)
-                Slider(value = top, onValueChange = { top = it.coerceAtMost(bottom - 0.15f) }, valueRange = 0f..0.8f)
-                Text("Bottom limit: ${(bottom * 100).toInt()}%", style = MaterialTheme.typography.labelSmall)
-                Slider(value = bottom, onValueChange = { bottom = it.coerceAtLeast(top + 0.15f) }, valueRange = 0.2f..1f)
-                Text("Left margin: ${(left * 100).toInt()}%", style = MaterialTheme.typography.labelSmall)
-                Slider(value = left, onValueChange = { left = it.coerceAtMost(right - 0.15f) }, valueRange = 0f..0.8f)
-                Text("Right limit: ${(right * 100).toInt()}%", style = MaterialTheme.typography.labelSmall)
-                Slider(value = right, onValueChange = { right = it.coerceAtLeast(left + 0.15f) }, valueRange = 0.2f..1f)
-                TextButton(onClick = { top = 0f; bottom = 1f; left = 0f; right = 1f }) {
-                    Text("Reset to Full Page")
-                }
-            }
-        },
-        confirmButton = {
-            Button(onClick = { onApply(NormalizedCropRect(left = left, top = top, right = right, bottom = bottom)) }) {
-                Text("Apply Crop")
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
-    )
 }
 
 @Composable

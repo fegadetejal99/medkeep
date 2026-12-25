@@ -79,8 +79,6 @@ fun SettingsScreen(
     onExportBackupJson: suspend () -> String,
     onRestoreBackupJson: (String) -> Unit,
     onOpenCloudSync: () -> Unit,
-    onOpenEncryption: () -> Unit,
-    onOpenDataErasure: () -> Unit,
     onOfflineModeChanged: (Boolean) -> Unit,
     onMessage: (String) -> Unit
 ) {
@@ -206,31 +204,7 @@ fun SettingsScreen(
                 }
             }
 
-            // Section 3: Privacy & Compliance
-            item {
-                SettingsGroup(title = "PRIVACY & SECURITY") {
-                    SettingsRow(
-                        icon = MedIcons.Shield,
-                        iconBg = GreenBg,
-                        iconTint = GreenOk,
-                        title = "Protect Cloud Health Data",
-                        subtitle = "Encryption and recovery options",
-                        onClick = onOpenEncryption
-                    )
-                    GroupDivider()
-                    SettingsRow(
-                        icon = MedIcons.Trash,
-                        iconBg = RedBg,
-                        iconTint = RedAlert,
-                        title = "Request Data Erasure",
-                        subtitle = "Permanently wipe local or cloud data (GDPR / DPDP)",
-                        titleColor = RedAlert,
-                        onClick = onOpenDataErasure
-                    )
-                }
-            }
-
-            // Section 4: About Footer
+            // Section 3: About Footer
             item {
                 SettingsGroup(title = "ABOUT") {
                     SettingsRow(

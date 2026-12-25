@@ -266,19 +266,6 @@ private fun CaregiverFormDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Text("Role", style = MaterialTheme.typography.labelMedium)
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    CaregiverRole.entries.forEach { r ->
-                        FilterChip(
-                            selected = role == r,
-                            onClick = { role = r },
-                            label = { Text(r.label) }
-                        )
-                    }
-                }
                 OutlinedTextField(
                     value = phone,
                     onValueChange = { phone = it },
@@ -295,27 +282,6 @@ private fun CaregiverFormDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                if (role != CaregiverRole.OWNER && allMembers.isNotEmpty()) {
-                    Text(
-                        "Assign Family Members (leave unselected for all)",
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        allMembers.forEach { member ->
-                            val picked = member.id in assigned
-                            FilterChip(
-                                selected = picked,
-                                onClick = {
-                                    assigned = if (picked) assigned - member.id else assigned + member.id
-                                },
-                                label = { Text(member.name) }
-                            )
-                        }
-                    }
-                }
                 if (error != null) Text(error!!, color = RedAlert, style = MaterialTheme.typography.bodySmall)
             }
         },
@@ -329,10 +295,10 @@ private fun CaregiverFormDialog(
                     Caregiver(
                         id = initial?.id ?: 0L,
                         name = name.trim(),
-                        role = role,
+                        role = initial?.role ?: CaregiverRole.CO_CAREGIVER,
                         phone = phone.trim(),
                         email = email.trim(),
-                        assignedMemberIds = if (role == CaregiverRole.OWNER) emptySet() else assigned,
+                        assignedMemberIds = emptySet(),
                         active = true
                     )
                 )

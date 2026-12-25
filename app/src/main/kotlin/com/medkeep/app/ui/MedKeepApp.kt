@@ -157,14 +157,12 @@ fun MedKeepApp(
     var showSettingsDialog by remember { mutableStateOf(false) }
     var showCaregiversDialog by remember { mutableStateOf(false) }
     var showCloudDialog by remember { mutableStateOf(false) }
-    var showEncryptionDialog by remember { mutableStateOf(false) }
-    var showErasureDialog by remember { mutableStateOf(false) }
     var offlineOnlyMode by remember { mutableStateOf(LocalVaultKeyStore.isOfflineOnlyMode(context)) }
     var pendingDelete by remember { mutableStateOf<Triple<String, String, () -> Unit>?>(null) }
     var showPendingSheet by remember { mutableStateOf(false) }
     var dismissedPendingMembers by remember { mutableStateOf<Set<Long>>(emptySet()) }
 
-    val cloudCfg = remember(showCloudDialog, showSettingsDialog, showErasureDialog) { SupabaseConfigStore.load(context) }
+    val cloudCfg = remember(showCloudDialog, showSettingsDialog) { SupabaseConfigStore.load(context) }
     val roomDb = remember { MedKeepRoomDatabase.getInstance(context) }
     val pendingOutboxCount by roomDb.syncOutboxDao().observePendingCount().collectAsState(initial = 0)
     val isOnline = remember(showCloudDialog, state.selectedTab, offlineOnlyMode) { CloudSyncService.isOnline(context) }
@@ -202,17 +200,6 @@ fun MedKeepApp(
         if (openPendingSheetNonce > 0) {
             onSelectTab(AppTab.TODAY)
             openPendingMemberId?.let { dismissedPendingMembers = dismissedPendingMembers - it }
-            showPendingSheet = true
-        }
-    }
-
-    LaunchedEffect(activeMember?.id, state.selectedTab, pendingSummary.pendingCount, state.snapshot.loaded) {
-        val mid = activeMember?.id ?: return@LaunchedEffect
-        if (state.snapshot.loaded &&
-            state.selectedTab == AppTab.TODAY &&
-            pendingSummary.pendingCount > 0 &&
-            mid !in dismissedPendingMembers
-        ) {
             showPendingSheet = true
         }
     }
@@ -277,8 +264,6 @@ fun MedKeepApp(
             onExportBackupJson = onExportBackupJson,
             onRestoreBackupJson = onRestoreBackupJson,
             onOpenCloudSync = { showCloudDialog = true },
-            onOpenEncryption = { showEncryptionDialog = true },
-            onOpenDataErasure = { showErasureDialog = true },
             onOfflineModeChanged = { offlineOnlyMode = it },
             onMessage = onShowMessage
         )
@@ -756,24 +741,6 @@ fun MedKeepApp(
                 }
                 context.startActivity(Intent.createChooser(send, "Share Care Handoff"))
             }
-        )
-    }
-
-    if (showEncryptionDialog) {
-        EncryptionVaultDialog(
-            onDismiss = { showEncryptionDialog = false },
-            onMessage = onShowMessage
-        )
-    }
-
-    if (showErasureDialog) {
-        DataErasureDialog(
-            onDismiss = { showErasureDialog = false },
-            onDataErased = {
-                offlineOnlyMode = LocalVaultKeyStore.isOfflineOnlyMode(context)
-                onShowMessage("Local vault cleared. Restart app for a fresh empty state.")
-            },
-            onMessage = onShowMessage
         )
     }
 

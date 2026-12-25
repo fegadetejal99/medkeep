@@ -190,7 +190,6 @@ object DoseConfirmationManager {
         val delayMinutes = (customMinutes ?: roomMed?.snoozeMinutes ?: prefs.snoozeMinutes).coerceIn(1, 120)
         val triggerAtMs = System.currentTimeMillis() + delayMinutes * 60_000L
 
-        MedicineAlarmService.stop(context)
         MedicineNotificationHelper.cancelDoseNotification(context, rawMedicineId, slot)
         SnoozeStateStore.markSnoozed(context, rawMedicineId, dateIso, slot, triggerAtMs)
 

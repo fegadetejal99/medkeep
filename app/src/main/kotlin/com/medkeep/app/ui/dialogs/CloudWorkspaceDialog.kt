@@ -64,9 +64,9 @@ fun CloudWorkspaceDialog(
     val roomDb = remember { MedKeepRoomDatabase.getInstance(context) }
 
     var cfg by remember { mutableStateOf(SupabaseConfigStore.load(context)) }
+    val hasBuiltInServer = remember { cfg.hasServerConfig }
     var serverUrl by remember { mutableStateOf(cfg.projectUrl) }
     var publishableKey by remember { mutableStateOf(cfg.anonKey) }
-    var showServerFields by remember { mutableStateOf(!cfg.hasServerConfig) }
 
     var isSignUp by remember { mutableStateOf(false) }
     var email by remember { mutableStateOf(cfg.userEmail) }
@@ -111,7 +111,7 @@ fun CloudWorkspaceDialog(
             ) {
                 if (!cfg.isSignedIn) {
                     Text(
-                        "Sign in to sync encrypted medicines, BP readings, records, and alerts across family devices.",
+                        "Optional: Sign in to sync encrypted records securely and invite family members to track medicines together. Skip this to stay 100% offline on this device.",
                         style = MaterialTheme.typography.bodySmall,
                         color = SlateMuted
                     )
@@ -125,12 +125,12 @@ fun CloudWorkspaceDialog(
                     }
                     OutlinedTextField(email, { email = it; errorText = null }, label = { Text("Email") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(password, { password = it; errorText = null }, label = { Text("Password") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-                    TextButton(onClick = { showServerFields = !showServerFields }) {
-                        Text(if (showServerFields) "Hide server config" else "Edit server config")
-                    }
-                    if (showServerFields) {
-                        OutlinedTextField(serverUrl, { serverUrl = it }, label = { Text("Supabase Project URL") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(publishableKey, { publishableKey = it }, label = { Text("Publishable / Anon Key") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    if (!hasBuiltInServer) {
+                        Text(
+                            "Cloud sync is not configured in this build.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = RedAlert
+                        )
                     }
                     if (errorText != null) Text(errorText!!, color = RedAlert, style = MaterialTheme.typography.bodySmall)
                     Button(

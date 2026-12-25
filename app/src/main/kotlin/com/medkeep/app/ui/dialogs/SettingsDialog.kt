@@ -80,6 +80,7 @@ fun SettingsDialog(
     var offlineOnly by remember { mutableStateOf(LocalVaultKeyStore.isOfflineOnlyMode(context)) }
     var showReminders by remember { mutableStateOf(false) }
     var showBackup by remember { mutableStateOf(false) }
+    var showAbout by remember { mutableStateOf(false) }
 
     if (showReminders) {
         RemindersDialog(
@@ -96,6 +97,30 @@ fun SettingsDialog(
             onRestoreBackupJson = onRestoreBackupJson,
             onDone = onDismiss,
             onMessage = onMessage
+        )
+        return
+    }
+
+    if (showAbout) {
+        AlertDialog(
+            onDismissRequest = { showAbout = false },
+            title = { Text("About MedKeep v${com.medkeep.app.BuildConfig.VERSION_NAME}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Version ${com.medkeep.app.BuildConfig.VERSION_NAME} (Build ${com.medkeep.app.BuildConfig.VERSION_CODE})", style = MaterialTheme.typography.titleSmall, color = TealDark)
+                    Text("What's New:", style = MaterialTheme.typography.labelLarge, color = SlateInk)
+                    Text(
+                        "• Standard high-priority dose notifications (removed lock-screen takeover permission)\n" +
+                            "• Refill threshold defaults to 0 (= off) with instant refill reminder alerts when enabled\n" +
+                            "• Redesigned Add Medicine, Prescription, Lab Report & BP screens\n" +
+                            "• Split Settings menu & live Exact Alarm permission refresh\n" +
+                            "• Offline-Only Mode, AES-256-GCM encryption & GDPR/DPDP data erasure",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SlateMuted
+                    )
+                }
+            },
+            confirmButton = { TextButton(onClick = { showAbout = false }) { Text("Close") } }
         )
         return
     }
@@ -175,6 +200,12 @@ fun SettingsDialog(
                         Text("Permanently erase local or cloud data (GDPR/DPDP)", style = MaterialTheme.typography.bodySmall, color = SlateMuted)
                     }
                 }
+
+                SettingsMenuCard(
+                    title = "About & What's New",
+                    subtitle = "MedKeep v${com.medkeep.app.BuildConfig.VERSION_NAME} (Build ${com.medkeep.app.BuildConfig.VERSION_CODE})",
+                    onClick = { showAbout = true }
+                )
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } }

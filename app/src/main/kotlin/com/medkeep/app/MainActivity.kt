@@ -7,7 +7,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.medkeep.app.notifications.MedicineNotificationHelper
 import com.medkeep.app.notifications.ReminderScheduler
+import com.medkeep.app.workers.TemporaryMedicineExpiryWorker
 import com.medkeep.app.ui.MedKeepApp
 import com.medkeep.app.ui.main.MedKeepViewModel
 import com.medkeep.app.ui.theme.MedKeepTheme
@@ -19,6 +21,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ReminderScheduler.scheduleAll(this)
+        MedicineNotificationHelper.ensureChannels(this)
+        TemporaryMedicineExpiryWorker.scheduleDaily(this)
         enableEdgeToEdge()
         setContent {
             MedKeepTheme {

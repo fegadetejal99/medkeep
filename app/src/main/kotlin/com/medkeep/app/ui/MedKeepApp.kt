@@ -3,11 +3,14 @@ package com.medkeep.app.ui
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -30,6 +33,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +49,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.medkeep.app.data.DocumentStorage
 import com.medkeep.app.data.MedKeepSnapshot
+import com.medkeep.app.data.cloud.CloudSyncService
+import com.medkeep.app.data.cloud.SupabaseConfigStore
+import com.medkeep.app.data.local.MedKeepRoomDatabase
 import com.medkeep.app.domain.MedKeepRules
 import com.medkeep.app.model.AppTab
 import com.medkeep.app.model.BloodGroup
@@ -64,9 +71,12 @@ import com.medkeep.app.ui.components.BrandMark
 import com.medkeep.app.ui.components.EmptyStateCard
 import com.medkeep.app.ui.components.FamilyMemberStrip
 import com.medkeep.app.ui.components.MedIcons
+import com.medkeep.app.ui.theme.AmberBg
+import com.medkeep.app.ui.theme.AmberWarning
 import com.medkeep.app.ui.theme.BorderSubtle
 import com.medkeep.app.ui.theme.TealSoft
 import com.medkeep.app.ui.dialogs.CaregiversDialog
+import com.medkeep.app.ui.dialogs.CloudWorkspaceDialog
 import com.medkeep.app.ui.dialogs.ConfirmDeleteDialog
 import com.medkeep.app.ui.dialogs.LabReportDialog
 import com.medkeep.app.ui.dialogs.MedicineDialog
@@ -76,6 +86,7 @@ import com.medkeep.app.ui.dialogs.RefillDialog
 import com.medkeep.app.ui.dialogs.SettingsDialog
 import com.medkeep.app.ui.dialogs.VaccinationDialog
 import com.medkeep.app.ui.main.MedKeepUiState
+import com.medkeep.app.ui.screens.BpMonitorSection
 import com.medkeep.app.ui.screens.EmergencyScreen
 import com.medkeep.app.ui.screens.MedsScreen
 import com.medkeep.app.ui.screens.RecordsScreen
@@ -134,7 +145,13 @@ fun MedKeepApp(
     var showVaxDialog by remember { mutableStateOf(false) }
     var showSettingsDialog by remember { mutableStateOf(false) }
     var showCaregiversDialog by remember { mutableStateOf(false) }
+    var showCloudDialog by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<Triple<String, String, () -> Unit>?>(null) }
+
+    val cloudCfg = remember(showCloudDialog, showSettingsDialog) { SupabaseConfigStore.load(context) }
+    val roomDb = remember { MedKeepRoomDatabase.getInstance(context) }
+    val pendingOutboxCount by roomDb.syncOutboxDao().observePendingCount().collectAsState(initial = 0)
+    val isOnline = remember(showCloudDialog, state.selectedTab) { CloudSyncService.isOnline(context) }
 
     LaunchedEffect(state.toastMessage) {
         state.toastMessage?.let { msg ->
@@ -168,6 +185,9 @@ fun MedKeepApp(
                 RecordFilter.VACCINES -> {
                     editingVax = null
                     showVaxDialog = true
+                }
+                RecordFilter.BP -> {
+                    // Handled inline in BpMonitorSection
                 }
             }
             AppTab.EMERGENCY -> {
@@ -209,6 +229,23 @@ fun MedKeepApp(
                         }
                     },
                     actions = {
+                        Box(
+                            modifier = Modifier
+                                .padding(end = 6.dp)
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(TealSoft),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            IconButton(onClick = { showCloudDialog = true }) {
+                                Icon(
+                                    imageVector = MedIcons.Cloud,
+                                    contentDescription = "Cloud Sync & Workspace",
+                                    tint = TealDark,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
                         Box(
                             modifier = Modifier
                                 .padding(end = 6.dp)
@@ -284,7 +321,7 @@ fun MedKeepApp(
             }
         },
         floatingActionButton = {
-            if (activeMember != null && state.selectedTab != AppTab.EMERGENCY) {
+            if (activeMember != null && state.selectedTab != AppTab.EMERGENCY && !(state.selectedTab == AppTab.RECORDS && state.recordFilter == RecordFilter.BP)) {
                 FloatingActionButton(
                     onClick = { openAddForCurrentTab() },
                     containerColor = TealPrimary,
@@ -301,6 +338,23 @@ fun MedKeepApp(
                 .fillMaxSize()
                 .padding(padding)
         ) {
+            if (cloudCfg.isConfigured && (!isOnline || pendingOutboxCount > 0)) {
+                Surface(
+                    color = if (!isOnline) AmberBg else TealSoft,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = if (!isOnline) {
+                            "Offline mode — changes saved locally (cloud data may be outdated)"
+                        } else {
+                            "Syncing $pendingOutboxCount pending cloud change(s)..."
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (!isOnline) AmberWarning else TealDark,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                    )
+                }
+            }
             if (activeMember == null) {
                 EmptyStateCard(
                     title = "Welcome to MedKeep",
@@ -349,54 +403,74 @@ fun MedKeepApp(
                         onRefillMedicine = { refillTarget = it }
                     )
 
-                    AppTab.RECORDS -> RecordsScreen(
-                        member = activeMember,
-                        filter = state.recordFilter,
-                        prescriptions = state.memberPrescriptions,
-                        labReports = state.memberLabReports,
-                        vaccinations = state.memberVaccinations,
-                        onFilterChange = onSelectRecordFilter,
-                        onAddRecord = { openAddForCurrentTab() },
-                        onOpenAttachment = { path ->
-                            val intent = DocumentStorage.createViewIntent(context, path)
-                            if (intent != null) {
-                                runCatching { context.startActivity(intent) }
-                                    .onFailure { onShowMessage("No app installed to open this file.") }
-                            } else {
-                                onShowMessage("Attachment file was not found.")
+                    AppTab.RECORDS -> if (state.recordFilter == RecordFilter.BP) {
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            Row(
+                                modifier = Modifier
+                                    .horizontalScroll(rememberScrollState())
+                                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                RecordFilter.entries.forEach { rf ->
+                                    androidx.compose.material3.FilterChip(
+                                        selected = state.recordFilter == rf,
+                                        onClick = { onSelectRecordFilter(rf) },
+                                        label = { Text(rf.label) }
+                                    )
+                                }
                             }
-                        },
-                        onEditPrescription = {
-                            editingPrescription = it
-                            showPrescriptionDialog = true
-                        },
-                        onDeletePrescription = { rx ->
-                            pendingDelete = Triple(
-                                "Delete prescription?",
-                                "Remove prescription from Dr. ${rx.doctorName}?"
-                            ) { onDeletePrescription(rx) }
-                        },
-                        onEditLabReport = {
-                            editingLab = it
-                            showLabDialog = true
-                        },
-                        onDeleteLabReport = { lab ->
-                            pendingDelete = Triple(
-                                "Delete lab report?",
-                                "Remove ${lab.testName} and its attached file?"
-                            ) { onDeleteLabReport(lab) }
-                        },
-                        onEditVaccination = {
-                            editingVax = it
-                            showVaxDialog = true
-                        },
-                        onDeleteVaccination = { vax ->
-                            pendingDelete = Triple(
-                                "Delete vaccination?",
-                                "Remove ${vax.vaccineName} (${vax.doseLabel})?"
-                            ) { onDeleteVaccination(vax) }
+                            BpMonitorSection(member = activeMember, onShowMessage = onShowMessage)
                         }
-                    )
+                    } else {
+                        RecordsScreen(
+                            member = activeMember,
+                            filter = state.recordFilter,
+                            prescriptions = state.memberPrescriptions,
+                            labReports = state.memberLabReports,
+                            vaccinations = state.memberVaccinations,
+                            onFilterChange = onSelectRecordFilter,
+                            onAddRecord = { openAddForCurrentTab() },
+                            onOpenAttachment = { path ->
+                                val intent = DocumentStorage.createViewIntent(context, path)
+                                if (intent != null) {
+                                    runCatching { context.startActivity(intent) }
+                                        .onFailure { onShowMessage("No app installed to open this file.") }
+                                } else {
+                                    onShowMessage("Attachment file was not found.")
+                                }
+                            },
+                            onEditPrescription = {
+                                editingPrescription = it
+                                showPrescriptionDialog = true
+                            },
+                            onDeletePrescription = { rx ->
+                                pendingDelete = Triple(
+                                    "Delete prescription?",
+                                    "Remove prescription from Dr. ${rx.doctorName}?"
+                                ) { onDeletePrescription(rx) }
+                            },
+                            onEditLabReport = {
+                                editingLab = it
+                                showLabDialog = true
+                            },
+                            onDeleteLabReport = { lab ->
+                                pendingDelete = Triple(
+                                    "Delete lab report?",
+                                    "Remove ${lab.testName} and its attached file?"
+                                ) { onDeleteLabReport(lab) }
+                            },
+                            onEditVaccination = {
+                                editingVax = it
+                                showVaxDialog = true
+                            },
+                            onDeleteVaccination = { vax ->
+                                pendingDelete = Triple(
+                                    "Delete vaccination?",
+                                    "Remove ${vax.vaccineName} (${vax.doseLabel})?"
+                                ) { onDeleteVaccination(vax) }
+                            }
+                        )
+                    }
 
                     AppTab.EMERGENCY -> EmergencyScreen(
                         member = activeMember,
@@ -568,6 +642,17 @@ fun MedKeepApp(
             onDismiss = { showSettingsDialog = false },
             onExportBackupJson = onExportBackupJson,
             onRestoreBackupJson = onRestoreBackupJson,
+            onOpenCloudSync = {
+                showSettingsDialog = false
+                showCloudDialog = true
+            },
+            onMessage = onShowMessage
+        )
+    }
+
+    if (showCloudDialog) {
+        CloudWorkspaceDialog(
+            onDismiss = { showCloudDialog = false },
             onMessage = onShowMessage
         )
     }

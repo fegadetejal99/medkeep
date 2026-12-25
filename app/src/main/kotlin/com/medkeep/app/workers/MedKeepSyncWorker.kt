@@ -1,0 +1,126 @@
+package com.medkeep.app.workers
+
+import android.content.Context
+import androidx.work.BackoffPolicy
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import com.medkeep.app.data.cloud.SupabaseConfigStore
+import com.medkeep.app.data.cloud.SupabaseRestClient
+import com.medkeep.app.data.local.MedKeepRoomDatabase
+import com.medkeep.app.model.OutboxOperation
+import com.medkeep.app.model.SyncStatus
+import org.json.JSONObject
+import java.io.File
+import java.util.concurrent.TimeUnit
+
+class MedKeepSyncWorker(
+    appContext: Context,
+    params: WorkerParameters
+) : CoroutineWorker(appContext, params) {
+
+    override suspend fun doWork(): Result {
+        val cfg = SupabaseConfigStore.load(applicationContext)
+        if (!cfg.isConfigured) return Result.success()
+
+        val db = MedKeepRoomDatabase.getInstance(applicationContext)
+        val batch = db.syncOutboxDao().getReadyBatch(System.currentTimeMillis(), limit = 40)
+        if (batch.isEmpty()) return Result.success()
+
+        var anyRetryableFailure = false
+        for (item in batch) {
+            runCatching {
+                when (item.operation) {
+                    OutboxOperation.RECORD_DOSE -> {
+                        val payload = JSONObject(item.payloadJson)
+                        val rpcBody = JSONObject()
+                            .put("p_family_id", payload.getString("family_id"))
+                            .put("p_patient_id", payload.getString("patient_id"))
+                            .put("p_medicine_id", payload.getString("medicine_id"))
+                            .put("p_dose_slot_id", payload.getString("dose_slot_id"))
+                            .put("p_dose_date", payload.getString("dose_date"))
+                            .put("p_slot", payload.getString("slot"))
+                            .put("p_dose_amount", payload.getDouble("dose_amount"))
+                            .put("p_client_event_id", item.clientEventId)
+                            .put("p_taken_by_name", payload.optString("taken_by_name", ""))
+                        val res = SupabaseRestClient.callRpc(cfg, "record_confirmed_dose", rpcBody)
+                        val now = System.currentTimeMillis()
+                        val status = if (res.optString("status") == "CONFLICT") SyncStatus.CONFLICT else SyncStatus.SYNCED
+                        db.medKeepDao().updateDoseLogSyncStatus(item.entityId, status, now)
+                        if (res.has("stock_count") && !res.isNull("stock_count")) {
+                            db.medKeepDao().setStockAndStatus(
+                                payload.getString("medicine_id"),
+                                res.getDouble("stock_count"),
+                                SyncStatus.SYNCED,
+                                now
+                            )
+                        }
+                    }
+
+                    OutboxOperation.UNDO_DOSE -> {
+                        val payload = JSONObject(item.payloadJson)
+                        val body = JSONObject()
+                            .put("p_family_id", payload.getString("family_id"))
+                            .put("p_dose_log_id", item.entityId)
+                            .put("p_client_event_id", item.clientEventId)
+                        SupabaseRestClient.callRpc(cfg, "undo_confirmed_dose", body)
+                    }
+
+                    OutboxOperation.UPLOAD_DOC -> {
+                        val doc = db.medKeepDao().getDocumentById(item.entityId)
+                        val localPath = doc?.localCachePath
+                        if (doc != null && !localPath.isNullOrBlank()) {
+                            val file = File(localPath)
+                            if (file.exists()) {
+                                val ext = file.extension.ifBlank { "pdf" }
+                                val path = "${doc.familyId}/${doc.patientId}/${doc.id}.$ext"
+                                SupabaseRestClient.uploadPrivateDocument(cfg, path, file, doc.mimeType)
+                                SupabaseRestClient.upsertRow(
+                                    cfg,
+                                    "documents",
+                                    JSONObject(item.payloadJson).put("storage_path", path).toString()
+                                )
+                            }
+                        }
+                    }
+
+                    OutboxOperation.UPSERT, OutboxOperation.DELETE, OutboxOperation.DELETE_DOC -> {
+                        SupabaseRestClient.upsertRow(cfg, item.entityType, item.payloadJson)
+                    }
+                }
+                db.syncOutboxDao().deleteById(item.id)
+            }.onFailure { err ->
+                anyRetryableFailure = true
+                val nextRetries = item.retryCount + 1
+                val delayMs = (15_000L * (1L shl nextRetries.coerceAtMost(6)))
+                db.syncOutboxDao().markFailed(
+                    item.id,
+                    nextRetries,
+                    System.currentTimeMillis() + delayMs,
+                    err.message?.take(240)
+                )
+            }
+        }
+
+        if (!anyRetryableFailure) {
+            SupabaseConfigStore.save(applicationContext, cfg.copy(lastSyncedAtMs = System.currentTimeMillis()))
+        }
+        return if (anyRetryableFailure) Result.retry() else Result.success()
+    }
+
+    companion object {
+        private const val WORK_NAME = "medkeep_cloud_sync"
+
+        fun enqueue(context: Context) {
+            val request = OneTimeWorkRequestBuilder<MedKeepSyncWorker>()
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+                .build()
+            WorkManager.getInstance(context).enqueueUniqueWork(WORK_NAME, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
+        }
+    }
+}

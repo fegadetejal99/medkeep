@@ -1,8 +1,12 @@
 package com.medkeep.app.ui.dialogs
 
 import android.Manifest
+import android.app.AlarmManager
 import android.app.TimePickerDialog
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -54,12 +58,19 @@ fun SettingsDialog(
     onDismiss: () -> Unit,
     onExportBackupJson: suspend () -> String,
     onRestoreBackupJson: (String) -> Unit,
+    onOpenCloudSync: () -> Unit = {},
     onMessage: (String) -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var prefs by remember { mutableStateOf(ReminderSettingsStore.load(context)) }
     var hasNotifPerm by remember { mutableStateOf(ReminderScheduler.hasNotificationPermission(context)) }
+    val canExactAlarms = remember {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val am = context.getSystemService(AlarmManager::class.java)
+            am?.canScheduleExactAlarms() ?: true
+        } else true
+    }
     var pendingRestoreRaw by remember { mutableStateOf<String?>(null) }
 
     val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -222,6 +233,52 @@ fun SettingsDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text("Send Test Notification")
+                }
+
+                if (!canExactAlarms && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = AmberBg,
+                        border = BorderStroke(1.dp, AmberWarning.copy(alpha = 0.35f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                "Exact alarms are disabled",
+                                color = AmberWarning,
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                            Text(
+                                "Grant Alarms & reminders permission for precise dose alarm timing.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = SlateMuted
+                            )
+                            Button(onClick = {
+                                val intent = Intent(
+                                    Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                    Uri.parse("package:${context.packageName}")
+                                )
+                                runCatching { context.startActivity(intent) }
+                            }) {
+                                Text("Allow Exact Alarms")
+                            }
+                        }
+                    }
+                }
+
+                HorizontalDivider()
+
+                Text("Cloud Sync & Family Workspace", style = MaterialTheme.typography.titleSmall, color = SlateInk)
+                Text(
+                    "Connect a Supabase account to sync family profiles, BP logs, and activity history across devices.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SlateMuted
+                )
+                OutlinedButton(onClick = onOpenCloudSync, modifier = Modifier.fillMaxWidth()) {
+                    Text("Open Cloud Sync & Workspace")
                 }
 
                 HorizontalDivider()

@@ -2,6 +2,8 @@ package com.medkeep.app.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -107,7 +109,10 @@ fun RecordsScreen(
             )
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 RecordFilter.entries.forEach { tab ->
                     FilterChip(
                         selected = filter == tab,
@@ -251,6 +256,8 @@ fun RecordsScreen(
                     }
                 }
             }
+
+            RecordFilter.BP -> Unit
         }
     }
 }

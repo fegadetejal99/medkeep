@@ -596,4 +596,41 @@ object MedIcons {
             }
         }.build()
     }
+
+    val Edit: ImageVector by lazy {
+        ImageVector.Builder("Edit", 24.dp, 24.dp, 24f, 24f).apply {
+            path(stroke = SolidColor(Color.Black), strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+                moveTo(4f, 20f); lineTo(8.5f, 19f); lineTo(19f, 8.5f); lineTo(15.5f, 5f); lineTo(5f, 15.5f); close()
+                moveTo(13.5f, 7f); lineTo(17f, 10.5f)
+            }
+        }.build()
+    }
+
+    val Trash: ImageVector by lazy {
+        ImageVector.Builder("Trash", 24.dp, 24.dp, 24f, 24f).apply {
+            path(stroke = SolidColor(Color.Black), strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+                moveTo(4f, 7f); lineTo(20f, 7f)
+                moveTo(9f, 7f); lineTo(9f, 4.5f); lineTo(15f, 4.5f); lineTo(15f, 7f)
+                moveTo(6.5f, 7f); lineTo(7.5f, 20f); lineTo(16.5f, 20f); lineTo(17.5f, 7f)
+                moveTo(10f, 11f); lineTo(10f, 16.5f)
+                moveTo(14f, 11f); lineTo(14f, 16.5f)
+            }
+        }.build()
+    }
+
+    val Cloud: ImageVector by lazy {
+        ImageVector.Builder("Cloud", 24.dp, 24.dp, 24f, 24f).apply {
+            path(stroke = SolidColor(Color.Black), strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+                moveTo(6.5f, 18.5f)
+                lineTo(17.5f, 18.5f)
+                curveTo(19.99f, 18.5f, 22f, 16.49f, 22f, 14f)
+                curveTo(22f, 11.78f, 20.4f, 9.93f, 18.3f, 9.57f)
+                curveTo(17.7f, 6.4f, 14.92f, 4f, 11.58f, 4f)
+                curveTo(8.11f, 4f, 5.26f, 6.57f, 4.82f, 9.91f)
+                curveTo(3.2f, 10.52f, 2f, 12.08f, 2f, 13.92f)
+                curveTo(2f, 16.45f, 4.01f, 18.5f, 6.5f, 18.5f)
+                close()
+            }
+        }.build()
+    }
 }

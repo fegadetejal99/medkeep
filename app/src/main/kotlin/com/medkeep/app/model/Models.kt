@@ -172,5 +172,6 @@ enum class AppTab(val label: String) {
 enum class RecordFilter(val label: String) {
     PRESCRIPTIONS("Prescriptions"),
     LAB_REPORTS("Lab Reports"),
-    VACCINES("Vaccines")
+    VACCINES("Vaccines"),
+    BP("Blood Pressure")
 }

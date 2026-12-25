@@ -14,6 +14,7 @@ import com.medkeep.app.data.cloud.SupabaseRestClient
 import com.medkeep.app.data.local.MedKeepRoomDatabase
 import com.medkeep.app.model.OutboxOperation
 import com.medkeep.app.model.SyncStatus
+import com.medkeep.app.security.LocalVaultKeyStore
 import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.TimeUnit
@@ -24,6 +25,7 @@ class MedKeepSyncWorker(
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
+        if (LocalVaultKeyStore.isOfflineOnlyMode(applicationContext)) return Result.success()
         val cfg = SupabaseConfigStore.load(applicationContext)
         if (!cfg.isConfigured) return Result.success()
 
@@ -78,7 +80,18 @@ class MedKeepSyncWorker(
                             if (file.exists()) {
                                 val ext = file.extension.ifBlank { "pdf" }
                                 val path = "${doc.familyId}/${doc.patientId}/${doc.id}.$ext"
-                                SupabaseRestClient.uploadPrivateDocument(cfg, path, file, doc.mimeType)
+                                val uploadFile = if (LocalVaultKeyStore.isEncryptionEnabled(applicationContext)) {
+                                    val encBytes = com.medkeep.app.security.VaultCryptoEngine.encryptBytes(
+                                        file.readBytes(),
+                                        LocalVaultKeyStore.getOrCreateKey(applicationContext)
+                                    )
+                                    File(applicationContext.cacheDir, "enc_${doc.id}.bin").apply { writeBytes(encBytes) }
+                                } else file
+                                try {
+                                    SupabaseRestClient.uploadPrivateDocument(cfg, path, uploadFile, doc.mimeType)
+                                } finally {
+                                    if (uploadFile != file) uploadFile.delete()
+                                }
                                 SupabaseRestClient.upsertRow(
                                     cfg,
                                     "documents",
@@ -116,6 +129,7 @@ class MedKeepSyncWorker(
         private const val WORK_NAME = "medkeep_cloud_sync"
 
         fun enqueue(context: Context) {
+            if (LocalVaultKeyStore.isOfflineOnlyMode(context)) return
             val request = OneTimeWorkRequestBuilder<MedKeepSyncWorker>()
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)

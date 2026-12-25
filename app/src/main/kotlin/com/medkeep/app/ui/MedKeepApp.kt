@@ -53,6 +53,7 @@ import com.medkeep.app.data.cloud.CloudSyncService
 import com.medkeep.app.data.cloud.SupabaseConfigStore
 import com.medkeep.app.data.local.MedKeepRoomDatabase
 import com.medkeep.app.domain.MedKeepRules
+import com.medkeep.app.security.LocalVaultKeyStore
 import com.medkeep.app.model.AppTab
 import com.medkeep.app.model.BloodGroup
 import com.medkeep.app.model.Caregiver
@@ -78,6 +79,8 @@ import com.medkeep.app.ui.theme.TealSoft
 import com.medkeep.app.ui.dialogs.CaregiversDialog
 import com.medkeep.app.ui.dialogs.CloudWorkspaceDialog
 import com.medkeep.app.ui.dialogs.ConfirmDeleteDialog
+import com.medkeep.app.ui.dialogs.DataErasureDialog
+import com.medkeep.app.ui.dialogs.EncryptionVaultDialog
 import com.medkeep.app.ui.dialogs.LabReportDialog
 import com.medkeep.app.ui.dialogs.MedicineDialog
 import com.medkeep.app.ui.dialogs.MemberDialog
@@ -146,12 +149,15 @@ fun MedKeepApp(
     var showSettingsDialog by remember { mutableStateOf(false) }
     var showCaregiversDialog by remember { mutableStateOf(false) }
     var showCloudDialog by remember { mutableStateOf(false) }
+    var showEncryptionDialog by remember { mutableStateOf(false) }
+    var showErasureDialog by remember { mutableStateOf(false) }
+    var offlineOnlyMode by remember { mutableStateOf(LocalVaultKeyStore.isOfflineOnlyMode(context)) }
     var pendingDelete by remember { mutableStateOf<Triple<String, String, () -> Unit>?>(null) }
 
-    val cloudCfg = remember(showCloudDialog, showSettingsDialog) { SupabaseConfigStore.load(context) }
+    val cloudCfg = remember(showCloudDialog, showSettingsDialog, showErasureDialog) { SupabaseConfigStore.load(context) }
     val roomDb = remember { MedKeepRoomDatabase.getInstance(context) }
     val pendingOutboxCount by roomDb.syncOutboxDao().observePendingCount().collectAsState(initial = 0)
-    val isOnline = remember(showCloudDialog, state.selectedTab) { CloudSyncService.isOnline(context) }
+    val isOnline = remember(showCloudDialog, state.selectedTab, offlineOnlyMode) { CloudSyncService.isOnline(context) }
 
     LaunchedEffect(state.toastMessage) {
         state.toastMessage?.let { msg ->
@@ -229,21 +235,23 @@ fun MedKeepApp(
                         }
                     },
                     actions = {
-                        Box(
-                            modifier = Modifier
-                                .padding(end = 6.dp)
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(TealSoft),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            IconButton(onClick = { showCloudDialog = true }) {
-                                Icon(
-                                    imageVector = MedIcons.Cloud,
-                                    contentDescription = "Cloud Sync & Workspace",
-                                    tint = TealDark,
-                                    modifier = Modifier.size(20.dp)
-                                )
+                        if (!offlineOnlyMode) {
+                            Box(
+                                modifier = Modifier
+                                    .padding(end = 6.dp)
+                                    .size(38.dp)
+                                    .clip(CircleShape)
+                                    .background(TealSoft),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                IconButton(onClick = { showCloudDialog = true }) {
+                                    Icon(
+                                        imageVector = MedIcons.Cloud,
+                                        contentDescription = "Cloud Sync & Workspace",
+                                        tint = TealDark,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
                             }
                         }
                         Box(
@@ -338,7 +346,19 @@ fun MedKeepApp(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            if (cloudCfg.isConfigured && (!isOnline || pendingOutboxCount > 0)) {
+            if (offlineOnlyMode) {
+                Surface(
+                    color = TealSoft,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "Offline-Only Mode — stored locally & encrypted on this device",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = TealDark,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                    )
+                }
+            } else if (cloudCfg.isConfigured && (!isOnline || pendingOutboxCount > 0)) {
                 Surface(
                     color = if (!isOnline) AmberBg else TealSoft,
                     modifier = Modifier.fillMaxWidth()
@@ -646,6 +666,15 @@ fun MedKeepApp(
                 showSettingsDialog = false
                 showCloudDialog = true
             },
+            onOpenEncryption = {
+                showSettingsDialog = false
+                showEncryptionDialog = true
+            },
+            onOpenDataErasure = {
+                showSettingsDialog = false
+                showErasureDialog = true
+            },
+            onOfflineModeChanged = { offlineOnlyMode = it },
             onMessage = onShowMessage
         )
     }
@@ -653,6 +682,24 @@ fun MedKeepApp(
     if (showCloudDialog) {
         CloudWorkspaceDialog(
             onDismiss = { showCloudDialog = false },
+            onMessage = onShowMessage
+        )
+    }
+
+    if (showEncryptionDialog) {
+        EncryptionVaultDialog(
+            onDismiss = { showEncryptionDialog = false },
+            onMessage = onShowMessage
+        )
+    }
+
+    if (showErasureDialog) {
+        DataErasureDialog(
+            onDismiss = { showErasureDialog = false },
+            onDataErased = {
+                offlineOnlyMode = LocalVaultKeyStore.isOfflineOnlyMode(context)
+                onShowMessage("Local vault cleared. Restart app for a fresh empty state.")
+            },
             onMessage = onShowMessage
         )
     }

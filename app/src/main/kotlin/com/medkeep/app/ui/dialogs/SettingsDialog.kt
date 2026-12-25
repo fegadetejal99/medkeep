@@ -44,9 +44,11 @@ import com.medkeep.app.data.ReminderPreferences
 import com.medkeep.app.data.ReminderSettingsStore
 import com.medkeep.app.domain.MedKeepRules
 import com.medkeep.app.notifications.ReminderScheduler
+import com.medkeep.app.security.LocalVaultKeyStore
 import com.medkeep.app.ui.theme.AmberBg
 import com.medkeep.app.ui.theme.AmberWarning
 import com.medkeep.app.ui.theme.BorderSubtle
+import com.medkeep.app.ui.theme.RedAlert
 import com.medkeep.app.ui.theme.SlateInk
 import com.medkeep.app.ui.theme.SlateMuted
 import com.medkeep.app.ui.theme.TealSoft
@@ -59,11 +61,15 @@ fun SettingsDialog(
     onExportBackupJson: suspend () -> String,
     onRestoreBackupJson: (String) -> Unit,
     onOpenCloudSync: () -> Unit = {},
+    onOpenEncryption: () -> Unit = {},
+    onOpenDataErasure: () -> Unit = {},
+    onOfflineModeChanged: (Boolean) -> Unit = {},
     onMessage: (String) -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var prefs by remember { mutableStateOf(ReminderSettingsStore.load(context)) }
+    var offlineOnly by remember { mutableStateOf(LocalVaultKeyStore.isOfflineOnlyMode(context)) }
     var hasNotifPerm by remember { mutableStateOf(ReminderScheduler.hasNotificationPermission(context)) }
     val canExactAlarms = remember {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -271,14 +277,53 @@ fun SettingsDialog(
 
                 HorizontalDivider()
 
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Offline-Only Mode (Local Only)", style = MaterialTheme.typography.titleSmall, color = SlateInk)
+                        Text(
+                            "Keep all medicines strictly on this device. Blocks all cloud sync and network requests.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = SlateMuted
+                        )
+                    }
+                    Switch(
+                        checked = offlineOnly,
+                        onCheckedChange = { enabled ->
+                            offlineOnly = enabled
+                            LocalVaultKeyStore.setOfflineOnlyMode(context, enabled)
+                            onOfflineModeChanged(enabled)
+                            onMessage(if (enabled) "Offline-Only Mode ON — all cloud sync blocked" else "Cloud sync allowed again")
+                        }
+                    )
+                }
+
                 Text("Cloud Sync & Family Workspace", style = MaterialTheme.typography.titleSmall, color = SlateInk)
                 Text(
-                    "Connect a Supabase account to sync family profiles, BP logs, and activity history across devices.",
+                    if (offlineOnly) "Disabled while Offline-Only Mode is active."
+                    else "Connect a Supabase account to sync family profiles, BP logs, and activity history across devices.",
                     style = MaterialTheme.typography.bodySmall,
                     color = SlateMuted
                 )
-                OutlinedButton(onClick = onOpenCloudSync, modifier = Modifier.fillMaxWidth()) {
-                    Text("Open Cloud Sync & Workspace")
+                OutlinedButton(
+                    enabled = !offlineOnly,
+                    onClick = onOpenCloudSync,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (offlineOnly) "Cloud Sync Locked (Offline-Only)" else "Open Cloud Sync & Workspace")
+                }
+
+                HorizontalDivider()
+
+                Text("Privacy, Encryption & Compliance", style = MaterialTheme.typography.titleSmall, color = SlateInk)
+                OutlinedButton(onClick = onOpenEncryption, modifier = Modifier.fillMaxWidth()) {
+                    Text("Encryption & Key Fingerprint (AES-256)")
+                }
+                OutlinedButton(onClick = onOpenDataErasure, modifier = Modifier.fillMaxWidth()) {
+                    Text("Request Data Erasure", color = RedAlert)
                 }
 
                 HorizontalDivider()

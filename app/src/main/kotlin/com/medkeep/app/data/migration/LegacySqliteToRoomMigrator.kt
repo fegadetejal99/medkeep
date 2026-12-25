@@ -18,6 +18,7 @@ import com.medkeep.app.model.OutboxOperation
 import com.medkeep.app.model.ReminderMode
 import com.medkeep.app.model.SyncStatus
 import com.medkeep.app.model.TreatmentType
+import com.medkeep.app.security.LocalVaultKeyStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -55,6 +56,8 @@ object LegacySqliteToRoomMigrator {
         val vaxes = mutableListOf<VaccinationEntity>()
         val outbox = mutableListOf<SyncOutboxEntity>()
 
+        fun enc(v: String): String = LocalVaultKeyStore.encryptIfEnabled(context, v)
+
         fun enqueue(type: String, id: String, op: OutboxOperation, payload: JSONObject) {
             outbox += SyncOutboxEntity(
                 UUID.randomUUID().toString(),
@@ -90,11 +93,11 @@ object LegacySqliteToRoomMigrator {
                         JSONObject()
                             .put("id", p.id)
                             .put("family_id", familyId)
-                            .put("name", p.name)
+                            .put("name", enc(p.name))
                             .put("relationship", rel)
                             .put("age", age ?: JSONObject.NULL)
                             .put("blood_group", bg)
-                            .put("notes", p.notes)
+                            .put("notes", enc(p.notes))
                             .put("created_by", currentUserId ?: JSONObject.NULL)
                     )
 
@@ -115,12 +118,12 @@ object LegacySqliteToRoomMigrator {
                             .put("id", e.id)
                             .put("family_id", familyId)
                             .put("patient_id", newId)
-                            .put("allergies", e.allergies)
-                            .put("chronic_conditions", e.chronicConditions)
-                            .put("primary_doctor", e.primaryDoctor)
-                            .put("doctor_phone", e.doctorPhone)
-                            .put("emergency_contact_name", e.emergencyContactName)
-                            .put("emergency_contact_phone", e.emergencyContactPhone)
+                            .put("allergies", enc(e.allergies))
+                            .put("chronic_conditions", enc(e.chronicConditions))
+                            .put("primary_doctor", enc(e.primaryDoctor))
+                            .put("doctor_phone", enc(e.doctorPhone))
+                            .put("emergency_contact_name", enc(e.emergencyContactName))
+                            .put("emergency_contact_phone", enc(e.emergencyContactPhone))
                             .put("created_by", currentUserId ?: JSONObject.NULL)
                     )
                 }
@@ -161,14 +164,14 @@ object LegacySqliteToRoomMigrator {
                             .put("id", m.id)
                             .put("family_id", familyId)
                             .put("patient_id", pId)
-                            .put("name", m.name)
+                            .put("name", enc(m.name))
                             .put("strength", m.strength)
                             .put("form", m.form)
                             .put("dose_amount", m.doseAmount)
                             .put("unit", m.unit)
                             .put("slots", JSONArray(slotsList.map { it.name }))
-                            .put("instructions", m.instructions)
-                            .put("prescribed_by", m.prescribedBy)
+                            .put("instructions", enc(m.instructions))
+                            .put("prescribed_by", enc(m.prescribedBy))
                             .put("treatment_type", m.treatmentType.name)
                             .put("status", m.status.name)
                             .put("start_date", m.startDateIso)
@@ -176,7 +179,7 @@ object LegacySqliteToRoomMigrator {
                             .put("refill_threshold", m.refillThreshold)
                             .put("reminder_enabled", m.reminderEnabled)
                             .put("reminder_mode", m.reminderMode.name)
-                            .put("notes", m.notes)
+                            .put("notes", enc(m.notes))
                             .put("created_by", currentUserId ?: JSONObject.NULL)
                     )
                 }
@@ -230,10 +233,10 @@ object LegacySqliteToRoomMigrator {
                     docs += doc
                     val docPayload = JSONObject()
                         .put("id", doc.id).put("family_id", familyId).put("patient_id", pId)
-                        .put("doc_type", doc.docType.name).put("title", doc.title)
-                        .put("provider_name", doc.providerName).put("facility_name", doc.facilityName)
-                        .put("document_date", doc.documentDateIso).put("notes", doc.notes)
-                        .put("original_filename", doc.originalFilename)
+                        .put("doc_type", doc.docType.name).put("title", enc(doc.title))
+                        .put("provider_name", enc(doc.providerName)).put("facility_name", enc(doc.facilityName))
+                        .put("document_date", doc.documentDateIso).put("notes", enc(doc.notes))
+                        .put("original_filename", enc(doc.originalFilename))
                         .put("created_by", currentUserId ?: JSONObject.NULL)
                     enqueue("documents", doc.id, if (doc.localCachePath != null) OutboxOperation.UPLOAD_DOC else OutboxOperation.UPSERT, docPayload)
                 }
@@ -256,9 +259,9 @@ object LegacySqliteToRoomMigrator {
                     docs += doc
                     val docPayload = JSONObject()
                         .put("id", doc.id).put("family_id", familyId).put("patient_id", pId)
-                        .put("doc_type", doc.docType.name).put("title", doc.title)
-                        .put("facility_name", doc.facilityName).put("document_date", doc.documentDateIso)
-                        .put("summary_notes", doc.summaryNotes).put("original_filename", doc.originalFilename)
+                        .put("doc_type", doc.docType.name).put("title", enc(doc.title))
+                        .put("facility_name", enc(doc.facilityName)).put("document_date", doc.documentDateIso)
+                        .put("summary_notes", enc(doc.summaryNotes)).put("original_filename", enc(doc.originalFilename))
                         .put("created_by", currentUserId ?: JSONObject.NULL)
                     enqueue("documents", doc.id, if (doc.localCachePath != null) OutboxOperation.UPLOAD_DOC else OutboxOperation.UPSERT, docPayload)
                 }
@@ -281,10 +284,10 @@ object LegacySqliteToRoomMigrator {
                         "vaccinations", v.id, OutboxOperation.UPSERT,
                         JSONObject()
                             .put("id", v.id).put("family_id", familyId).put("patient_id", pId)
-                            .put("vaccine_name", v.vaccineName).put("dose_label", v.doseLabel)
+                            .put("vaccine_name", enc(v.vaccineName)).put("dose_label", v.doseLabel)
                             .put("given_date", v.givenDateIso)
                             .put("next_due_date", v.nextDueDateIso ?: JSONObject.NULL)
-                            .put("facility", v.facility).put("notes", v.notes)
+                            .put("facility", enc(v.facility)).put("notes", enc(v.notes))
                             .put("created_by", currentUserId ?: JSONObject.NULL)
                     )
                 }

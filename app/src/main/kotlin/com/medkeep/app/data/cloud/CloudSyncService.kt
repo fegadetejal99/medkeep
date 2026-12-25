@@ -14,6 +14,7 @@ import com.medkeep.app.data.migration.LegacySqliteToRoomMigrator
 import com.medkeep.app.model.BpContext
 import com.medkeep.app.model.OutboxOperation
 import com.medkeep.app.model.SyncStatus
+import com.medkeep.app.security.LocalVaultKeyStore
 import com.medkeep.app.widget.BpGlanceWidget
 import com.medkeep.app.workers.MedKeepSyncWorker
 import kotlinx.coroutines.Dispatchers
@@ -27,14 +28,22 @@ import java.util.UUID
 object CloudSyncService {
 
     fun isOnline(context: Context): Boolean {
+        if (LocalVaultKeyStore.isOfflineOnlyMode(context)) return false
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
         val network = cm.activeNetwork ?: return false
         val caps = cm.getNetworkCapabilities(network) ?: return false
         return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 
+    private fun requireCloudAllowed(context: Context) {
+        if (LocalVaultKeyStore.isOfflineOnlyMode(context)) {
+            error("Offline-Only Mode is enabled. Turn it off in Settings to connect to the cloud.")
+        }
+    }
+
     suspend fun signIn(context: Context, url: String, publishableKey: String, email: String, password: String): SupabaseConfig =
         withContext(Dispatchers.IO) {
+            requireCloudAllowed(context)
             val auth = SupabaseAuthClient.signIn(url, publishableKey, email, password)
             val base = SupabaseConfig(
                 projectUrl = url.trimEnd('/'),
@@ -55,6 +64,7 @@ object CloudSyncService {
 
     suspend fun signUp(context: Context, url: String, publishableKey: String, email: String, password: String): Pair<SupabaseConfig, Boolean> =
         withContext(Dispatchers.IO) {
+            requireCloudAllowed(context)
             val auth = SupabaseAuthClient.signUp(url, publishableKey, email, password)
             val cfg = SupabaseConfig(
                 projectUrl = url.trimEnd('/'),
@@ -82,6 +92,7 @@ object CloudSyncService {
         displayName: String,
         phone: String = ""
     ): SupabaseConfig = withContext(Dispatchers.IO) {
+        requireCloudAllowed(context)
         var cfg = ensureFreshSession(context, SupabaseConfigStore.load(context))
         val body = JSONObject()
             .put("p_name", familyName.trim())
@@ -109,6 +120,7 @@ object CloudSyncService {
         displayName: String,
         phone: String = ""
     ): SupabaseConfig = withContext(Dispatchers.IO) {
+        requireCloudAllowed(context)
         var cfg = ensureFreshSession(context, SupabaseConfigStore.load(context))
         val body = JSONObject()
             .put("p_invite_code", inviteCode.trim().uppercase())
@@ -125,6 +137,7 @@ object CloudSyncService {
 
     suspend fun createInviteCode(context: Context, expiresHours: Int = 72): Pair<String, String> =
         withContext(Dispatchers.IO) {
+            requireCloudAllowed(context)
             val cfg = ensureFreshSession(context, SupabaseConfigStore.load(context))
             val res = SupabaseRestClient.callRpc(
                 cfg,
@@ -137,6 +150,7 @@ object CloudSyncService {
         }
 
     suspend fun syncNow(context: Context): SupabaseConfig = withContext(Dispatchers.IO) {
+        if (LocalVaultKeyStore.isOfflineOnlyMode(context)) return@withContext SupabaseConfigStore.load(context)
         var cfg = ensureFreshSession(context, SupabaseConfigStore.load(context))
         if (!cfg.isSignedIn) return@withContext cfg
         if (cfg.activeFamilyId.isBlank()) {
@@ -194,7 +208,7 @@ object CloudSyncService {
     }
 
     suspend fun pullFamilyWorkspace(context: Context, cfg: SupabaseConfig) = withContext(Dispatchers.IO) {
-        if (!cfg.isConfigured) return@withContext
+        if (LocalVaultKeyStore.isOfflineOnlyMode(context) || !cfg.isConfigured) return@withContext
         val famEncoded = URLEncoder.encode(cfg.activeFamilyId, "UTF-8")
         val db = MedKeepRoomDatabase.getInstance(context)
 
@@ -207,11 +221,11 @@ object CloudSyncService {
                 id = o.getString("id"),
                 familyId = o.getString("family_id"),
                 linkedUserId = o.optString("linked_user_id").takeIf { it.isNotBlank() && it != "null" },
-                name = o.getString("name"),
+                name = LocalVaultKeyStore.decryptIfEncrypted(context, o.getString("name")),
                 relationship = o.optString("relationship", "OTHER"),
                 age = if (o.isNull("age")) null else o.optInt("age"),
                 bloodGroup = o.optString("blood_group", "Unknown"),
-                notes = o.optString("notes", ""),
+                notes = LocalVaultKeyStore.decryptIfEncrypted(context, o.optString("notes", "")),
                 updatedAtMs = parseIsoMs(o.optString("updated_at")),
                 syncStatus = SyncStatus.SYNCED
             )
@@ -231,7 +245,7 @@ object CloudSyncService {
                 pulse = if (o.isNull("pulse")) null else o.optInt("pulse"),
                 measuredAtMs = parseIsoMs(o.optString("measured_at")),
                 context = runCatching { BpContext.valueOf(o.optString("context", "RESTING")) }.getOrDefault(BpContext.RESTING),
-                notes = o.optString("notes", ""),
+                notes = LocalVaultKeyStore.decryptIfEncrypted(context, o.optString("notes", "")),
                 recordedBy = o.optString("recorded_by").takeIf { it.isNotBlank() && it != "null" },
                 updatedAtMs = parseIsoMs(o.optString("updated_at")),
                 syncStatus = SyncStatus.SYNCED
@@ -298,9 +312,13 @@ object CloudSyncService {
             syncStatus = if (cfg.isConfigured) SyncStatus.PENDING else SyncStatus.SYNCED
         )
 
+        val offlineOnly = LocalVaultKeyStore.isOfflineOnlyMode(context)
+        val shouldQueueCloud = cfg.isConfigured && !offlineOnly
+
         db.withTransaction {
             db.medKeepDao().upsertBpReading(reading)
-            if (cfg.isConfigured) {
+            if (shouldQueueCloud) {
+                val encNotes = LocalVaultKeyStore.encryptIfEnabled(context, notes.trim())
                 val payload = JSONObject()
                     .put("id", id)
                     .put("family_id", familyId)
@@ -310,7 +328,7 @@ object CloudSyncService {
                     .put("pulse", pulse ?: JSONObject.NULL)
                     .put("measured_at", Instant.ofEpochMilli(now).toString())
                     .put("context", bpContext.name)
-                    .put("notes", notes.trim())
+                    .put("notes", encNotes)
                     .put("recorded_by", cfg.userId.ifBlank { JSONObject.NULL })
                     .put("created_by", cfg.userId.ifBlank { JSONObject.NULL })
                 db.syncOutboxDao().enqueue(
@@ -328,16 +346,17 @@ object CloudSyncService {
             }
         }
         runCatching { BpGlanceWidget().updateAll(context) }
-        if (cfg.isConfigured) MedKeepSyncWorker.enqueue(context)
+        if (shouldQueueCloud) MedKeepSyncWorker.enqueue(context)
     }
 
     suspend fun deleteBpReading(context: Context, reading: BpReadingEntity) = withContext(Dispatchers.IO) {
         val cfg = SupabaseConfigStore.load(context)
         val db = MedKeepRoomDatabase.getInstance(context)
         val now = System.currentTimeMillis()
+        val shouldQueueCloud = cfg.isConfigured && !LocalVaultKeyStore.isOfflineOnlyMode(context)
         db.withTransaction {
             db.medKeepDao().softDeleteBpReading(reading.id, now)
-            if (cfg.isConfigured) {
+            if (shouldQueueCloud) {
                 val payload = JSONObject()
                     .put("id", reading.id)
                     .put("family_id", reading.familyId)
@@ -360,7 +379,7 @@ object CloudSyncService {
             }
         }
         runCatching { BpGlanceWidget().updateAll(context) }
-        if (cfg.isConfigured) MedKeepSyncWorker.enqueue(context)
+        if (shouldQueueCloud) MedKeepSyncWorker.enqueue(context)
     }
 
     private suspend fun resolveOrCreateLocalPatient(

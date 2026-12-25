@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -80,6 +82,7 @@ fun RecordsScreen(
     vaccinations: List<Vaccination>,
     onFilterChange: (RecordFilter) -> Unit,
     onAddRecord: () -> Unit,
+    onScanPrescription: () -> Unit = {},
     onOpenAttachment: (String) -> Unit,
     onEditPrescription: (Prescription) -> Unit,
     onDeletePrescription: (Prescription) -> Unit,
@@ -144,6 +147,43 @@ fun RecordsScreen(
 
         when (filter) {
             RecordFilter.PRESCRIPTIONS -> {
+                item {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(containerColor = TealSoft),
+                        border = BorderStroke(1.dp, TealPrimary.copy(alpha = 0.25f))
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = "Scan Prescription",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = TealDark
+                                )
+                                Text(
+                                    text = "Auto-extract doctor & medicines on-device",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = SlateMuted
+                                )
+                            }
+                            Button(
+                                onClick = onScanPrescription,
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = TealPrimary),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                            ) {
+                                Text("Scan Prescription", maxLines = 1, softWrap = false)
+                            }
+                        }
+                    }
+                }
                 if (filteredRx.isEmpty()) {
                     item {
                         EmptyStateCard(
@@ -156,13 +196,20 @@ fun RecordsScreen(
                     }
                 } else {
                     items(filteredRx, key = { "rx_${it.id}" }) { rx ->
+                        val pageCount = rx.attachmentPathsCsv.split("|").count { it.isNotBlank() }
+                        val extraSubtitle = listOfNotNull(
+                            MedKeepRules.formatDisplayDate(rx.dateIso),
+                            rx.clinicName.takeIf { it.isNotBlank() },
+                            rx.doctorRegNo.takeIf { it.isNotBlank() }?.let { "Reg: $it" },
+                            rx.followUpDateIso.takeIf { it.isNotBlank() }?.let { "Follow-up: ${MedKeepRules.formatDisplayDate(it)}" },
+                            if (pageCount > 1) "$pageCount pages" else null
+                        ).joinToString("  |  ")
                         VaultRecordCard(
                             tag = "RX",
                             tagBg = Color(0xFFE0F2FE),
                             tagFg = Color(0xFF0369A1),
                             title = if (rx.doctorName.startsWith("Dr.", ignoreCase = true)) rx.doctorName else "Dr. ${rx.doctorName}",
-                            subtitle = listOf(MedKeepRules.formatDisplayDate(rx.dateIso), rx.clinicName)
-                                .filter { it.isNotBlank() }.joinToString("  |  "),
+                            subtitle = extraSubtitle,
                             highlight = rx.diagnosis,
                             notes = rx.notes,
                             attachmentName = rx.attachmentName,

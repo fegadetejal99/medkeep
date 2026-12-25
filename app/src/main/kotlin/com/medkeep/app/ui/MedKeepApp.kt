@@ -82,11 +82,14 @@ import com.medkeep.app.ui.dialogs.MemberDialog
 import com.medkeep.app.ui.dialogs.PrescriptionDialog
 import com.medkeep.app.ui.dialogs.RefillDialog
 import com.medkeep.app.ui.dialogs.VaccinationDialog
+import com.medkeep.app.scanner.ExtractedPrescriptionDraft
+import com.medkeep.app.scanner.ScannedSourcePage
 import com.medkeep.app.ui.main.MedKeepUiState
 import com.medkeep.app.ui.screens.BpMonitorSection
 import com.medkeep.app.ui.screens.CloudWorkspaceScreen
 import com.medkeep.app.ui.screens.EmergencyScreen
 import com.medkeep.app.ui.screens.MedsScreen
+import com.medkeep.app.ui.screens.PrescriptionScanScreen
 import com.medkeep.app.ui.screens.RecordsScreen
 import com.medkeep.app.ui.screens.SettingsScreen
 import com.medkeep.app.ui.screens.TodayScreen
@@ -117,6 +120,7 @@ fun MedKeepApp(
     onTakeDose: (Medicine, DoseSlot) -> Unit,
     onUndoDose: (DoseLog, String) -> Unit,
     onSavePrescription: (Prescription) -> Unit,
+    onSaveScannedPrescription: (FamilyMember, List<ScannedSourcePage>, ExtractedPrescriptionDraft, Boolean) -> Unit,
     onDeletePrescription: (Prescription) -> Unit,
     onSaveLabReport: (LabReport) -> Unit,
     onDeleteLabReport: (LabReport) -> Unit,
@@ -138,6 +142,7 @@ fun MedKeepApp(
     var refillTarget by remember { mutableStateOf<Medicine?>(null) }
     var editingPrescription by remember { mutableStateOf<Prescription?>(null) }
     var showPrescriptionDialog by remember { mutableStateOf(false) }
+    var showScanPrescription by remember { mutableStateOf(false) }
     var editingLab by remember { mutableStateOf<LabReport?>(null) }
     var showLabDialog by remember { mutableStateOf(false) }
     var editingVax by remember { mutableStateOf<Vaccination?>(null) }
@@ -205,6 +210,16 @@ fun MedKeepApp(
             onBack = { showCloudDialog = false },
             snackbarHostState = snackbar,
             onMessage = onShowMessage
+        )
+    } else if (showScanPrescription && activeMember != null) {
+        PrescriptionScanScreen(
+            member = activeMember,
+            existingMedicines = state.memberMedicines,
+            onBack = { showScanPrescription = false },
+            onSaveApproved = { pages, draft, createMeds ->
+                onSaveScannedPrescription(activeMember, pages, draft, createMeds)
+                showScanPrescription = false
+            }
         )
     } else if (showSettingsDialog) {
         BackHandler { showSettingsDialog = false }
@@ -484,6 +499,7 @@ fun MedKeepApp(
                             vaccinations = state.memberVaccinations,
                             onFilterChange = onSelectRecordFilter,
                             onAddRecord = { openAddForCurrentTab() },
+                            onScanPrescription = { showScanPrescription = true },
                             onOpenAttachment = { path ->
                                 val intent = DocumentStorage.createViewIntent(context, path)
                                 if (intent != null) {

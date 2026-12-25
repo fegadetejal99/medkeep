@@ -9,7 +9,9 @@ import android.net.Uri
 import android.os.ParcelFileDescriptor
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -137,8 +139,7 @@ fun PrescriptionScanScreen(
 
     var stage by remember { mutableStateOf(ScanStage.UPLOAD) }
     var pages by remember { mutableStateOf<List<ScannedSourcePage>>(emptyList()) }
-    var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
-    var pendingCameraFile by remember { mutableStateOf<File?>(null) }
+    var pendingCameraPath by rememberSaveable { mutableStateOf<String?>(null) }
 
     var processingLabel by remember { mutableStateOf("Preparing document…") }
     var processingProgress by remember { mutableFloatStateOf(0f) }
@@ -200,16 +201,17 @@ fun PrescriptionScanScreen(
     }
 
     val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
-        val file = pendingCameraFile
-        if (success && file != null && file.exists()) {
-            val uri = Uri.fromFile(file)
-            importDocumentUri(uri, forcePdf = false)
+        val path = pendingCameraPath
+        val file = path?.let { File(it) }
+        if (success && file != null && file.exists() && file.length() > 0L) {
+            importDocumentUri(Uri.fromFile(file), forcePdf = false)
+        } else if (success) {
+            extractionError = "Camera photo could not be saved. Please try again."
         }
-        pendingCameraFile = null
-        pendingCameraUri = null
+        pendingCameraPath = null
     }
 
-    val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+    val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
         uris.forEach { uri -> importDocumentUri(uri, forcePdf = false) }
     }
 
@@ -333,11 +335,14 @@ fun PrescriptionScanScreen(
                         val dir = File(context.cacheDir, "scan_captures").apply { mkdirs() }
                         val photoFile = File(dir, "rx_${UUID.randomUUID()}.jpg")
                         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", photoFile)
-                        pendingCameraFile = photoFile
-                        pendingCameraUri = uri
+                        pendingCameraPath = photoFile.absolutePath
                         cameraLauncher.launch(uri)
                     },
-                    onGalleryClick = { galleryLauncher.launch(arrayOf("image/*")) },
+                    onGalleryClick = {
+                        galleryLauncher.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    },
                     onPdfClick = { pdfLauncher.launch(arrayOf("application/pdf")) },
                     onRotatePage = { pageId ->
                         pages = pages.map {

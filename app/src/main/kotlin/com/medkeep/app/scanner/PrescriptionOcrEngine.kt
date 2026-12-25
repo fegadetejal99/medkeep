@@ -10,6 +10,7 @@ import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -79,25 +80,22 @@ object PrescriptionOcrEngine {
                         try {
                             val quality = ImageQualityAnalyzer.analyzeBitmap(bitmap)
                             qualityWarnings.addAll(quality.warnings)
+
+                            val recOriginal = processWithModuleRetry(recognizer, InputImage.fromBitmap(bitmap, 0))
+                            val origText = reconstructLinesByLayout(recOriginal)
+
                             val enhanced = ImageQualityAnalyzer.enhanceForDocumentOcr(bitmap)
                             val enhancedText = try {
-                                val recEnhanced = recognizer.process(InputImage.fromBitmap(enhanced, 0)).awaitCancellable()
+                                val recEnhanced = processWithModuleRetry(recognizer, InputImage.fromBitmap(enhanced, 0))
                                 reconstructLinesByLayout(recEnhanced)
                             } finally {
                                 enhanced.recycle()
                             }
 
-                            // Dual-pass fallback on original bitmap if enhanced pass is sparse
-                            val finalPageText = if (enhancedText.count { it.isLetterOrDigit() } < 40) {
-                                val recOriginal = recognizer.process(InputImage.fromBitmap(bitmap, 0)).awaitCancellable()
-                                val origText = reconstructLinesByLayout(recOriginal)
-                                if (origText.count { it.isLetterOrDigit() } > enhancedText.count { it.isLetterOrDigit() }) {
-                                    origText
-                                } else {
-                                    enhancedText
-                                }
-                            } else {
+                            val finalPageText = if (scoreOcrQuality(enhancedText) > scoreOcrQuality(origText)) {
                                 enhancedText
+                            } else {
+                                origText
                             }
                             pageTexts += finalPageText
                         } finally {
@@ -194,6 +192,38 @@ object PrescriptionOcrEngine {
                 .replace(Regex("""\s+"""), " ")
                 .trim()
         }.trim()
+    }
+
+    private suspend fun processWithModuleRetry(
+        recognizer: com.google.mlkit.vision.text.TextRecognizer,
+        image: InputImage
+    ): Text {
+        var lastError: Throwable? = null
+        repeat(3) { attempt ->
+            try {
+                return recognizer.process(image).awaitCancellable()
+            } catch (t: Throwable) {
+                lastError = t
+                val msg = t.message.orEmpty()
+                if (msg.contains("optional module", ignoreCase = true) || msg.contains("Waiting for", ignoreCase = true)) {
+                    delay(1_500L * (attempt + 1))
+                } else {
+                    throw t
+                }
+            }
+        }
+        throw IllegalStateException(
+            "On-device OCR model is still downloading via Google Play Services. Connect to internet for a moment and tap Scan again.",
+            lastError
+        )
+    }
+
+    private fun scoreOcrQuality(text: String): Int {
+        if (text.isBlank()) return 0
+        val words = text.split(Regex("\\s+")).filter { it.length >= 2 && it.any { ch -> ch.isLetter() } }
+        val letters = text.count { it.isLetterOrDigit() }
+        val noise = text.count { !it.isLetterOrDigit() && !it.isWhitespace() && it !in ".,:/()-+%" }
+        return (words.size * 4) + letters - (noise * 5)
     }
 
     private suspend fun <T> Task<T>.awaitCancellable(): T = suspendCancellableCoroutine { cont ->

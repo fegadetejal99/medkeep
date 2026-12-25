@@ -82,8 +82,12 @@ import com.medkeep.app.ui.dialogs.MemberDialog
 import com.medkeep.app.ui.dialogs.PrescriptionDialog
 import com.medkeep.app.ui.dialogs.RefillDialog
 import com.medkeep.app.ui.dialogs.VaccinationDialog
+import com.medkeep.app.data.ReminderSettingsStore
+import com.medkeep.app.domain.PendingDoseEvaluator
+import com.medkeep.app.notifications.SnoozeStateStore
 import com.medkeep.app.scanner.ExtractedPrescriptionDraft
 import com.medkeep.app.scanner.ScannedSourcePage
+import com.medkeep.app.ui.dialogs.PendingMedicinesBottomSheet
 import com.medkeep.app.ui.main.MedKeepUiState
 import com.medkeep.app.ui.screens.BpMonitorSection
 import com.medkeep.app.ui.screens.CloudWorkspaceScreen
@@ -106,6 +110,8 @@ import kotlinx.coroutines.withContext
 @Composable
 fun MedKeepApp(
     state: MedKeepUiState,
+    openPendingSheetNonce: Int = 0,
+    openPendingMemberId: Long? = null,
     onSelectMember: (Long) -> Unit,
     onSelectCaregiver: (Long) -> Unit,
     onSaveCaregiver: (Caregiver) -> Unit,
@@ -118,6 +124,7 @@ fun MedKeepApp(
     onDeleteMedicine: (Medicine) -> Unit,
     onRefillMedicine: (Medicine, Double) -> Unit,
     onTakeDose: (Medicine, DoseSlot) -> Unit,
+    onSnoozeDose: (Medicine, DoseSlot) -> Unit = { _, _ -> },
     onUndoDose: (DoseLog, String) -> Unit,
     onSavePrescription: (Prescription) -> Unit,
     onSaveScannedPrescription: (FamilyMember, List<ScannedSourcePage>, ExtractedPrescriptionDraft, Boolean) -> Unit,
@@ -154,6 +161,8 @@ fun MedKeepApp(
     var showErasureDialog by remember { mutableStateOf(false) }
     var offlineOnlyMode by remember { mutableStateOf(LocalVaultKeyStore.isOfflineOnlyMode(context)) }
     var pendingDelete by remember { mutableStateOf<Triple<String, String, () -> Unit>?>(null) }
+    var showPendingSheet by remember { mutableStateOf(false) }
+    var dismissedPendingMembers by remember { mutableStateOf<Set<Long>>(emptySet()) }
 
     val cloudCfg = remember(showCloudDialog, showSettingsDialog, showErasureDialog) { SupabaseConfigStore.load(context) }
     val roomDb = remember { MedKeepRoomDatabase.getInstance(context) }
@@ -168,6 +177,45 @@ fun MedKeepApp(
     }
 
     val activeMember = state.activeMember
+    val reminderPrefs = remember(showSettingsDialog, showPendingSheet, state.selectedTab) {
+        ReminderSettingsStore.load(context)
+    }
+    val activeSnoozes = remember(state.snapshot.todayIso, state.memberTodayLogs, showPendingSheet) {
+        SnoozeStateStore.getAllActiveSnoozesForDate(context, state.snapshot.todayIso)
+    }
+    val pendingSummary = remember(state.memberMedicines, state.memberTodayLogs, reminderPrefs, state.snapshot.todayIso, activeSnoozes) {
+        PendingDoseEvaluator.evaluate(
+            medicines = state.memberMedicines,
+            todayLogs = state.memberTodayLogs,
+            prefs = reminderPrefs,
+            dateIso = state.snapshot.todayIso,
+            activeSnoozes = activeSnoozes
+        )
+    }
+    val upcomingFollowUps = remember(state.memberPrescriptions, state.snapshot.todayIso) {
+        state.memberPrescriptions
+            .filter { it.followUpDateIso.isNotBlank() && it.followUpDateIso >= state.snapshot.todayIso }
+            .sortedBy { it.followUpDateIso }
+    }
+
+    LaunchedEffect(openPendingSheetNonce) {
+        if (openPendingSheetNonce > 0) {
+            onSelectTab(AppTab.TODAY)
+            openPendingMemberId?.let { dismissedPendingMembers = dismissedPendingMembers - it }
+            showPendingSheet = true
+        }
+    }
+
+    LaunchedEffect(activeMember?.id, state.selectedTab, pendingSummary.pendingCount, state.snapshot.loaded) {
+        val mid = activeMember?.id ?: return@LaunchedEffect
+        if (state.snapshot.loaded &&
+            state.selectedTab == AppTab.TODAY &&
+            pendingSummary.pendingCount > 0 &&
+            mid !in dismissedPendingMembers
+        ) {
+            showPendingSheet = true
+        }
+    }
 
     fun openAddForCurrentTab() {
         if (activeMember == null) {
@@ -438,6 +486,9 @@ fun MedKeepApp(
                         todayLogs = state.memberTodayLogs,
                         recentLogs = state.memberRecentLogs,
                         todayIso = state.snapshot.todayIso,
+                        pendingSummary = pendingSummary,
+                        upcomingFollowUps = upcomingFollowUps,
+                        onOpenPendingSheet = { showPendingSheet = true },
                         onTakeDose = onTakeDose,
                         onUndoDose = onUndoDose,
                         onQuickRefill = { refillTarget = it },
@@ -735,6 +786,20 @@ fun MedKeepApp(
                 pendingDelete = null
                 action()
             }
+        )
+    }
+
+    if (showPendingSheet && activeMember != null) {
+        PendingMedicinesBottomSheet(
+            member = activeMember,
+            summary = pendingSummary,
+            snoozeMinutes = reminderPrefs.snoozeMinutes,
+            onDismiss = {
+                dismissedPendingMembers = dismissedPendingMembers + activeMember.id
+                showPendingSheet = false
+            },
+            onMarkTaken = onTakeDose,
+            onSnooze = onSnoozeDose
         )
     }
 }

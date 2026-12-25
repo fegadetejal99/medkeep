@@ -105,10 +105,11 @@ class MedKeepRepository(context: Context) {
         refresh()
     }
 
-    suspend fun takeDose(medicine: Medicine, slot: DoseSlot, takenByName: String = "") {
+    suspend fun takeDose(medicine: Medicine, slot: DoseSlot, takenByName: String = ""): Boolean {
         val todayIso = LocalDate.now().toString()
-        withContext(Dispatchers.IO) { db.markDoseTaken(medicine, todayIso, slot, takenByName) }
+        val recorded = withContext(Dispatchers.IO) { db.markDoseTaken(medicine, todayIso, slot, takenByName) }
         refresh()
+        return recorded
     }
 
     suspend fun undoDose(log: DoseLog) {

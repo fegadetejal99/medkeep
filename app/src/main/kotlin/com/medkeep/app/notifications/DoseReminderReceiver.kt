@@ -11,7 +11,10 @@ import java.time.LocalDate
 class DoseReminderReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED ||
+            intent.action == Intent.ACTION_TIME_CHANGED ||
+            intent.action == Intent.ACTION_TIMEZONE_CHANGED
+        ) {
             ReminderScheduler.scheduleAll(context)
             return
         }
@@ -23,7 +26,11 @@ class DoseReminderReceiver : BroadcastReceiver() {
         val db = MedKeepDatabase(context.applicationContext)
         val todayIso = LocalDate.now().toString()
         val members = db.listMembers().associateBy { it.id }
-        val meds = db.listMedicines().filter { it.active && slot in it.slots }
+        val meds = db.listMedicines().filter {
+            it.active &&
+                slot in it.slots &&
+                (it.endDateIso.isBlank() || todayIso <= it.endDateIso)
+        }
         val takenKeys = db.listDoseLogsForDate(todayIso)
             .filter { it.slot == slot }
             .map { it.medicineId }
@@ -32,18 +39,26 @@ class DoseReminderReceiver : BroadcastReceiver() {
         val pendingMeds = meds.filter { it.id !in takenKeys }
         if (pendingMeds.isNotEmpty()) {
             val grouped = pendingMeds.groupBy { it.memberId }
-            val lines = grouped.entries.take(3).map { (memberId, list) ->
-                val who = members[memberId]?.name ?: "Family"
-                "$who: ${list.joinToString(", ") { it.name }}"
+            grouped.forEach { (memberId, list) ->
+                val member = members[memberId] ?: return@forEach
+                MedicineNotificationHelper.showLocalGroupedPendingNotifications(
+                    context = context,
+                    member = member,
+                    pendingMedicines = list,
+                    slot = slot,
+                    dateIso = todayIso
+                )
             }
+
             val lowCount = db.listMedicines().count { MedKeepRules.isLowStock(it) }
-            val suffix = if (lowCount > 0) "\nRefill alert: $lowCount medicine(s) running low." else ""
-            ReminderScheduler.postNotification(
-                context = context,
-                notificationId = 5000 + slot.ordinal,
-                title = "${slot.label} medicines pending (${pendingMeds.size})",
-                message = lines.joinToString("\n") + suffix
-            )
+            if (lowCount > 0) {
+                ReminderScheduler.postNotification(
+                    context = context,
+                    notificationId = 5900 + slot.ordinal,
+                    title = "Refill alert: $lowCount medicine(s) running low",
+                    message = "Open MedKeep to review stock and refill soon."
+                )
+            }
         }
         ReminderScheduler.scheduleSingle(context, slot)
     }

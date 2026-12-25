@@ -43,10 +43,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.medkeep.app.domain.AdherenceDay
 import com.medkeep.app.domain.MedKeepRules
+import com.medkeep.app.domain.PendingDoseSummary
 import com.medkeep.app.model.DoseLog
 import com.medkeep.app.model.DoseSlot
 import com.medkeep.app.model.FamilyMember
 import com.medkeep.app.model.Medicine
+import com.medkeep.app.model.Prescription
 import com.medkeep.app.ui.components.EmptyStateCard
 import com.medkeep.app.ui.components.MedIcons
 import com.medkeep.app.ui.components.SectionTitle
@@ -79,6 +81,9 @@ fun TodayScreen(
     todayLogs: List<DoseLog>,
     recentLogs: List<DoseLog>,
     todayIso: String,
+    pendingSummary: PendingDoseSummary? = null,
+    upcomingFollowUps: List<Prescription> = emptyList(),
+    onOpenPendingSheet: () -> Unit = {},
     onTakeDose: (Medicine, DoseSlot) -> Unit,
     onUndoDose: (DoseLog, String) -> Unit,
     onQuickRefill: (Medicine) -> Unit,
@@ -192,6 +197,78 @@ fun TodayScreen(
         if (totalScheduled > 0) {
             item {
                 AdherenceStripCard(days = adherenceDays, streak = streak)
+            }
+        }
+
+        // Persistent Pending Medicines Shortcut Banner
+        if (pendingSummary != null && pendingSummary.totalScheduled > 0) {
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (pendingSummary.pendingCount > 0) TealSoft else GreenBg
+                    ),
+                    border = BorderStroke(
+                        1.dp,
+                        if (pendingSummary.pendingCount > 0) TealPrimary.copy(alpha = 0.25f) else GreenBorder
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = if (pendingSummary.pendingCount > 0) {
+                                    "${pendingSummary.pendingCount} pending • ${pendingSummary.overdueCount} overdue"
+                                } else {
+                                    "All ${pendingSummary.totalScheduled} doses completed today"
+                                },
+                                style = MaterialTheme.typography.titleSmall,
+                                color = if (pendingSummary.pendingCount > 0) TealDark else GreenOk
+                            )
+                            Text(
+                                text = "${pendingSummary.completedCount} of ${pendingSummary.totalScheduled} completed",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = SlateMuted
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = onOpenPendingSheet,
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                        ) {
+                            Text(if (pendingSummary.pendingCount > 0) "Pending List" else "Review", maxLines = 1, softWrap = false)
+                        }
+                    }
+                }
+            }
+        }
+
+        // Upcoming Follow-up Appointments
+        if (upcomingFollowUps.isNotEmpty()) {
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = SurfaceCard),
+                    border = BorderStroke(1.dp, BorderSubtle)
+                ) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Upcoming Follow-Ups (${upcomingFollowUps.size})", style = MaterialTheme.typography.titleSmall, color = TealDark)
+                        upcomingFollowUps.take(3).forEach { rx ->
+                            Text(
+                                text = "${MedKeepRules.formatDisplayDate(rx.followUpDateIso)} • Dr. ${rx.doctorName.removePrefix("Dr. ").trim()}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = SlateInk
+                            )
+                        }
+                    }
+                }
             }
         }
 

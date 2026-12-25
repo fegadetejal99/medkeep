@@ -11,7 +11,7 @@ object SnoozeStateStore {
     private const val PREFS = "medkeep_snooze_state"
 
     private fun key(medicineKey: String, dateIso: String, slot: DoseSlot): String =
-        "${medicineKey}_${dateIso}_${slot.name}"
+        "${medicineKey}|${dateIso}|${slot.name}"
 
     fun markSnoozed(context: Context, medicineKey: String, dateIso: String, slot: DoseSlot, triggerAtMs: Long) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
@@ -37,8 +37,8 @@ object SnoozeStateStore {
         prefs.all.forEach { (k, v) ->
             val ts = (v as? Long) ?: return@forEach
             if (ts <= nowMs) return@forEach
-            val parts = k.split("_")
-            if (parts.size >= 3 && parts[1] == dateIso) {
+            val parts = k.split("|")
+            if (parts.size == 3 && parts[1] == dateIso) {
                 val medId = parts[0].removePrefix("rx_med_").toLongOrNull() ?: return@forEach
                 val slot = DoseSlot.entries.firstOrNull { it.name == parts[2] } ?: return@forEach
                 result[medId to slot] = ts

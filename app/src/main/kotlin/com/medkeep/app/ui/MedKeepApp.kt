@@ -36,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -84,6 +85,7 @@ import com.medkeep.app.ui.dialogs.RefillDialog
 import com.medkeep.app.ui.dialogs.VaccinationDialog
 import com.medkeep.app.data.ReminderSettingsStore
 import com.medkeep.app.domain.PendingDoseEvaluator
+import com.medkeep.app.notifications.DoseConfirmationEvents
 import com.medkeep.app.notifications.SnoozeStateStore
 import com.medkeep.app.scanner.ExtractedPrescriptionDraft
 import com.medkeep.app.scanner.ScannedSourcePage
@@ -174,11 +176,16 @@ fun MedKeepApp(
         }
     }
 
+    var doseRefreshTick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        DoseConfirmationEvents.refreshed.collect { doseRefreshTick++ }
+    }
+
     val activeMember = state.activeMember
-    val reminderPrefs = remember(showSettingsDialog, showPendingSheet, state.selectedTab) {
+    val reminderPrefs = remember(showSettingsDialog, showPendingSheet, state.selectedTab, doseRefreshTick) {
         ReminderSettingsStore.load(context)
     }
-    val activeSnoozes = remember(state.snapshot.todayIso, state.memberTodayLogs, showPendingSheet) {
+    val activeSnoozes = remember(state.snapshot.todayIso, state.memberTodayLogs, showPendingSheet, doseRefreshTick) {
         SnoozeStateStore.getAllActiveSnoozesForDate(context, state.snapshot.todayIso)
     }
     val pendingSummary = remember(state.memberMedicines, state.memberTodayLogs, reminderPrefs, state.snapshot.todayIso, activeSnoozes) {

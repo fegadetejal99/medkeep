@@ -147,43 +147,6 @@ fun RecordsScreen(
 
         when (filter) {
             RecordFilter.PRESCRIPTIONS -> {
-                item {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(containerColor = TealSoft),
-                        border = BorderStroke(1.dp, TealPrimary.copy(alpha = 0.25f))
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(
-                                    text = "Scan Prescription",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = TealDark
-                                )
-                                Text(
-                                    text = "Auto-extract doctor & medicines on-device",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = SlateMuted
-                                )
-                            }
-                            Button(
-                                onClick = onScanPrescription,
-                                shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = TealPrimary),
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
-                            ) {
-                                Text("Scan Prescription", maxLines = 1, softWrap = false)
-                            }
-                        }
-                    }
-                }
                 if (filteredRx.isEmpty()) {
                     item {
                         EmptyStateCard(

@@ -150,7 +150,6 @@ fun MedKeepApp(
     var refillTarget by remember { mutableStateOf<Medicine?>(null) }
     var editingPrescription by remember { mutableStateOf<Prescription?>(null) }
     var showPrescriptionDialog by remember { mutableStateOf(false) }
-    var showScanPrescription by remember { mutableStateOf(false) }
     var editingLab by remember { mutableStateOf<LabReport?>(null) }
     var showLabDialog by remember { mutableStateOf(false) }
     var editingVax by remember { mutableStateOf<Vaccination?>(null) }
@@ -246,16 +245,6 @@ fun MedKeepApp(
             onBack = { showCloudDialog = false },
             snackbarHostState = snackbar,
             onMessage = onShowMessage
-        )
-    } else if (showScanPrescription && activeMember != null) {
-        PrescriptionScanScreen(
-            member = activeMember,
-            existingMedicines = state.memberMedicines,
-            onBack = { showScanPrescription = false },
-            onSaveApproved = { pages, draft, createMeds ->
-                onSaveScannedPrescription(activeMember, pages, draft, createMeds)
-                showScanPrescription = false
-            }
         )
     } else if (showSettingsDialog) {
         BackHandler { showSettingsDialog = false }
@@ -492,7 +481,6 @@ fun MedKeepApp(
                             editingMedicine = null
                             showMedicineDialog = true
                         },
-                        onScanPrescription = { showScanPrescription = true },
                         onEditMedicine = {
                             editingMedicine = it
                             showMedicineDialog = true
@@ -549,7 +537,6 @@ fun MedKeepApp(
                             vaccinations = state.memberVaccinations,
                             onFilterChange = onSelectRecordFilter,
                             onAddRecord = { openAddForCurrentTab() },
-                            onScanPrescription = { showScanPrescription = true },
                             onOpenAttachment = { path ->
                                 val intent = DocumentStorage.createViewIntent(context, path)
                                 if (intent != null) {

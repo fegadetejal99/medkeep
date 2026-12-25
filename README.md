@@ -68,13 +68,9 @@ app/src/main/kotlin/com/medkeep/app/
     theme/                     # Material 3 teal color palette & typography
 ```
 
-## AI-Powered Prescription Scanner (On-Device)
+## Prescriptions & Document Storage
 
-In **Records -> Prescriptions**, tap **Scan Prescription** to capture a photo, pick multi-page images, or upload a PDF:
-- **On-Device OCR**: Uses Google ML Kit Text Recognition (`com.google.mlkit:text-recognition`) plus embedded PDF text extraction / `PdfRenderer` fallback — images and OCR text never leave the device.
-- **Image Quality & Prep**: Checks resolution, brightness, and sharpness, with per-page 90° rotation and crop controls while preserving the original attachment.
-- **Confidence & Verification**: Every extracted field tracks confidence (`HIGH`, `MEDIUM`, `LOW`) and verification status. Unreadable names are flagged `Needs verification` without guessing or fabricating dosages.
-- **User Approval & Duplicate Check**: Full editable review screen with original document preview, raw OCR viewer, duplicate medicine detection (`Update Existing` vs `Create Separate`), **Save Rx Only**, and **Approve & Save Meds** (which creates medicines and schedules approved reminders).
+In **Records -> Prescriptions**, add prescriptions manually with doctor details, diagnosis, and attached photos or PDFs stored locally in private app storage. (Automatic OCR scanning UI is currently disabled.)
 
 ## Smart Medication Notifications & Connected Workflow
 

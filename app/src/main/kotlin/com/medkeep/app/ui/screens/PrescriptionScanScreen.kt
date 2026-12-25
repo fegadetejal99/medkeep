@@ -462,24 +462,6 @@ private fun UploadStageContent(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item {
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = TealSoft,
-                border = BorderStroke(1.dp, TealPrimary.copy(alpha = 0.25f)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("On-Device Private Prescription Scanner", style = MaterialTheme.typography.titleSmall, color = TealDark)
-                    Text(
-                        "Capture or upload a prescription photo or PDF (multi-page supported). Everything is scanned locally on your phone, and you review every field before saving.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = SlateInk
-                    )
-                }
-            }
-        }
-
         if (error != null) {
             item {
                 Surface(

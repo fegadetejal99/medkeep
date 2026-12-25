@@ -17,6 +17,9 @@ import com.medkeep.app.model.Prescription
 import com.medkeep.app.model.RecordFilter
 import com.medkeep.app.model.Vaccination
 import com.medkeep.app.notifications.ReminderScheduler
+import com.medkeep.app.scanner.ExtractedPrescriptionDraft
+import com.medkeep.app.scanner.PrescriptionApprovalSaver
+import com.medkeep.app.scanner.ScannedSourcePage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -233,6 +236,27 @@ class MedKeepViewModel(application: Application) : AndroidViewModel(application)
     fun deleteVaccination(item: Vaccination) = viewModelScope.launch {
         repo.deleteVaccination(item.id)
         toastMessage.value = "Deleted vaccination"
+    }
+
+    fun saveScannedPrescription(
+        member: FamilyMember,
+        pages: List<ScannedSourcePage>,
+        draft: ExtractedPrescriptionDraft,
+        createMedicinesAndReminders: Boolean
+    ) = viewModelScope.launch {
+        val result = PrescriptionApprovalSaver.commitApprovedScan(
+            context = getApplication(),
+            repo = repo,
+            member = member,
+            pages = pages,
+            draft = draft,
+            createMedicinesAndReminders = createMedicinesAndReminders
+        )
+        toastMessage.value = if (createMedicinesAndReminders && result.savedMedicinesCount > 0) {
+            "Saved prescription + ${result.savedMedicinesCount} medicine(s) (${result.scheduledRemindersCount} reminder slot(s))"
+        } else {
+            "Saved prescription to ${member.name}'s records"
+        }
     }
 
     suspend fun exportBackupJson(): String = repo.exportBackupJson()

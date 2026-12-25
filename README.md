@@ -59,13 +59,22 @@ app/src/main/kotlin/com/medkeep/app/
     MedKeepRepository.kt       # Coroutine StateFlow repository
     DocumentStorage.kt         # SAF PDF/image import & FileProvider intents
   pdf/EmergencyPdfGenerator.kt # Native A4 Doctor-Visit PDF generator
+  scanner/                     # On-device ML Kit OCR, PDF text extraction, parser & approval saver
   ui/
     MedKeepApp.kt              # Navigation bar, member switcher & Compose previews
     components/                # Reusable badges, chips, icons & member strip
-    screens/                   # Today, Meds, Records & Emergency screens
+    screens/                   # Today, Meds, Records, Emergency, Settings & PrescriptionScan screens
     dialogs/                   # Add/edit dialogs & in-app delete confirmations
     theme/                     # Material 3 teal color palette & typography
 ```
+
+## AI-Powered Prescription Scanner (On-Device)
+
+In **Records -> Prescriptions**, tap **Scan Prescription** to capture a photo, pick multi-page images, or upload a PDF:
+- **On-Device OCR**: Uses Google ML Kit Text Recognition (`com.google.mlkit:text-recognition`) plus embedded PDF text extraction / `PdfRenderer` fallback — images and OCR text never leave the device.
+- **Image Quality & Prep**: Checks resolution, brightness, and sharpness, with per-page 90° rotation and crop controls while preserving the original attachment.
+- **Confidence & Verification**: Every extracted field tracks confidence (`HIGH`, `MEDIUM`, `LOW`) and verification status. Unreadable names are flagged `Needs verification` without guessing or fabricating dosages.
+- **User Approval & Duplicate Check**: Full editable review screen with original document preview, raw OCR viewer, duplicate medicine detection (`Update Existing` vs `Create Separate`), **Save Rx Only**, and **Approve & Save Meds** (which creates medicines and schedules approved reminders).
 
 ## Privacy
 

@@ -15,6 +15,7 @@ import com.medkeep.app.model.LabReport
 import com.medkeep.app.model.Medicine
 import com.medkeep.app.model.Prescription
 import com.medkeep.app.model.Relationship
+import com.medkeep.app.model.TreatmentType
 import com.medkeep.app.model.Vaccination
 
 class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, DB_VERSION) {
@@ -60,6 +61,10 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
                 prescribed_by TEXT NOT NULL DEFAULT '',
                 active INTEGER NOT NULL DEFAULT 1,
                 notes TEXT NOT NULL DEFAULT '',
+                treatment_type TEXT NOT NULL DEFAULT 'REGULAR',
+                start_date_iso TEXT NOT NULL DEFAULT '',
+                end_date_iso TEXT NOT NULL DEFAULT '',
+                source_prescription_id INTEGER,
                 FOREIGN KEY(member_id) REFERENCES family_members(id) ON DELETE CASCADE
             )
             """.trimIndent()
@@ -94,6 +99,11 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
                 notes TEXT NOT NULL DEFAULT '',
                 attachment_path TEXT NOT NULL DEFAULT '',
                 attachment_name TEXT NOT NULL DEFAULT '',
+                doctor_reg_no TEXT NOT NULL DEFAULT '',
+                follow_up_date_iso TEXT NOT NULL DEFAULT '',
+                ocr_raw_text TEXT NOT NULL DEFAULT '',
+                ocr_confidence_summary TEXT NOT NULL DEFAULT '',
+                attachment_paths_csv TEXT NOT NULL DEFAULT '',
                 FOREIGN KEY(member_id) REFERENCES family_members(id) ON DELETE CASCADE
             )
             """.trimIndent()
@@ -109,6 +119,11 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
                 key_findings TEXT NOT NULL DEFAULT '',
                 attachment_path TEXT NOT NULL DEFAULT '',
                 attachment_name TEXT NOT NULL DEFAULT '',
+                doctor_reg_no TEXT NOT NULL DEFAULT '',
+                follow_up_date_iso TEXT NOT NULL DEFAULT '',
+                ocr_raw_text TEXT NOT NULL DEFAULT '',
+                ocr_confidence_summary TEXT NOT NULL DEFAULT '',
+                attachment_paths_csv TEXT NOT NULL DEFAULT '',
                 FOREIGN KEY(member_id) REFERENCES family_members(id) ON DELETE CASCADE
             )
             """.trimIndent()
@@ -136,6 +151,17 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
             runCatching {
                 db.execSQL("ALTER TABLE dose_logs ADD COLUMN taken_by_name TEXT NOT NULL DEFAULT ''")
             }
+        }
+        if (oldVersion < 3) {
+            runCatching { db.execSQL("ALTER TABLE medicines ADD COLUMN treatment_type TEXT NOT NULL DEFAULT 'REGULAR'") }
+            runCatching { db.execSQL("ALTER TABLE medicines ADD COLUMN start_date_iso TEXT NOT NULL DEFAULT ''") }
+            runCatching { db.execSQL("ALTER TABLE medicines ADD COLUMN end_date_iso TEXT NOT NULL DEFAULT ''") }
+            runCatching { db.execSQL("ALTER TABLE medicines ADD COLUMN source_prescription_id INTEGER") }
+            runCatching { db.execSQL("ALTER TABLE prescriptions ADD COLUMN doctor_reg_no TEXT NOT NULL DEFAULT ''") }
+            runCatching { db.execSQL("ALTER TABLE prescriptions ADD COLUMN follow_up_date_iso TEXT NOT NULL DEFAULT ''") }
+            runCatching { db.execSQL("ALTER TABLE prescriptions ADD COLUMN ocr_raw_text TEXT NOT NULL DEFAULT ''") }
+            runCatching { db.execSQL("ALTER TABLE prescriptions ADD COLUMN ocr_confidence_summary TEXT NOT NULL DEFAULT ''") }
+            runCatching { db.execSQL("ALTER TABLE prescriptions ADD COLUMN attachment_paths_csv TEXT NOT NULL DEFAULT ''") }
         }
     }
 
@@ -439,6 +465,10 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
         put("prescribed_by", prescribedBy.trim())
         put("active", if (active) 1 else 0)
         put("notes", notes.trim())
+        put("treatment_type", treatmentType.name)
+        put("start_date_iso", startDateIso.trim())
+        put("end_date_iso", endDateIso.trim())
+        if (sourcePrescriptionId != null) put("source_prescription_id", sourcePrescriptionId) else putNull("source_prescription_id")
     }
 
     private fun Prescription.toValues() = ContentValues().apply {
@@ -450,6 +480,11 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
         put("notes", notes.trim())
         put("attachment_path", attachmentPath)
         put("attachment_name", attachmentName)
+        put("doctor_reg_no", doctorRegNo.trim())
+        put("follow_up_date_iso", followUpDateIso.trim())
+        put("ocr_raw_text", ocrRawText)
+        put("ocr_confidence_summary", ocrConfidenceSummary)
+        put("attachment_paths_csv", attachmentPathsCsv)
     }
 
     private fun LabReport.toValues() = ContentValues().apply {
@@ -487,6 +522,16 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
         notes = getString(getColumnIndexOrThrow("notes"))
     )
 
+    private fun Cursor.optString(col: String): String {
+        val idx = getColumnIndex(col)
+        return if (idx >= 0 && !isNull(idx)) getString(idx) else ""
+    }
+
+    private fun Cursor.optLongOrNull(col: String): Long? {
+        val idx = getColumnIndex(col)
+        return if (idx >= 0 && !isNull(idx)) getLong(idx) else null
+    }
+
     private fun Cursor.toMedicine() = Medicine(
         id = getLong(getColumnIndexOrThrow("id")),
         memberId = getLong(getColumnIndexOrThrow("member_id")),
@@ -501,7 +546,11 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
         refillThreshold = getDouble(getColumnIndexOrThrow("refill_threshold")),
         prescribedBy = getString(getColumnIndexOrThrow("prescribed_by")),
         active = getInt(getColumnIndexOrThrow("active")) == 1,
-        notes = getString(getColumnIndexOrThrow("notes"))
+        notes = getString(getColumnIndexOrThrow("notes")),
+        treatmentType = runCatching { TreatmentType.valueOf(optString("treatment_type")) }.getOrDefault(TreatmentType.REGULAR),
+        startDateIso = optString("start_date_iso"),
+        endDateIso = optString("end_date_iso"),
+        sourcePrescriptionId = optLongOrNull("source_prescription_id")
     )
 
     private fun insertCaregiverInternal(db: SQLiteDatabase, c: Caregiver): Long =
@@ -550,7 +599,12 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
         diagnosis = getString(getColumnIndexOrThrow("diagnosis")),
         notes = getString(getColumnIndexOrThrow("notes")),
         attachmentPath = getString(getColumnIndexOrThrow("attachment_path")),
-        attachmentName = getString(getColumnIndexOrThrow("attachment_name"))
+        attachmentName = getString(getColumnIndexOrThrow("attachment_name")),
+        doctorRegNo = optString("doctor_reg_no"),
+        followUpDateIso = optString("follow_up_date_iso"),
+        ocrRawText = optString("ocr_raw_text"),
+        ocrConfidenceSummary = optString("ocr_confidence_summary"),
+        attachmentPathsCsv = optString("attachment_paths_csv")
     )
 
     private fun Cursor.toLabReport() = LabReport(
@@ -577,6 +631,6 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
 
     companion object {
         private const val DB_NAME = "medkeep.db"
-        private const val DB_VERSION = 2
+        private const val DB_VERSION = 3
     }
 }

@@ -93,7 +93,11 @@ data class Medicine(
     val refillThreshold: Double = 0.0,
     val prescribedBy: String = "",
     val active: Boolean = true,
-    val notes: String = ""
+    val notes: String = "",
+    val treatmentType: TreatmentType = TreatmentType.REGULAR,
+    val startDateIso: String = "",
+    val endDateIso: String = "",
+    val sourcePrescriptionId: Long? = null
 )
 
 enum class CaregiverRole(val label: String) {
@@ -137,7 +141,12 @@ data class Prescription(
     val diagnosis: String = "",
     val notes: String = "",
     val attachmentPath: String = "",
-    val attachmentName: String = ""
+    val attachmentName: String = "",
+    val doctorRegNo: String = "",
+    val followUpDateIso: String = "",
+    val ocrRawText: String = "",
+    val ocrConfidenceSummary: String = "",
+    val attachmentPathsCsv: String = ""
 )
 
 data class LabReport(

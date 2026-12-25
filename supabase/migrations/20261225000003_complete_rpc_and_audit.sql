@@ -150,3 +150,45 @@ REVOKE ALL ON FUNCTION public.record_confirmed_dose(uuid, uuid, uuid, text, date
 GRANT EXECUTE ON FUNCTION public.record_confirmed_dose(uuid, uuid, uuid, text, date, text, numeric, uuid, timestamptz, text) TO authenticated;
 REVOKE ALL ON FUNCTION public.undo_confirmed_dose(uuid, uuid, uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.undo_confirmed_dose(uuid, uuid, uuid) TO authenticated;
+
+-- Fix cascade-delete audit trigger failure during family/data erasure
+CREATE OR REPLACE FUNCTION public.trg_write_activity_log()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+    v_family_id uuid;
+    v_entity_id uuid;
+    v_action text;
+    v_actor uuid := (SELECT auth.uid());
+    v_actor_name text := '';
+    v_old jsonb := NULL;
+    v_new jsonb := NULL;
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        v_family_id := NEW.family_id; v_entity_id := NEW.id; v_action := 'INSERT'; v_new := to_jsonb(NEW);
+    ELSIF TG_OP = 'UPDATE' THEN
+        v_family_id := NEW.family_id; v_entity_id := NEW.id;
+        v_action := CASE WHEN OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL THEN 'DELETE' ELSE 'UPDATE' END;
+        v_old := to_jsonb(OLD); v_new := to_jsonb(NEW);
+    ELSE
+        v_family_id := OLD.family_id; v_entity_id := OLD.id; v_action := 'DELETE'; v_old := to_jsonb(OLD);
+        IF NOT EXISTS (SELECT 1 FROM public.families WHERE id = v_family_id) THEN
+            RETURN OLD;
+        END IF;
+    END IF;
+
+    IF v_actor IS NOT NULL THEN
+        SELECT fm.display_name INTO v_actor_name
+        FROM public.family_members fm
+        WHERE fm.family_id = v_family_id AND fm.user_id = v_actor AND fm.deleted_at IS NULL
+        LIMIT 1;
+    END IF;
+
+    INSERT INTO public.activity_logs (family_id, actor_user_id, actor_name, entity_type, entity_id, action, summary, old_data, new_data)
+    VALUES (
+        v_family_id, v_actor, COALESCE(v_actor_name, ''), TG_TABLE_NAME, v_entity_id,
+        v_action, format('%s %s', initcap(lower(v_action)), TG_TABLE_NAME), v_old, v_new
+    );
+    RETURN COALESCE(NEW, OLD);
+END;
+$$;
+REVOKE ALL ON FUNCTION public.trg_write_activity_log() FROM PUBLIC, anon, authenticated;

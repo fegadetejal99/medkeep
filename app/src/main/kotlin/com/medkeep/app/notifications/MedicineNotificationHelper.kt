@@ -106,6 +106,11 @@ object MedicineNotificationHelper {
             .setContentIntent(openPending)
             .build()
 
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
         val nm = NotificationManagerCompat.from(context)
         nm.notify(notifId, child)
         nm.notify(summaryId, summary)

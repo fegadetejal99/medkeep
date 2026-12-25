@@ -47,10 +47,10 @@ import com.medkeep.app.ui.components.StockBadge
 import com.medkeep.app.ui.components.StockLevelBar
 import com.medkeep.app.ui.theme.BorderSubtle
 import com.medkeep.app.ui.theme.RedAlert
-import com.medkeep.app.ui.theme.RedBg
 import com.medkeep.app.ui.theme.SlateInk
 import com.medkeep.app.ui.theme.SlateMuted
 import com.medkeep.app.ui.theme.SurfaceCard
+import com.medkeep.app.ui.theme.SurfaceMuted
 import com.medkeep.app.ui.theme.TealContainer
 import com.medkeep.app.ui.theme.TealDark
 import com.medkeep.app.ui.theme.TealPrimary
@@ -60,7 +60,7 @@ private enum class MedFilter(val label: String) {
     ALL("All"),
     LOW_STOCK("Low Stock"),
     ACTIVE("Active"),
-    PAUSED("Paused")
+    PAUSED("Inactive")
 }
 
 @Composable
@@ -135,9 +135,9 @@ fun MedsScreen(
                 EmptyStateCard(
                     title = if (medicines.isEmpty()) "No medicines yet" else "No matching medicines",
                     subtitle = if (medicines.isEmpty()) "Add ${member.name}'s daily medicines and stock counts to start tracking."
-                    else "Try adjusting your search or filter.",
-                    actionLabel = if (medicines.isEmpty()) "+ Add Medicine" else null,
-                    onAction = if (medicines.isEmpty()) onAddMedicine else null
+                    else "Clear your search or filters to see the full medicine list.",
+                    actionLabel = if (medicines.isEmpty()) "+ Add Medicine" else "Clear search & filters",
+                    onAction = if (medicines.isEmpty()) onAddMedicine else ({ search = ""; filter = MedFilter.ALL })
                 )
             }
         } else {
@@ -194,7 +194,7 @@ fun MedsScreen(
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             med.slots.forEach { slot -> InfoChip(slot.label, bg = TealSoft, fg = TealDark) }
-                            if (!med.active) InfoChip("Paused", bg = RedBg, fg = RedAlert)
+                            if (!med.active) InfoChip("Inactive", bg = SurfaceMuted, fg = SlateMuted)
                         }
 
                         if (med.instructions.isNotBlank() || med.prescribedBy.isNotBlank()) {

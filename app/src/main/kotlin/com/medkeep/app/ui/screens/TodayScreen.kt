@@ -153,9 +153,11 @@ fun TodayScreen(
                             }
                             Text(
                                 text = when {
-                                    totalScheduled == 0 -> "All clear today"
+                                    activeMeds.isEmpty() -> "No medicines yet"
+                                    totalScheduled == 0 -> "No scheduled doses"
                                     completedScheduled >= totalScheduled -> "All doses done"
-                                    else -> "${totalScheduled - completedScheduled} dose(s) left"
+                                    totalScheduled - completedScheduled == 1 -> "1 dose left"
+                                    else -> "${totalScheduled - completedScheduled} doses left"
                                 },
                                 color = Color.White,
                                 style = MaterialTheme.typography.headlineSmall
@@ -178,8 +180,8 @@ fun TodayScreen(
 
                         ProgressRing(
                             progress = progress,
-                            centerText = if (totalScheduled == 0) "0" else "$completedScheduled/$totalScheduled",
-                            subText = if (totalScheduled == 0) "Meds" else "Taken"
+                            centerText = if (totalScheduled == 0) "—" else "$completedScheduled/$totalScheduled",
+                            subText = if (totalScheduled == 0) "Scheduled" else "Taken"
                         )
                     }
                 }

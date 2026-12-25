@@ -76,31 +76,47 @@ class MedKeepSyncWorker(
 
                     OutboxOperation.UPLOAD_DOC -> {
                         val doc = db.medKeepDao().getDocumentById(item.entityId)
-                        val localPath = doc?.localCachePath
-                        if (doc != null && !localPath.isNullOrBlank()) {
-                            val file = File(localPath)
-                            if (file.exists()) {
-                                val ext = file.extension.ifBlank { "pdf" }
-                                val path = "${doc.familyId}/${doc.patientId}/${doc.id}.$ext"
-                                val uploadFile = if (LocalVaultKeyStore.isEncryptionEnabled(applicationContext)) {
-                                    val encBytes = com.medkeep.app.security.VaultCryptoEngine.encryptBytes(
-                                        file.readBytes(),
-                                        LocalVaultKeyStore.getOrCreateKey(applicationContext)
-                                    )
-                                    File(applicationContext.cacheDir, "enc_${doc.id}.bin").apply { writeBytes(encBytes) }
-                                } else file
-                                try {
-                                    SupabaseRestClient.uploadPrivateDocument(cfg, path, uploadFile, doc.mimeType)
-                                } finally {
-                                    if (uploadFile != file) uploadFile.delete()
-                                }
-                                SupabaseRestClient.upsertRow(
-                                    cfg,
-                                    "documents",
-                                    JSONObject(item.payloadJson).put("storage_path", path).toString()
-                                )
+                        if (doc == null) error("Document ${item.entityId} is missing locally; cannot sync its attachment.")
+                        val localPath = doc.localCachePath
+                        if (localPath.isNullOrBlank()) {
+                            SupabaseRestClient.upsertRow(cfg, "documents", item.payloadJson)
+                            error("Document metadata synced, but its attachment has no local file path.")
+                        }
+                        val file = File(localPath)
+                        if (!file.isFile) {
+                            SupabaseRestClient.upsertRow(cfg, "documents", item.payloadJson)
+                            error("Document metadata synced, but its attachment is missing locally: ${file.name}")
+                        }
+                        val ext = file.extension.lowercase().ifBlank { "pdf" }
+                        val path = "${doc.familyId}/${doc.patientId}/${doc.id}.$ext"
+                        val resolvedMime = doc.mimeType.ifBlank {
+                            when (ext) {
+                                "jpg", "jpeg" -> "image/jpeg"
+                                "png" -> "image/png"
+                                "webp" -> "image/webp"
+                                else -> "application/pdf"
                             }
                         }
+                        val uploadFile = if (LocalVaultKeyStore.isEncryptionEnabled(applicationContext)) {
+                            val encBytes = com.medkeep.app.security.VaultCryptoEngine.encryptBytes(
+                                file.readBytes(),
+                                LocalVaultKeyStore.getOrCreateKey(applicationContext)
+                            )
+                            File(applicationContext.cacheDir, "enc_${doc.id}.bin").apply { writeBytes(encBytes) }
+                        } else file
+                        try {
+                            SupabaseRestClient.uploadPrivateDocument(cfg, path, uploadFile, resolvedMime)
+                        } finally {
+                            if (uploadFile != file) uploadFile.delete()
+                        }
+                        SupabaseRestClient.upsertRow(
+                            cfg,
+                            "documents",
+                            JSONObject(item.payloadJson)
+                                .put("storage_path", path)
+                                .put("mime_type", resolvedMime)
+                                .toString()
+                        )
                     }
 
                     OutboxOperation.UPSERT, OutboxOperation.DELETE, OutboxOperation.DELETE_DOC -> {

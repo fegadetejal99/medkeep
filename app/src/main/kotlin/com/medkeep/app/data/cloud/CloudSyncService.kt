@@ -247,7 +247,7 @@ object CloudSyncService {
         val plainBytes = runCatching {
             VaultCryptoEngine.decryptBytes(rawBytes, LocalVaultKeyStore.getOrCreateKey(context))
         }.getOrElse {
-            throw SecurityException("Could not decrypt document — check SHA-256 vault key fingerprint.")
+            throw SecurityException("Could not open this document. Check that this device has the family's recovery bundle.")
         }
         val dir = File(context.filesDir, "documents").apply { mkdirs() }
         val ext = path.substringAfterLast('.', "pdf")
@@ -263,6 +263,8 @@ object CloudSyncService {
             SupabaseConfigStore.save(context, cfg)
         }
         if (cfg.isConfigured) {
+            // Reset backoff so user-initiated "Sync Now" immediately retries stuck outbox rows
+            MedKeepRoomDatabase.getInstance(context).syncOutboxDao().resetAllBackoffs()
             MedKeepSyncWorker.enqueue(context)
             pullFamilyWorkspace(context, cfg)
             cfg = cfg.copy(lastSyncedAtMs = System.currentTimeMillis())
@@ -307,8 +309,26 @@ object CloudSyncService {
         val famEncoded = URLEncoder.encode(cfg.activeFamilyId, "UTF-8")
         val db = MedKeepRoomDatabase.getInstance(context)
         fun dec(v: String): String = LocalVaultKeyStore.decryptIfEncrypted(context, v)
-        fun fetch(table: String, q: String): JSONArray =
-            runCatching { SupabaseRestClient.getRows(cfg, table, q) }.getOrDefault(JSONArray())
+        fun fetch(table: String, q: String, includeTombstones: Boolean = true): JSONArray {
+            val currentRows = SupabaseRestClient.getRows(cfg, table, q)
+            if (!includeTombstones || !q.contains("deleted_at=is.null")) return currentRows
+
+            val tombstoneQuery = q
+                .replace("deleted_at=is.null", "deleted_at=not.is.null")
+                .replace(Regex("&limit=\\d+"), "")
+            val deletedRows = JSONArray()
+            var offset = 0
+            while (true) {
+                val page = SupabaseRestClient.getRows(cfg, table, "$tombstoneQuery&limit=500&offset=$offset")
+                for (i in 0 until page.length()) deletedRows.put(page.getJSONObject(i))
+                if (page.length() < 500) break
+                offset += 500
+            }
+            return JSONArray().apply {
+                for (i in 0 until currentRows.length()) put(currentRows.getJSONObject(i))
+                for (i in 0 until deletedRows.length()) put(deletedRows.getJSONObject(i))
+            }
+        }
 
         val patientsJson = fetch("patients", "family_id=eq.$famEncoded&deleted_at=is.null")
         val patients = (0 until patientsJson.length()).map { i ->
@@ -319,7 +339,9 @@ object CloudSyncService {
                 name = dec(o.getString("name")), relationship = o.optString("relationship", "OTHER"),
                 age = if (o.isNull("age")) null else o.optInt("age"),
                 bloodGroup = o.optString("blood_group", "Unknown"), notes = dec(o.optString("notes", "")),
-                updatedAtMs = parseIsoMs(o.optString("updated_at")), syncStatus = SyncStatus.SYNCED
+                updatedAtMs = parseIsoMs(o.optString("updated_at")),
+                deletedAtMs = o.optString("deleted_at").takeIf { it.isNotBlank() && it != "null" }?.let(::parseIsoMs),
+                syncStatus = SyncStatus.SYNCED
             )
         }
 
@@ -333,7 +355,9 @@ object CloudSyncService {
                 emergencyContactName = dec(o.optString("emergency_contact_name", "")),
                 emergencyContactPhone = dec(o.optString("emergency_contact_phone", "")),
                 insuranceInfo = dec(o.optString("insurance_info", "")), notes = dec(o.optString("notes", "")),
-                updatedAtMs = parseIsoMs(o.optString("updated_at")), syncStatus = SyncStatus.SYNCED
+                updatedAtMs = parseIsoMs(o.optString("updated_at")),
+                deletedAtMs = o.optString("deleted_at").takeIf { it.isNotBlank() && it != "null" }?.let(::parseIsoMs),
+                syncStatus = SyncStatus.SYNCED
             )
         }
 
@@ -357,7 +381,9 @@ object CloudSyncService {
                 reminderMode = runCatching { ReminderMode.valueOf(o.optString("reminder_mode", "NOTIFICATION")) }.getOrDefault(ReminderMode.NOTIFICATION),
                 vibrate = o.optBoolean("vibrate", true), snoozeMinutes = o.optInt("snooze_minutes", 10),
                 repeatUnacked = o.optBoolean("repeat_unacked", false), maxRepeats = o.optInt("max_repeats", 3),
-                notes = dec(o.optString("notes", "")), updatedAtMs = parseIsoMs(o.optString("updated_at")), syncStatus = SyncStatus.SYNCED
+                notes = dec(o.optString("notes", "")), updatedAtMs = parseIsoMs(o.optString("updated_at")),
+                deletedAtMs = o.optString("deleted_at").takeIf { it.isNotBlank() && it != "null" }?.let(::parseIsoMs),
+                syncStatus = SyncStatus.SYNCED
             )
         }
 
@@ -374,7 +400,9 @@ object CloudSyncService {
                 takenAtMs = parseIsoMs(o.optString("taken_at")),
                 takenByUserId = o.optString("taken_by_user_id").takeIf { it.isNotBlank() && it != "null" },
                 takenByName = o.optString("taken_by_name", ""),
-                updatedAtMs = parseIsoMs(o.optString("updated_at")), syncStatus = SyncStatus.SYNCED
+                updatedAtMs = parseIsoMs(o.optString("updated_at")),
+                deletedAtMs = o.optString("deleted_at").takeIf { it.isNotBlank() && it != "null" }?.let(::parseIsoMs),
+                syncStatus = SyncStatus.SYNCED
             )
         }
 
@@ -387,7 +415,9 @@ object CloudSyncService {
                 givenDateIso = o.getString("given_date"),
                 nextDueDateIso = o.optString("next_due_date").takeIf { it.isNotBlank() && it != "null" },
                 facility = dec(o.optString("facility", "")), notes = dec(o.optString("notes", "")),
-                updatedAtMs = parseIsoMs(o.optString("updated_at")), syncStatus = SyncStatus.SYNCED
+                updatedAtMs = parseIsoMs(o.optString("updated_at")),
+                deletedAtMs = o.optString("deleted_at").takeIf { it.isNotBlank() && it != "null" }?.let(::parseIsoMs),
+                syncStatus = SyncStatus.SYNCED
             )
         }
 
@@ -405,7 +435,9 @@ object CloudSyncService {
                 mimeType = o.optString("mime_type", ""),
                 fileSizeBytes = if (o.isNull("file_size_bytes")) null else o.optLong("file_size_bytes"),
                 sha256Hash = o.optString("sha256_hash").takeIf { it.isNotBlank() && it != "null" },
-                updatedAtMs = parseIsoMs(o.optString("updated_at")), syncStatus = SyncStatus.SYNCED
+                updatedAtMs = parseIsoMs(o.optString("updated_at")),
+                deletedAtMs = o.optString("deleted_at").takeIf { it.isNotBlank() && it != "null" }?.let(::parseIsoMs),
+                syncStatus = SyncStatus.SYNCED
             )
         }
 
@@ -420,11 +452,13 @@ object CloudSyncService {
                 context = runCatching { BpContext.valueOf(o.optString("context", "RESTING")) }.getOrDefault(BpContext.RESTING),
                 notes = dec(o.optString("notes", "")),
                 recordedBy = o.optString("recorded_by").takeIf { it.isNotBlank() && it != "null" },
-                updatedAtMs = parseIsoMs(o.optString("updated_at")), syncStatus = SyncStatus.SYNCED
+                updatedAtMs = parseIsoMs(o.optString("updated_at")),
+                deletedAtMs = o.optString("deleted_at").takeIf { it.isNotBlank() && it != "null" }?.let(::parseIsoMs),
+                syncStatus = SyncStatus.SYNCED
             )
         }
 
-        val logsJson = fetch("activity_logs", "family_id=eq.$famEncoded&order=created_at.desc&limit=100")
+        val logsJson = fetch("activity_logs", "family_id=eq.$famEncoded&order=created_at.desc&limit=100", includeTombstones = false)
         val logs = (0 until logsJson.length()).map { i ->
             val o = logsJson.getJSONObject(i)
             ActivityLogEntity(

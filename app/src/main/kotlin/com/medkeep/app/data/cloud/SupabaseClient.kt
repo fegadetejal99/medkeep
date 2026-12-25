@@ -212,6 +212,15 @@ object SupabaseRestClient {
         return if (text.isBlank() || text == "null") JSONArray() else JSONArray(text)
     }
 
+    fun callEdgeFunction(cfg: SupabaseConfig, fnName: String, body: JSONObject): JSONObject {
+        val url = URL("${cfg.projectUrl}/functions/v1/$fnName")
+        val conn = open(url, "POST", cfg, "application/json")
+        conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+        val text = expectSuccess(conn)
+        if (text.isBlank()) error("Supabase function $fnName returned an empty response.")
+        return JSONObject(text)
+    }
+
     fun downloadPrivateDocument(cfg: SupabaseConfig, storagePath: String): ByteArray {
         val url = URL("${cfg.projectUrl}/storage/v1/object/medical-documents/$storagePath")
         val conn = (url.openConnection() as HttpURLConnection).apply {

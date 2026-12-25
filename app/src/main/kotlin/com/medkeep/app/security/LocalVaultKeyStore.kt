@@ -101,7 +101,7 @@ object LocalVaultKeyStore {
     fun decryptIfEncrypted(context: Context, value: String): String =
         if (VaultCryptoEngine.isEncrypted(value)) {
             runCatching { VaultCryptoEngine.decryptText(value, getOrCreateKey(context)) }
-                .getOrElse { "[Encrypted — fingerprint mismatch]" }
+                .getOrElse { "[Encrypted — recovery key required]" }
         } else value
 
     /** Cryptographic shred: deletes the Android Keystore master key and stored wrapped DEK. */

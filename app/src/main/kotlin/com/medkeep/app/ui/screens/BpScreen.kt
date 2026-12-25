@@ -205,6 +205,11 @@ fun BpMonitorSection(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text("Latest Reading", style = MaterialTheme.typography.labelSmall, color = SlateMuted)
+                                Text(
+                                    dateFmt.format(Date(latest.measuredAtMs)),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = SlateMuted
+                                )
                                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text(
                                         "${latest.systolic}/${latest.diastolic}",
@@ -240,6 +245,11 @@ fun BpMonitorSection(
                             StatTile("Sys Range", "${stats.minSystolic}–${stats.maxSystolic}", Modifier.weight(1f))
                             StatTile("Avg Pulse", stats.avgPulse?.let { "$it bpm" } ?: "—", Modifier.weight(1f))
                         }
+                        Text(
+                            "Categories are for tracking only, not a diagnosis.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = SlateMuted
+                        )
                     }
                 }
             }
@@ -277,9 +287,13 @@ fun BpMonitorSection(
         } else {
             item {
                 EmptyStateCard(
-                    title = "No BP readings yet",
-                    subtitle = "Log systolic, diastolic, and optional pulse readings to track trends and export reports.",
-                    actionLabel = "+ Add First Reading",
+                    title = if (allReadings.isEmpty()) "No BP readings yet" else "No readings in this range",
+                    subtitle = if (allReadings.isEmpty()) {
+                        "Log a blood pressure reading to track trends and share a report with your clinician."
+                    } else {
+                        "Try a longer time range, or log a new reading."
+                    },
+                    actionLabel = if (allReadings.isEmpty()) "+ Log First Reading" else "+ Log Reading",
                     onAction = { editingReading = null; showAddDialog = true }
                 )
             }

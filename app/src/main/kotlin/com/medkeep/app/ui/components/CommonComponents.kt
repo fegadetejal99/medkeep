@@ -4,6 +4,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,12 +21,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,6 +40,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -131,7 +137,11 @@ fun FamilyMemberStrip(
                 color = if (selected) TealPrimary else SurfaceMuted,
                 border = BorderStroke(1.dp, if (selected) TealPrimary else BorderSubtle),
                 shadowElevation = if (selected) 2.dp else 0.dp,
-                modifier = Modifier.clickable { onSelect(member.id) }
+                modifier = Modifier.selectable(
+                    selected = selected,
+                    role = Role.RadioButton,
+                    onClick = { onSelect(member.id) }
+                )
             ) {
                 Row(
                     modifier = Modifier.padding(start = 5.dp, end = 12.dp, top = 5.dp, bottom = 5.dp),
@@ -166,7 +176,7 @@ fun FamilyMemberStrip(
             shape = RoundedCornerShape(999.dp),
             color = TealSoft,
             border = BorderStroke(1.dp, TealPrimary.copy(alpha = 0.35f)),
-            modifier = Modifier.clickable { onAddMember() }
+            modifier = Modifier.clickable(role = Role.Button, onClick = onAddMember)
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -180,7 +190,7 @@ fun FamilyMemberStrip(
                     modifier = Modifier.size(14.dp)
                 )
                 Text(
-                    text = "Member",
+                    text = "Add member",
                     color = TealDark,
                     style = MaterialTheme.typography.labelMedium
                 )
@@ -210,14 +220,7 @@ fun SearchField(
         },
         trailingIcon = if (value.isNotEmpty()) {
             {
-                Text(
-                    text = "Clear",
-                    color = TealPrimary,
-                    style = MaterialTheme.typography.labelMedium,
-                    modifier = Modifier
-                        .clickable { onValueChange("") }
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
-                )
+                TextButton(onClick = { onValueChange("") }) { Text("Clear") }
             }
         } else null,
         singleLine = true,
@@ -370,17 +373,13 @@ fun EmptyStateCard(
             )
             if (actionLabel != null && onAction != null) {
                 Spacer(Modifier.height(16.dp))
-                Surface(
+                Button(
+                    onClick = onAction,
                     shape = RoundedCornerShape(12.dp),
-                    color = TealPrimary,
-                    modifier = Modifier.clickable { onAction() }
+                    colors = ButtonDefaults.buttonColors(containerColor = TealPrimary),
+                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 11.dp)
                 ) {
-                    Text(
-                        text = actionLabel,
-                        color = Color.White,
-                        style = MaterialTheme.typography.labelMedium,
-                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 11.dp)
-                    )
+                    Text(text = actionLabel, style = MaterialTheme.typography.labelMedium)
                 }
             }
         }

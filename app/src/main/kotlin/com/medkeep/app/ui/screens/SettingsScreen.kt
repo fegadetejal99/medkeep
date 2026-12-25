@@ -24,6 +24,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -42,6 +44,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -72,6 +75,7 @@ import com.medkeep.app.ui.theme.TealSoft
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
+    snackbarHostState: SnackbarHostState,
     onExportBackupJson: suspend () -> String,
     onRestoreBackupJson: (String) -> Unit,
     onOpenCloudSync: () -> Unit,
@@ -83,7 +87,6 @@ fun SettingsScreen(
     val context = LocalContext.current
     var offlineOnly by remember { mutableStateOf(LocalVaultKeyStore.isOfflineOnlyMode(context)) }
     val cloudCfg = remember(offlineOnly) { SupabaseConfigStore.load(context) }
-    val fingerprint = remember { LocalVaultKeyStore.getFingerprint(context) }
 
     var showReminders by remember { mutableStateOf(false) }
     var showBackup by remember { mutableStateOf(false) }
@@ -91,6 +94,7 @@ fun SettingsScreen(
 
     Scaffold(
         containerColor = SurfaceCanvas,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             Column(modifier = Modifier.background(Color.White)) {
                 TopAppBar(
@@ -160,7 +164,7 @@ fun SettingsScreen(
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text("Offline-Only Mode", style = MaterialTheme.typography.titleSmall, color = SlateInk)
                             Text(
-                                text = if (offlineOnly) "All data stays strictly on this device" else "Optional cloud sync is allowed",
+                                text = if (offlineOnly) "Cloud sync is paused; this device keeps working offline" else "Optional cloud sync is allowed",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = SlateMuted
                             )
@@ -171,7 +175,10 @@ fun SettingsScreen(
                                 offlineOnly = enabled
                                 LocalVaultKeyStore.setOfflineOnlyMode(context, enabled)
                                 onOfflineModeChanged(enabled)
-                                onMessage(if (enabled) "Offline-Only Mode ON — cloud sync blocked" else "Cloud sync enabled")
+                                onMessage(
+                                    if (enabled) "Offline-Only Mode ON — cloud sync blocked"
+                                    else "Offline-Only Mode OFF — cloud sync remains optional"
+                                )
                             },
                             colors = SwitchDefaults.colors(checkedTrackColor = TealPrimary)
                         )
@@ -206,8 +213,8 @@ fun SettingsScreen(
                         icon = MedIcons.Shield,
                         iconBg = GreenBg,
                         iconTint = GreenOk,
-                        title = "Encryption & Key Fingerprint",
-                        subtitle = "AES-256-GCM • Key: ${fingerprint.take(9)}…",
+                        title = "Protect Cloud Health Data",
+                        subtitle = "Encryption and recovery options",
                         onClick = onOpenEncryption
                     )
                     GroupDivider()
@@ -237,7 +244,7 @@ fun SettingsScreen(
                 }
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    text = "MedKeep v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})  •  Encrypted by default",
+                    text = "MedKeep v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})",
                     style = MaterialTheme.typography.bodySmall,
                     color = SlateMuted,
                     modifier = Modifier.padding(horizontal = 8.dp)
@@ -275,7 +282,7 @@ fun SettingsScreen(
                             "• Refill threshold defaults to 0 (= off) with refill reminder notifications when enabled\n" +
                             "• Redesigned Add Medicine, Prescription, Lab Report, BP & Settings screens\n" +
                             "• Live Exact Alarm permission refresh\n" +
-                            "• Offline-Only Mode, AES-256-GCM encryption & GDPR/DPDP data erasure",
+                            "• Offline-Only Mode, protected cloud records & data erasure",
                         style = MaterialTheme.typography.bodySmall,
                         color = SlateMuted
                     )
@@ -327,7 +334,7 @@ private fun SettingsRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(enabled = enabled) { onClick() }
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically

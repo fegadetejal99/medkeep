@@ -9,6 +9,7 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.medkeep.app.data.cloud.SupabaseAuthClient
 import com.medkeep.app.data.cloud.SupabaseConfigStore
 import com.medkeep.app.data.cloud.SupabaseRestClient
 import com.medkeep.app.data.local.MedKeepRoomDatabase
@@ -26,8 +27,9 @@ class MedKeepSyncWorker(
 
     override suspend fun doWork(): Result {
         if (LocalVaultKeyStore.isOfflineOnlyMode(applicationContext)) return Result.success()
-        val cfg = SupabaseConfigStore.load(applicationContext)
+        var cfg = SupabaseConfigStore.load(applicationContext)
         if (!cfg.isConfigured) return Result.success()
+        var refreshedOnce = false
 
         val db = MedKeepRoomDatabase.getInstance(applicationContext)
         val batch = db.syncOutboxDao().getReadyBatch(System.currentTimeMillis(), limit = 40)
@@ -107,6 +109,19 @@ class MedKeepSyncWorker(
                 }
                 db.syncOutboxDao().deleteById(item.id)
             }.onFailure { err ->
+                if (!refreshedOnce && err.message?.contains("HTTP 401") == true && cfg.refreshToken.isNotBlank()) {
+                    refreshedOnce = true
+                    runCatching {
+                        val auth = SupabaseAuthClient.refreshSession(cfg)
+                        cfg = cfg.copy(
+                            accessToken = auth.accessToken,
+                            refreshToken = auth.refreshToken,
+                            userId = auth.userId.ifBlank { cfg.userId },
+                            userEmail = auth.email.ifBlank { cfg.userEmail }
+                        )
+                        SupabaseConfigStore.save(applicationContext, cfg)
+                    }
+                }
                 anyRetryableFailure = true
                 val nextRetries = item.retryCount + 1
                 val delayMs = (15_000L * (1L shl nextRetries.coerceAtMost(6)))

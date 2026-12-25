@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="com.medkeep.app.widget.BpWidgetConfigActivity"
     android:initialLayout="@android:layout/simple_list_item_1"
     android:minWidth="140dp"
     android:minHeight="84dp"

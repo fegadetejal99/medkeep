@@ -118,6 +118,30 @@ object LocalVaultKeyStore {
         }
     }
 
+    /** Encrypts device-only secrets (e.g. OAuth session tokens) directly with the Android Keystore master key. */
+    fun encryptDeviceSecret(plaintext: String): String {
+        if (plaintext.isEmpty() || plaintext.startsWith("ks:v1:")) return plaintext
+        val master = getOrCreateMasterKey()
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, master) }
+        val ct = cipher.doFinal(plaintext.toByteArray(Charsets.UTF_8))
+        return "ks:v1:${Base64.encodeToString(cipher.iv, Base64.NO_WRAP)}:${Base64.encodeToString(ct, Base64.NO_WRAP)}"
+    }
+
+    fun decryptDeviceSecret(stored: String): String {
+        if (stored.isEmpty()) return ""
+        if (!stored.startsWith("ks:v1:")) return stored
+        return runCatching {
+            val parts = stored.removePrefix("ks:v1:").split(":")
+            if (parts.size != 2) return ""
+            val iv = Base64.decode(parts[0], Base64.NO_WRAP)
+            val ct = Base64.decode(parts[1], Base64.NO_WRAP)
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply {
+                init(Cipher.DECRYPT_MODE, getOrCreateMasterKey(), GCMParameterSpec(128, iv))
+            }
+            String(cipher.doFinal(ct), Charsets.UTF_8)
+        }.getOrDefault("")
+    }
+
     private fun getOrCreateMasterKey(): SecretKey {
         val ks = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
         (ks.getKey(KEYSTORE_ALIAS, null) as? SecretKey)?.let { return it }

@@ -2,6 +2,7 @@ package com.medkeep.app.data.cloud
 
 import android.content.Context
 import com.medkeep.app.BuildConfig
+import com.medkeep.app.security.LocalVaultKeyStore
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -44,8 +45,8 @@ object SupabaseConfigStore {
         return SupabaseConfig(
             projectUrl = storedUrl.ifBlank { BuildConfig.SUPABASE_URL.trimEnd('/') },
             anonKey = storedKey.ifBlank { BuildConfig.SUPABASE_PUBLISHABLE_KEY.trim() },
-            accessToken = p.getString("access_token", "").orEmpty(),
-            refreshToken = p.getString("refresh_token", "").orEmpty(),
+            accessToken = LocalVaultKeyStore.decryptDeviceSecret(p.getString("access_token", "").orEmpty()),
+            refreshToken = LocalVaultKeyStore.decryptDeviceSecret(p.getString("refresh_token", "").orEmpty()),
             userId = p.getString("user_id", "").orEmpty(),
             userEmail = p.getString("user_email", "").orEmpty(),
             activeFamilyId = p.getString("active_family_id", "").orEmpty(),
@@ -60,8 +61,8 @@ object SupabaseConfigStore {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString("project_url", cfg.projectUrl.trimEnd('/'))
             .putString("anon_key", cfg.anonKey.trim())
-            .putString("access_token", cfg.accessToken.trim())
-            .putString("refresh_token", cfg.refreshToken.trim())
+            .putString("access_token", LocalVaultKeyStore.encryptDeviceSecret(cfg.accessToken.trim()))
+            .putString("refresh_token", LocalVaultKeyStore.encryptDeviceSecret(cfg.refreshToken.trim()))
             .putString("user_id", cfg.userId.trim())
             .putString("user_email", cfg.userEmail.trim())
             .putString("active_family_id", cfg.activeFamilyId.trim())
@@ -204,6 +205,28 @@ object SupabaseRestClient {
         val conn = open(url, "POST", cfg, "application/json")
         conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
         return expectSuccess(conn)
+    }
+
+    fun callRpcArray(cfg: SupabaseConfig, fnName: String, body: JSONObject = JSONObject()): JSONArray {
+        val text = callRpcRaw(cfg, fnName, body)
+        return if (text.isBlank() || text == "null") JSONArray() else JSONArray(text)
+    }
+
+    fun downloadPrivateDocument(cfg: SupabaseConfig, storagePath: String): ByteArray {
+        val url = URL("${cfg.projectUrl}/storage/v1/object/medical-documents/$storagePath")
+        val conn = (url.openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 15_000
+            readTimeout = 30_000
+            setRequestProperty("apikey", cfg.anonKey)
+            setRequestProperty("Authorization", "Bearer ${cfg.accessToken}")
+        }
+        val code = conn.responseCode
+        if (code !in 200..299) {
+            val err = conn.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            error("Supabase download HTTP $code: $err")
+        }
+        return conn.inputStream.use { it.readBytes() }
     }
 
     fun uploadPrivateDocument(cfg: SupabaseConfig, storagePath: String, file: File, mimeType: String) {

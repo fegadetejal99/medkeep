@@ -1,12 +1,14 @@
 package com.medkeep.app.pdf
 
 import android.content.Context
+import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import com.medkeep.app.data.local.BpReadingEntity
 import com.medkeep.app.domain.BpAnalyzer
+import com.medkeep.app.model.Medicine
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -16,9 +18,7 @@ object ExportEngine {
     private val dateFmt = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US)
 
     fun exportBpCsv(context: Context, patientName: String, readings: List<BpReadingEntity>): File {
-        val dir = File(context.cacheDir, "exports").apply { mkdirs() }
-        val safe = patientName.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').ifBlank { "patient" }
-        val file = File(dir, "medkeep-bp-$safe.csv")
+        val file = outFile(context, "medkeep-bp-${safeName(patientName)}.csv")
         val content = buildString {
             appendLine("Measured At,Systolic,Diastolic,Pulse,Category,Context,Notes")
             readings.forEach { r ->
@@ -46,8 +46,15 @@ object ExportEngine {
         else "Readings: ${stats.count}  |  Avg: ${stats.avgSystolic}/${stats.avgDiastolic}  |  Range: ${stats.minSystolic}–${stats.maxSystolic} sys  |  Avg Pulse: ${stats.avgPulse ?: "—"}"
         c.drawText(summary, 36f, 70f, bold)
 
-        var y = 100f
-        readings.take(36).forEach { r ->
+        var y = 96f
+        val chronological = readings.sortedBy { it.measuredAtMs }
+        if (chronological.size >= 2) {
+            drawBpTrendChart(c, chronological, left = 36f, top = y, width = 523f, height = 110f)
+            y += 134f
+        }
+
+        readings.take(30).forEach { r ->
+            if (y > 800f) return@forEach
             val ts = dateFmt.format(Date(r.measuredAtMs))
             val cat = BpAnalyzer.categoryLabel(r.systolic, r.diastolic)
             c.drawText("$ts   ${r.systolic}/${r.diastolic} mmHg   Pulse: ${r.pulse ?: "—"}   $cat   ${r.context.label}", 36f, y, body)
@@ -55,11 +62,90 @@ object ExportEngine {
         }
         pdf.finishPage(page)
 
-        val dir = File(context.cacheDir, "exports").apply { mkdirs() }
-        val safe = patientName.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').ifBlank { "patient" }
-        val file = File(dir, "medkeep-bp-$safe.pdf")
+        val file = outFile(context, "medkeep-bp-${safeName(patientName)}.pdf")
         file.outputStream().use { pdf.writeTo(it) }
         pdf.close()
         return file
     }
+
+    fun exportMedicinesCsv(context: Context, patientName: String, medicines: List<Medicine>): File {
+        val file = outFile(context, "medkeep-meds-${safeName(patientName)}.csv")
+        val content = buildString {
+            appendLine("Name,Strength,Form,Dose,Unit,Slots,Instructions,Stock,Refill Threshold,Prescribed By,Active")
+            medicines.forEach { m ->
+                val slots = m.slots.joinToString("|") { it.name }
+                appendLine("\"${esc(m.name)}\",\"${esc(m.strength)}\",\"${esc(m.form)}\",${m.doseAmount},\"${esc(m.unit)}\",\"$slots\",\"${esc(m.instructions)}\",${m.stockCount},${m.refillThreshold},\"${esc(m.prescribedBy)}\",${m.active}")
+            }
+        }
+        file.writeText(content, Charsets.UTF_8)
+        return file
+    }
+
+    fun exportMedicinesPdf(context: Context, patientName: String, medicines: List<Medicine>): File {
+        val pdf = PdfDocument()
+        val page = pdf.startPage(PdfDocument.PageInfo.Builder(595, 842, 1).create())
+        val c = page.canvas
+        val title = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#0F766E"); textSize = 18f; typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD) }
+        val bold = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#0F172A"); textSize = 10f; typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD) }
+        val body = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#334155"); textSize = 9.5f }
+
+        c.drawText("MedKeep Medicines List — $patientName", 36f, 48f, title)
+        c.drawText("Total medicines: ${medicines.size}  |  Generated: ${dateFmt.format(Date())}", 36f, 68f, bold)
+
+        var y = 100f
+        medicines.forEach { m ->
+            if (y > 790f) return@forEach
+            val state = if (m.active) "Active" else "Paused"
+            c.drawText("${m.name} ${m.strength}  (${m.form})  —  $state", 36f, y, bold)
+            y += 14f
+            c.drawText("Dose: ${m.doseAmount} ${m.unit}  |  Slots: ${m.slots.joinToString(", ") { it.label }}  |  Stock: ${m.stockCount}  |  ${m.instructions}", 44f, y, body)
+            y += 22f
+        }
+        pdf.finishPage(page)
+
+        val file = outFile(context, "medkeep-meds-${safeName(patientName)}.pdf")
+        file.outputStream().use { pdf.writeTo(it) }
+        pdf.close()
+        return file
+    }
+
+    private fun drawBpTrendChart(c: Canvas, readings: List<BpReadingEntity>, left: Float, top: Float, width: Float, height: Float) {
+        val border = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#CBD5E1"); style = Paint.Style.STROKE; strokeWidth = 1f }
+        val sysPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#0F766E"); strokeWidth = 2.5f; style = Paint.Style.STROKE }
+        val diaPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#64748B"); strokeWidth = 2f; style = Paint.Style.STROKE }
+        val dotSys = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#0F766E"); style = Paint.Style.FILL }
+        val dotDia = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#64748B"); style = Paint.Style.FILL }
+        val label = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#475569"); textSize = 8f }
+
+        c.drawRect(left, top, left + width, top + height, border)
+        val minVal = (readings.minOf { it.diastolic } - 10).coerceAtLeast(40).toFloat()
+        val maxVal = (readings.maxOf { it.systolic } + 10).coerceAtMost(240).toFloat()
+        val span = (maxVal - minVal).coerceAtLeast(20f)
+        val innerW = width - 24f
+        val innerH = height - 20f
+        val stepX = if (readings.size > 1) innerW / (readings.size - 1) else innerW
+
+        var prevX = 0f; var prevSysY = 0f; var prevDiaY = 0f
+        readings.forEachIndexed { idx, r ->
+            val x = left + 12f + idx * stepX
+            val sysY = top + 10f + innerH - ((r.systolic - minVal) / span) * innerH
+            val diaY = top + 10f + innerH - ((r.diastolic - minVal) / span) * innerH
+            if (idx > 0) {
+                c.drawLine(prevX, prevSysY, x, sysY, sysPaint)
+                c.drawLine(prevX, prevDiaY, x, diaY, diaPaint)
+            }
+            c.drawCircle(x, sysY, 2.8f, dotSys)
+            c.drawCircle(x, diaY, 2.2f, dotDia)
+            prevX = x; prevSysY = sysY; prevDiaY = diaY
+        }
+        c.drawText("Systolic (teal) / Diastolic (slate)  —  Range ${minVal.toInt()}–${maxVal.toInt()} mmHg", left + 8f, top + height + 12f, label)
+    }
+
+    private fun outFile(context: Context, name: String): File =
+        File(File(context.cacheDir, "exports").apply { mkdirs() }, name)
+
+    private fun safeName(name: String): String =
+        name.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').ifBlank { "patient" }
+
+    private fun esc(s: String): String = s.replace("\"", "\"\"")
 }

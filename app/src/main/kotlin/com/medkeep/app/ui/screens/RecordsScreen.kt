@@ -330,7 +330,7 @@ fun RecordsScreen(
                 }
             }
 
-            RecordFilter.BP -> Unit
+            RecordFilter.BP, RecordFilter.REPORTS -> Unit
         }
     }
 }

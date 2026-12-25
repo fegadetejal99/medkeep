@@ -7,8 +7,10 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import com.medkeep.app.data.local.BpReadingEntity
+import com.medkeep.app.domain.AdherencePeriodReport
 import com.medkeep.app.domain.BpAnalyzer
 import com.medkeep.app.model.Medicine
+import com.medkeep.app.model.StockTransaction
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -104,6 +106,91 @@ object ExportEngine {
         pdf.finishPage(page)
 
         val file = outFile(context, "medkeep-meds-${safeName(patientName)}.pdf")
+        file.outputStream().use { pdf.writeTo(it) }
+        pdf.close()
+        return file
+    }
+
+    fun exportAdherenceCsv(
+        context: Context,
+        patientName: String,
+        rangeLabel: String,
+        report: AdherencePeriodReport,
+        medicines: List<Medicine>,
+        stockTransactions: List<StockTransaction>
+    ): File {
+        val file = outFile(context, "medkeep-adherence-${safeName(patientName)}.csv")
+        val medNames = medicines.associateBy({ it.id }, { it.name })
+        val content = buildString {
+            appendLine("Adherence Report ($rangeLabel) - $patientName")
+            appendLine("Scheduled,${report.totalScheduled}")
+            appendLine("Taken,${report.totalTaken}")
+            appendLine("Missed,${report.totalMissed}")
+            appendLine("Adherence %,${report.adherencePercent}%")
+            appendLine()
+            appendLine("Frequently Missed Medicine,Missed Count")
+            report.frequentlyMissed.forEach { (name, count) ->
+                appendLine("\"${esc(name)}\",$count")
+            }
+            appendLine()
+            appendLine("Timestamp,Medicine,Delta,Balance After,Reason,Actor")
+            stockTransactions.forEach { tx ->
+                val ts = dateFmt.format(Date(tx.createdAtMs))
+                val mName = medNames[tx.medicineId] ?: "#${tx.medicineId}"
+                appendLine("$ts,\"${esc(mName)}\",${tx.deltaAmount},${tx.balanceAfter},\"${esc(tx.reason)}\",\"${esc(tx.actorName)}\"")
+            }
+        }
+        file.writeText(content, Charsets.UTF_8)
+        return file
+    }
+
+    fun exportAdherencePdf(
+        context: Context,
+        patientName: String,
+        rangeLabel: String,
+        report: AdherencePeriodReport,
+        medicines: List<Medicine>,
+        stockTransactions: List<StockTransaction>
+    ): File {
+        val pdf = PdfDocument()
+        val page = pdf.startPage(PdfDocument.PageInfo.Builder(595, 842, 1).create())
+        val c = page.canvas
+        val title = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#0F766E"); textSize = 18f; typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD) }
+        val bold = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#0F172A"); textSize = 10f; typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD) }
+        val body = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#334155"); textSize = 9.5f }
+        val medNames = medicines.associateBy({ it.id }, { it.name })
+
+        c.drawText("MedKeep Adherence & Stock Report — $patientName", 36f, 48f, title)
+        c.drawText("Period: $rangeLabel  |  Generated: ${dateFmt.format(Date())}", 36f, 68f, body)
+        c.drawText(
+            "Adherence: ${report.adherencePercent}%  (${report.totalTaken}/${report.totalScheduled} taken, ${report.totalMissed} missed)",
+            36f, 90f, bold
+        )
+
+        var y = 118f
+        if (report.frequentlyMissed.isNotEmpty()) {
+            c.drawText("Frequently Missed Medicines:", 36f, y, bold)
+            y += 16f
+            report.frequentlyMissed.forEach { (name, count) ->
+                c.drawText("• $name: $count missed dose(s)", 44f, y, body)
+                y += 15f
+            }
+            y += 8f
+        }
+
+        c.drawText("Recent Stock & Dose Movements:", 36f, y, bold)
+        y += 16f
+        stockTransactions.take(25).forEach { tx ->
+            if (y > 800f) return@forEach
+            val ts = dateFmt.format(Date(tx.createdAtMs))
+            val mName = medNames[tx.medicineId] ?: "#${tx.medicineId}"
+            val actor = if (tx.actorName.isNotBlank()) " by ${tx.actorName}" else ""
+            c.drawText("$ts  |  $mName  |  ${tx.reason} (${tx.deltaAmount}, bal ${tx.balanceAfter})$actor", 36f, y, body)
+            y += 15f
+        }
+        pdf.finishPage(page)
+
+        val file = outFile(context, "medkeep-adherence-${safeName(patientName)}.pdf")
         file.outputStream().use { pdf.writeTo(it) }
         pdf.close()
         return file

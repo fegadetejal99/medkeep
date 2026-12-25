@@ -35,7 +35,7 @@ class ReminderActionReceiver : BroadcastReceiver() {
                 MedicineAlarmScheduler.rescheduleAll(context, db.medKeepDao().getActiveMedicinesForScheduling(todayIso))
             }
 
-            MedicineAlarmScheduler.ACTION_STOP_ALARM -> MedicineAlarmService.stop(context)
+            MedicineAlarmScheduler.ACTION_STOP_ALARM -> Unit
 
             MedicineAlarmScheduler.ACTION_FIRE_REMINDER -> {
                 val medId = intent.getStringExtra(MedicineAlarmScheduler.EXTRA_MEDICINE_ID) ?: return
@@ -78,12 +78,7 @@ class ReminderActionReceiver : BroadcastReceiver() {
                 SnoozeStateStore.clearSnooze(context, med.id, dateIso, slot)
                 val patient = db.medKeepDao().getPatientById(med.patientId) ?: return
                 val pendingLines = db.medKeepDao().getPendingMedicineLabelsForPatient(med.patientId, dateIso)
-                if (med.reminderMode == ReminderMode.NOTIFICATION || med.reminderMode == ReminderMode.NOTIFICATION_AND_ALARM) {
-                    MedicineNotificationHelper.showGroupedDoseNotification(context, patient, med, slot, dateIso, pendingLines)
-                }
-                if (med.reminderMode == ReminderMode.ALARM || med.reminderMode == ReminderMode.NOTIFICATION_AND_ALARM) {
-                    MedicineAlarmService.start(context, intent)
-                }
+                MedicineNotificationHelper.showGroupedDoseNotification(context, patient, med, slot, dateIso, pendingLines)
                 MedicineAlarmScheduler.scheduleForMedicine(context, med)
             }
 
@@ -91,7 +86,6 @@ class ReminderActionReceiver : BroadcastReceiver() {
                 val medId = intent.getStringExtra(MedicineAlarmScheduler.EXTRA_MEDICINE_ID) ?: return
                 val slot = DoseSlot.parseList(intent.getStringExtra(MedicineAlarmScheduler.EXTRA_SLOT).orEmpty()).firstOrNull() ?: return
                 val dateIso = intent.getStringExtra(MedicineAlarmScheduler.EXTRA_DATE_ISO) ?: todayIso
-                MedicineAlarmService.stop(context)
                 DoseConfirmationManager.confirmDoseFromNotification(
                     context = context,
                     rawMedicineId = medId,

@@ -3,7 +3,6 @@ package com.medkeep.app.data.cloud
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
-import androidx.glance.appwidget.updateAll
 import androidx.room.withTransaction
 import com.medkeep.app.data.local.ActivityLogEntity
 import com.medkeep.app.data.local.BpReadingEntity
@@ -27,7 +26,6 @@ import com.medkeep.app.model.SyncStatus
 import com.medkeep.app.model.TreatmentType
 import com.medkeep.app.security.LocalVaultKeyStore
 import com.medkeep.app.security.VaultCryptoEngine
-import com.medkeep.app.widget.BpGlanceWidget
 import com.medkeep.app.workers.MedKeepSyncWorker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -480,7 +478,6 @@ object CloudSyncService {
             bps.forEach { db.medKeepDao().upsertBpReading(it) }
             if (logs.isNotEmpty()) db.medKeepDao().upsertActivityLogs(logs)
         }
-        runCatching { BpGlanceWidget().updateAll(context) }
     }
 
     suspend fun saveBpReading(
@@ -523,7 +520,6 @@ object CloudSyncService {
                 )
             }
         }
-        runCatching { BpGlanceWidget().updateAll(context) }
         if (shouldQueueCloud) MedKeepSyncWorker.enqueue(context)
     }
 
@@ -544,7 +540,6 @@ object CloudSyncService {
                 )
             }
         }
-        runCatching { BpGlanceWidget().updateAll(context) }
         if (shouldQueueCloud) MedKeepSyncWorker.enqueue(context)
     }
 

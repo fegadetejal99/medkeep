@@ -103,9 +103,7 @@ dependencies {
   implementation(libs.androidx.room.ktx)
   ksp(libs.androidx.room.compiler)
   implementation(libs.androidx.work.runtime.ktx)
-  implementation(libs.androidx.glance.appwidget)
-  implementation(libs.androidx.glance.material3)
 
-  // On-device OCR
+  // On-device OCR (Play Services dynamic model to keep APK small)
   implementation(libs.mlkit.text.recognition)
 }

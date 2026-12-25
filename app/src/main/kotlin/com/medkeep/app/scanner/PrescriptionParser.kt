@@ -371,11 +371,12 @@ object PrescriptionParser {
             l.startsWith("next visit") || l.startsWith("signature") ||
             l.startsWith("doctor") || l.startsWith("dr.") ||
             l.startsWith("patient") || l.startsWith("diagnosis") ||
-            l.startsWith("reg") || l.startsWith("date")
+            l.startsWith("reg") || l.startsWith("date") ||
+            l.startsWith("advice") || l.startsWith("instructions")
     }
 
     private fun looksLikeNewMedicineStart(line: String): Boolean =
-        FORM_PREFIX_REGEX.containsMatchIn(line) || Regex("""^\d+[.)]\s+[A-Za-z]""").containsMatchIn(line)
+        FORM_PREFIX_REGEX.containsMatchIn(line) || Regex("""^(?:\d+[.)]|[•*\-])\s+[A-Za-z]""").containsMatchIn(line)
 
     private fun hasDosageOrScheduleCue(line: String): Boolean =
         PATTERN_DASH_FREQ.containsMatchIn(line) ||
@@ -386,9 +387,10 @@ object PrescriptionParser {
     private fun looksLikeMedicineLine(line: String, inRxSection: Boolean): Boolean {
         if (line.length < 3) return false
         if (FORM_PREFIX_REGEX.containsMatchIn(line)) return true
-        if (Regex("""^\d+[.)]\s+.+""").containsMatchIn(line)) return true
+        if (Regex("""^(?:\d+[.)]|[•*\-])\s+[A-Za-z].+""").containsMatchIn(line)) return true
         if (STRENGTH_REGEX.containsMatchIn(line) && !line.contains("BP", ignoreCase = true)) return true
-        if (inRxSection && hasDosageOrScheduleCue(line) && line.any { it.isLetter() }) return true
+        if (hasDosageOrScheduleCue(line) && line.any { it.isLetter() }) return true
+        if (inRxSection && line.count { it.isLetter() } >= 4 && !isSectionFooterOrHeader(line)) return true
         return false
     }
 
@@ -397,7 +399,7 @@ object PrescriptionParser {
         rxDateIso: String,
         handwritten: Boolean
     ): ExtractedMedicineDraft? {
-        val working = line.replace(Regex("""^\d+[.)]\s*"""), "").trim()
+        val working = line.replace(Regex("""^(?:\d+[.)]|[•*\-])\s*"""), "").trim()
         if (working.isBlank()) return null
 
         val formMatch = FORM_PREFIX_REGEX.find(working)

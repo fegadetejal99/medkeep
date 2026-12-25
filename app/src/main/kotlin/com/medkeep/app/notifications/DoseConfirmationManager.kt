@@ -45,13 +45,17 @@ data class DoseActionOutcome(
  */
 object DoseConfirmationManager {
 
-    fun resolveCaregiverLabel(context: Context, explicitCaregiver: String = ""): String {
+    fun resolveCaregiverLabel(
+        context: Context,
+        explicitCaregiver: String = "",
+        defaultFallback: String = "Notification"
+    ): String {
         if (explicitCaregiver.isNotBlank()) return explicitCaregiver.trim()
         val saved = ReminderSettingsStore.getActiveCaregiverLabel(context)
         if (saved.isNotBlank()) return saved
         val cloudUser = SupabaseConfigStore.load(context).userEmail
         if (cloudUser.isNotBlank()) return cloudUser.substringBefore("@")
-        return "Notification"
+        return defaultFallback
     }
 
     suspend fun confirmDoseFromNotification(
@@ -59,9 +63,10 @@ object DoseConfirmationManager {
         rawMedicineId: String,
         slot: DoseSlot,
         dateIso: String = LocalDate.now().toString(),
-        explicitCaregiver: String = ""
+        explicitCaregiver: String = "",
+        defaultCaregiverFallback: String = "Notification"
     ): DoseActionOutcome {
-        val caregiver = resolveCaregiverLabel(context, explicitCaregiver)
+        val caregiver = resolveCaregiverLabel(context, explicitCaregiver, defaultCaregiverFallback)
         val localDb = MedKeepDatabase(context.applicationContext)
         val roomDb = MedKeepRoomDatabase.getInstance(context.applicationContext)
 

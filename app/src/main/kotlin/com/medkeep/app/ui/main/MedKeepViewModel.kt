@@ -246,7 +246,8 @@ class MedKeepViewModel(application: Application) : AndroidViewModel(application)
             rawMedicineId = medicine.id.toString(),
             slot = slot,
             dateIso = todayIso,
-            explicitCaregiver = actor
+            explicitCaregiver = actor,
+            defaultCaregiverFallback = ""
         )
         repo.refresh()
         if (outcome.alreadyRecorded) {

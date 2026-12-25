@@ -2,13 +2,16 @@ package com.medkeep.app.ui.dialogs
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -16,9 +19,12 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -42,8 +48,13 @@ import com.medkeep.app.model.Medicine
 import com.medkeep.app.model.Prescription
 import com.medkeep.app.model.Relationship
 import com.medkeep.app.model.Vaccination
+import com.medkeep.app.ui.theme.BorderSubtle
 import com.medkeep.app.ui.theme.RedAlert
+import com.medkeep.app.ui.theme.SlateInk
 import com.medkeep.app.ui.theme.SlateMuted
+import com.medkeep.app.ui.theme.TealContainer
+import com.medkeep.app.ui.theme.TealDark
+import com.medkeep.app.ui.theme.TealSoft
 import java.time.LocalDate
 
 @Composable
@@ -146,11 +157,13 @@ fun MedicineDialog(
     var selectedSlots by remember(initial) { mutableStateOf((initial?.slots ?: listOf(DoseSlot.MORNING)).toSet()) }
     var instructions by remember(initial) { mutableStateOf(initial?.instructions ?: "After food") }
     var stockText by remember(initial) { mutableStateOf(MedKeepRules.formatAmount(initial?.stockCount ?: 10.0)) }
-    var thresholdText by remember(initial) { mutableStateOf(MedKeepRules.formatAmount(initial?.refillThreshold ?: 5.0)) }
+    var thresholdText by remember(initial) { mutableStateOf(MedKeepRules.formatAmount(initial?.refillThreshold ?: 0.0)) }
     var prescribedBy by remember(initial) { mutableStateOf(initial?.prescribedBy ?: "") }
     var active by remember(initial) { mutableStateOf(initial?.active ?: true) }
     var notes by remember(initial) { mutableStateOf(initial?.notes ?: "") }
     var error by remember { mutableStateOf<String?>(null) }
+
+    val parsedThresh = thresholdText.toDoubleOrNull() ?: 0.0
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -158,43 +171,122 @@ fun MedicineDialog(
         text = {
             Column(
                 modifier = Modifier
-                    .heightIn(max = 440.dp)
+                    .fillMaxWidth()
+                    .heightIn(max = 470.dp)
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                OutlinedTextField(name, { name = it; error = null }, label = { Text("Medicine Name *") }, placeholder = { Text("e.g. Medicine name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(strength, { strength = it }, label = { Text("Strength") }, placeholder = { Text("500 mg") }, singleLine = true, modifier = Modifier.weight(1f))
-                    OutlinedTextField(form, { form = it }, label = { Text("Form") }, placeholder = { Text("Tablet") }, singleLine = true, modifier = Modifier.weight(1f))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(doseText, { doseText = it }, label = { Text("Dose qty") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
-                    OutlinedTextField(unit, { unit = it }, label = { Text("Unit") }, placeholder = { Text("tablets") }, singleLine = true, modifier = Modifier.weight(1f))
-                }
-                Text("Schedule", style = MaterialTheme.typography.labelMedium)
-                Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    DoseSlot.entries.forEach { slot ->
-                        val picked = slot in selectedSlots
-                        FilterChip(
-                            selected = picked,
-                            onClick = {
-                                selectedSlots = if (picked && selectedSlots.size > 1) selectedSlots - slot else selectedSlots + slot
-                            },
-                            label = { Text(slot.label) }
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, BorderSubtle),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Medicine Details", style = MaterialTheme.typography.labelLarge, color = TealDark)
+                        OutlinedTextField(
+                            name, { name = it; error = null },
+                            label = { Text("Medicine Name *") },
+                            placeholder = { Text("e.g. Medicine name") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
                         )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(strength, { strength = it }, label = { Text("Strength") }, placeholder = { Text("500 mg") }, singleLine = true, modifier = Modifier.weight(1f))
+                            OutlinedTextField(form, { form = it }, label = { Text("Form") }, placeholder = { Text("Tablet") }, singleLine = true, modifier = Modifier.weight(1f))
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(doseText, { doseText = it }, label = { Text("Dose qty") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
+                            OutlinedTextField(unit, { unit = it }, label = { Text("Unit") }, placeholder = { Text("tablets") }, singleLine = true, modifier = Modifier.weight(1f))
+                        }
+                        Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf("After food", "Before food", "With meals", "Empty stomach").forEach { hint ->
+                                FilterChip(
+                                    selected = instructions.equals(hint, ignoreCase = true),
+                                    onClick = { instructions = hint },
+                                    shape = RoundedCornerShape(999.dp),
+                                    label = { Text(hint, maxLines = 1, softWrap = false) },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = TealContainer,
+                                        selectedLabelColor = TealDark
+                                    )
+                                )
+                            }
+                        }
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(stockText, { stockText = it }, label = { Text("Stock left") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
-                    OutlinedTextField(thresholdText, { thresholdText = it }, label = { Text("Refill alert at") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
+
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, BorderSubtle),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Schedule", style = MaterialTheme.typography.labelLarge, color = TealDark)
+                        Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            DoseSlot.entries.forEach { slot ->
+                                val picked = slot in selectedSlots
+                                FilterChip(
+                                    selected = picked,
+                                    onClick = {
+                                        selectedSlots = if (picked && selectedSlots.size > 1) selectedSlots - slot else selectedSlots + slot
+                                    },
+                                    shape = RoundedCornerShape(999.dp),
+                                    label = { Text(slot.label, maxLines = 1, softWrap = false) },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = TealContainer,
+                                        selectedLabelColor = TealDark
+                                    )
+                                )
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Active daily tracking", style = MaterialTheme.typography.bodyMedium, color = SlateInk)
+                                Text("Show in Today's dose checklist", style = MaterialTheme.typography.bodySmall, color = SlateMuted)
+                            }
+                            Switch(checked = active, onCheckedChange = { active = it })
+                        }
+                    }
                 }
-                OutlinedTextField(instructions, { instructions = it }, label = { Text("Instructions") }, placeholder = { Text("After food") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(prescribedBy, { prescribedBy = it }, label = { Text("Prescribed by") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(notes, { notes = it }, label = { Text("Notes") }, modifier = Modifier.fillMaxWidth())
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = active, onCheckedChange = { active = it })
-                    Text("Active daily tracking", style = MaterialTheme.typography.bodyMedium)
+
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = TealSoft.copy(alpha = 0.7f),
+                    border = BorderStroke(1.dp, BorderSubtle),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Stock & Refill Reminder", style = MaterialTheme.typography.labelLarge, color = TealDark)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(stockText, { stockText = it }, label = { Text("Stock left") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
+                            OutlinedTextField(thresholdText, { thresholdText = it }, label = { Text("Refill at (0 = off)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = if (parsedThresh <= 0.0) MaterialTheme.colorScheme.surface else TealContainer
+                        ) {
+                            Text(
+                                text = if (parsedThresh <= 0.0) {
+                                    "Refill reminders OFF"
+                                } else {
+                                    "Remind to refill at ≤ ${MedKeepRules.formatAmount(parsedThresh)} left"
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (parsedThresh <= 0.0) SlateMuted else TealDark,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
                 }
+
+                OutlinedTextField(prescribedBy, { prescribedBy = it }, label = { Text("Prescribed by (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(notes, { notes = it }, label = { Text("Notes (optional)") }, modifier = Modifier.fillMaxWidth())
                 if (error != null) Text(error!!, color = RedAlert, style = MaterialTheme.typography.bodySmall)
             }
         },
@@ -206,7 +298,7 @@ fun MedicineDialog(
                 }
                 val doseVal = doseText.toDoubleOrNull()?.takeIf { it > 0 } ?: 1.0
                 val stockVal = stockText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
-                val threshVal = thresholdText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 5.0
+                val threshVal = thresholdText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
                 onSave(
                     Medicine(
                         id = initial?.id ?: 0,
@@ -225,9 +317,9 @@ fun MedicineDialog(
                         notes = notes.trim()
                     )
                 )
-            }) { Text("Save") }
+            }) { Text("Save", maxLines = 1, softWrap = false) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", maxLines = 1, softWrap = false) } }
     )
 }
 

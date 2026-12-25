@@ -46,11 +46,16 @@ class MedKeepRulesTest {
         assertEquals("24 left (~12d)", MedKeepRules.stockBadgeText(ok))
         assertFalse(MedKeepRules.isLowStock(ok))
 
-        val empty = critical.copy(stockCount = 0.0)
+        val empty = critical.copy(stockCount = 0.0, refillThreshold = 5.0)
         assertEquals(StockStatus.EMPTY, MedKeepRules.stockStatus(empty))
-        assertEquals("Out of stock", MedKeepRules.stockBadgeText(empty))
+        assertEquals("Out of stock - refill now", MedKeepRules.stockBadgeText(empty))
 
-        val prn = critical.copy(slots = listOf(DoseSlot.AS_NEEDED), stockCount = 10.0)
+        val refillOff = critical.copy(stockCount = 0.0, refillThreshold = 0.0)
+        assertEquals(StockStatus.OK, MedKeepRules.stockStatus(refillOff))
+        assertFalse(MedKeepRules.isLowStock(refillOff))
+        assertEquals("0 left", MedKeepRules.stockBadgeText(refillOff))
+
+        val prn = critical.copy(slots = listOf(DoseSlot.AS_NEEDED), stockCount = 10.0, refillThreshold = 0.0)
         assertNull(MedKeepRules.estimatedDaysRemaining(prn))
         assertEquals("10 left", MedKeepRules.stockBadgeText(prn))
     }

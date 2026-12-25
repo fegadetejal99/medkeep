@@ -16,6 +16,7 @@ import com.medkeep.app.model.Medicine
 import com.medkeep.app.model.Prescription
 import com.medkeep.app.model.RecordFilter
 import com.medkeep.app.model.Vaccination
+import com.medkeep.app.notifications.ReminderScheduler
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -183,8 +184,20 @@ class MedKeepViewModel(application: Application) : AndroidViewModel(application)
     fun takeDose(medicine: Medicine, slot: DoseSlot) = viewModelScope.launch {
         val actor = uiState.value.activeCaregiver?.name ?: ""
         repo.takeDose(medicine, slot, actor)
+        val remaining = (medicine.stockCount - medicine.doseAmount).coerceAtLeast(0.0)
         val by = if (actor.isNotBlank()) " by $actor" else ""
-        toastMessage.value = "Logged ${medicine.name} (${slot.label})$by"
+        if (medicine.refillThreshold > 0.0 && remaining <= medicine.refillThreshold) {
+            val qtyText = MedKeepRules.formatAmount(remaining)
+            ReminderScheduler.postNotification(
+                context = getApplication(),
+                notificationId = (7000 + (medicine.id % 900)).toInt(),
+                title = "Refill Reminder: ${medicine.name}",
+                message = "$qtyText ${medicine.unit} remaining — refill pending."
+            )
+            toastMessage.value = "Logged ${medicine.name} ($qtyText left — refill reminder sent)"
+        } else {
+            toastMessage.value = "Logged ${medicine.name} (${slot.label})$by"
+        }
     }
 
     fun undoDose(log: DoseLog, medName: String) = viewModelScope.launch {

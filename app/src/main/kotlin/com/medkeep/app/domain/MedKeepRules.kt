@@ -67,7 +67,10 @@ object MedKeepRules {
         return floor(medicine.stockCount / daily).toInt()
     }
 
+    fun isRefillAlertEnabled(medicine: Medicine): Boolean = medicine.refillThreshold > 0.0
+
     fun stockStatus(medicine: Medicine): StockStatus {
+        if (!isRefillAlertEnabled(medicine)) return StockStatus.OK
         if (medicine.stockCount <= 0.0) return StockStatus.EMPTY
         val daysLeft = estimatedDaysRemaining(medicine)
         if (medicine.stockCount <= medicine.doseAmount || (daysLeft != null && daysLeft <= 2)) {
@@ -82,15 +85,18 @@ object MedKeepRules {
     fun stockBadgeText(medicine: Medicine): String {
         val qty = formatAmount(medicine.stockCount)
         val days = estimatedDaysRemaining(medicine)
+        if (!isRefillAlertEnabled(medicine)) {
+            return if (days != null && medicine.stockCount > 0.0) "$qty left (~${days}d)" else "$qty left"
+        }
         return when (stockStatus(medicine)) {
-            StockStatus.EMPTY -> "Out of stock"
+            StockStatus.EMPTY -> "Out of stock - refill now"
             StockStatus.CRITICAL, StockStatus.LOW -> "$qty left - refill soon"
             StockStatus.OK -> if (days != null) "$qty left (~${days}d)" else "$qty left"
         }
     }
 
     fun isLowStock(medicine: Medicine): Boolean =
-        medicine.active && stockStatus(medicine) != StockStatus.OK
+        medicine.active && isRefillAlertEnabled(medicine) && stockStatus(medicine) != StockStatus.OK
 
     fun vaccineStatus(vaccination: Vaccination, today: LocalDate = LocalDate.now()): VaccineStatus {
         val nextDue = parseDateOrNull(vaccination.nextDueDateIso) ?: return VaccineStatus.COMPLETED

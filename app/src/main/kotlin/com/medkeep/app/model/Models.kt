@@ -90,7 +90,7 @@ data class Medicine(
     val slots: List<DoseSlot> = listOf(DoseSlot.MORNING),
     val instructions: String = "After food",
     val stockCount: Double = 0.0,
-    val refillThreshold: Double = 5.0,
+    val refillThreshold: Double = 0.0,
     val prescribedBy: String = "",
     val active: Boolean = true,
     val notes: String = ""

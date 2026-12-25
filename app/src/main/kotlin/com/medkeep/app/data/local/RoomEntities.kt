@@ -127,7 +127,7 @@ data class MedicineEntity(
         deletedAtMs == null && status == MedicineStatus.ACTIVE && reminderEnabled && (endDateIso == null || todayIso <= endDateIso)
 
     fun shouldEvaluateRefill(): Boolean =
-        deletedAtMs == null && status == MedicineStatus.ACTIVE && trackStock && refillEnabled && stockCount <= refillThreshold
+        deletedAtMs == null && status == MedicineStatus.ACTIVE && trackStock && refillEnabled && refillThreshold > 0.0 && stockCount <= refillThreshold
 }
 
 @Entity(

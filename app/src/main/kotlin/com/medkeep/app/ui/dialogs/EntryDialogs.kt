@@ -148,12 +148,16 @@ fun MemberDialog(
 fun MedicineDialog(
     memberId: Long,
     initial: Medicine?,
+    existing: List<Medicine> = emptyList(),
     prescriptions: List<Prescription> = emptyList(),
     onDismiss: () -> Unit,
     onSave: (Medicine) -> Unit
 ) {
     var completed by remember(initial) { mutableStateOf(initial?.completedOn.orEmpty()) }
     var product by remember(initial) { mutableStateOf(initial?.productJson.orEmpty()) }
+    var searching by remember(initial) { mutableStateOf(initial == null) }
+    var duplicate by remember(initial) { mutableStateOf<Medicine?>(null) }
+    val saved = remember(existing,memberId) { existing.filter { it.memberId == memberId } }
     var symptoms by remember(initial) { mutableStateOf(initial?.symptoms.orEmpty().split("|").filter(String::isNotBlank)) }
     var purpose by remember(initial) { mutableStateOf(initial?.purpose.orEmpty()) }
     var diagnosis by remember(initial) { mutableStateOf(initial?.diagnosis.orEmpty()) }
@@ -174,6 +178,13 @@ fun MedicineDialog(
     var active by remember(initial) { mutableStateOf(initial?.active ?: true) }
     var notes by remember(initial) { mutableStateOf(initial?.notes ?: "") }
     var error by remember { mutableStateOf<String?>(null) }
+
+    duplicate?.let { record ->
+        AlertDialog(onDismissRequest={ duplicate=null },title={ Text("Possible duplicate") },
+            text={ Text("An active record already uses this name, strength and form. Check the product and schedule before saving a separate record.") },
+            confirmButton={ TextButton(onClick={duplicate=null; onSave(record)}) { Text("Keep both") } },
+            dismissButton={ TextButton(onClick={duplicate=null}) { Text("Review") } })
+    }
 
     val parsedThresh = thresholdText.toDoubleOrNull() ?: 0.0
 
@@ -202,36 +213,46 @@ fun MedicineDialog(
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Medicine Details", style = MaterialTheme.typography.labelLarge, color = TealDark)
                         OutlinedTextField(
-                            name, { name = it; product = ""; error = null },
+                            name, {
+                                name = it
+                                if (product.isNotBlank() && com.medkeep.app.data.ProductIndex.decode(product).has("id")) {
+                                    product = ""
+                                    strength = ""
+                                    form = ""
+                                    unit = ""
+                                    doseText = ""
+                                }
+                                error = null
+                            },
                             label = { Text("Medicine Name *") },
                             placeholder = { Text("e.g. Medicine name") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
-                        if (product.isBlank()) Catalog(name) { item ->
+                        TextButton(onClick={ searching=!searching }) {
+                            Text(if (searching) "Enter manually" else "Search catalog")
+                        }
+                        if (searching) Catalog(name,saved) { item ->
                             name = item.getString("name")
                             form = item.optString("form")
                             strength = item.optString("strength")
                             product = item.toString()
                             unit = ""
                             doseText = ""
-                        } else {
-                            val item = org.json.JSONObject(product)
-                            Text(listOf("Source · " + item.optString("source"),item.optString("generic"),
-                                item.optString("manufacturer"),item.optString("route"),item.optString("ingredients"))
-                                .filter(String::isNotBlank).joinToString("\n"))
-                            TextButton(onClick={ product="" }) { Text("Switch to manual entry") }
+                            searching = false
                         }
+                        ProductReview(product) { product=it }
                         Choices(MedicineHistory.units.keys.toList(),listOf(form)) {
                             if (!form.equals(it,true)) unit=""
                             form=it
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedTextField(strength, { strength = it }, label = { Text("Strength") }, placeholder = { Text("500 mg") }, singleLine = true, modifier = Modifier.weight(1f))
-                            OutlinedTextField(form, { form = it }, label = { Text("Form") }, placeholder = { Text("Tablet") }, singleLine = true, modifier = Modifier.weight(1f))
+                            OutlinedTextField(form, { form = it; unit = "" }, label = { Text("Form") }, placeholder = { Text("Tablet") }, singleLine = true, modifier = Modifier.weight(1f))
                         }
-                        val units = MedicineHistory.units.entries.firstOrNull { it.key.equals(form,true) }?.value.orEmpty()
-                        if (units.isNotEmpty()) Choices(units.split("|"),listOf(unit)) { unit=it }
+                        val units = com.medkeep.app.domain.CatalogMatch.units(form,
+                            com.medkeep.app.data.ProductIndex.display(com.medkeep.app.data.ProductIndex.decode(product),"route"))
+                        if (units.isNotEmpty()) Choices(units,listOf(unit)) { unit=it }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedTextField(doseText, { doseText = it }, label = { Text("Dose qty") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
                             OutlinedTextField(unit, { unit = it }, label = { Text("Unit") }, placeholder = { Text("tablets") }, singleLine = true, modifier = Modifier.weight(1f))
@@ -365,8 +386,7 @@ fun MedicineDialog(
                     error = "Check treatment dates. Use YYYY-MM-DD."
                     return@Button
                 }
-                onSave(
-                    Medicine(
+                val candidate = Medicine(
                         id = initial?.id ?: 0,
                         memberId = memberId,
                         name = name.trim(),
@@ -381,7 +401,9 @@ fun MedicineDialog(
                         prescribedBy = prescribedBy.trim(),
                         active = active,
                         completedOn = completed,
-                        productJson = product, symptoms = symptoms.joinToString("|"), purpose = purpose.trim(),
+                        productJson = com.medkeep.app.data.ProductIndex.decode(product).apply {
+                            if (!has("source")) put("source","Manual")
+                        }.toString(), symptoms = symptoms.joinToString("|"), purpose = purpose.trim(),
                         diagnosis = diagnosis.trim(), origin = origin, sourcePrescriptionId = rx,
                         startDateIso = start.trim(), endDateIso = end.trim(),
                         treatmentType = when {
@@ -392,7 +414,10 @@ fun MedicineDialog(
                         },
                         notes = notes.trim()
                     )
-                )
+                if (saved.any { it.id != candidate.id && it.current() &&
+                    it.name.equals(candidate.name,true) && it.strength.equals(candidate.strength,true) &&
+                    it.form.equals(candidate.form,true) }) duplicate = candidate
+                else onSave(candidate)
             }) { Text("Save", maxLines = 1, softWrap = false) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", maxLines = 1, softWrap = false) } }

@@ -14,7 +14,7 @@ Deno.serve(async req => {
     const params = url.searchParams
     const q = params.get("q")?.trim() || ""
     const page = Number(params.get("page") || 0)
-    if (!Number.isInteger(page) || page < 0 || page > 100) return error(400,"Invalid page")
+    if (!Number.isInteger(page) || page < 0 || page > 200) return error(400,"Invalid page")
     if (req.method==="GET") {
       if (path==="medicines/search") return reply(await search(q,page))
       if (path==="medicine-forms") return reply(forms)
@@ -24,7 +24,7 @@ Deno.serve(async req => {
       }
       const match=path.match(/^medicines\/([a-z0-9-]+)(?:\/(ingredients|aliases))?$/i)
       if(match) {
-        const item=byId(match[1])
+        const item=await byId(match[1])
         if (!item) return error(404,"Search again to refresh this result")
         return reply(match[2] ? item[match[2]] : item)
       }
@@ -48,6 +48,12 @@ Deno.serve(async req => {
         if (!label) return error(400,"Unknown symptom")
         query.set("symptoms","cs.{"+label+"}")
       }
+      const status=params.get("prescriptionStatus")
+      if(status) {
+        if (!["Prescribed","Self-reported"].includes(status)) return error(400,"Invalid prescription status")
+        query.set("prescription_status","eq."+status)
+      }
+      if(params.get("from") && params.get("to") && params.get("from")! > params.get("to")!) return error(400,"Invalid date range")
       for(const key of ["from","to"]) {
         const d=params.get(key)
         if(!d) continue
@@ -64,6 +70,10 @@ Deno.serve(async req => {
       const input=JSON.parse(raw)
       if(!input || typeof input!=="object" || Array.isArray(input) ||
         Object.keys(input).some(k=>!fields.includes(k))) return error(400,"Invalid record")
+      if ("dose_amount" in input && (!Number.isFinite(input.dose_amount) || input.dose_amount<=0)) return error(400,"Invalid dose")
+      if (["name","form","unit"].some(k=>k in input && (typeof input[k]!=="string" || !input[k].trim()))) return error(400,"Invalid details")
+      if ("slots" in input && (!Array.isArray(input.slots) || !input.slots.length ||
+        input.slots.some((slot:string)=>!["MORNING","AFTERNOON","EVENING","NIGHT","AS_NEEDED"].includes(slot)))) return error(400,"Invalid schedule")
       if (input.symptoms && (!Array.isArray(input.symptoms) || input.symptoms.some((s:string)=>!symptoms.includes(s)))) return error(400,"Invalid symptom")
       if (req.method==="POST") {
         if (!["name","form","unit","dose_amount","slots"].every(k=>input[k]) || !Array.isArray(input.slots) || !input.slots.length) return error(400,"Missing prescribed details")

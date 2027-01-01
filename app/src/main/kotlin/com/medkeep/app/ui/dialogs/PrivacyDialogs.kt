@@ -185,9 +185,8 @@ fun DataErasureDialog(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val cfg = remember { SupabaseConfigStore.load(context) }
-    val offlineOnly = remember { LocalVaultKeyStore.isOfflineOnlyMode(context) }
 
-    var eraseCloud by remember { mutableStateOf(cfg.isSignedIn && !offlineOnly) }
+    var eraseCloud by remember { mutableStateOf(false) }
     var eraseOwnedFamily by remember { mutableStateOf(true) }
     var confirmInput by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
@@ -246,7 +245,7 @@ fun DataErasureDialog(
                         )
                     }
 
-                    if (cfg.isSignedIn && !offlineOnly) {
+                    if (cfg.isSignedIn) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(checked = eraseCloud, onCheckedChange = { eraseCloud = it })
                             Text("Also submit cloud data erasure request", style = MaterialTheme.typography.bodySmall, color = SlateInk)
@@ -286,7 +285,7 @@ fun DataErasureDialog(
                         busy = true; error = null
                         scope.launch {
                             runCatching {
-                                if (eraseCloud && cfg.isSignedIn && !offlineOnly) {
+                                if (eraseCloud && cfg.isSignedIn) {
                                     PrivacyErasureManager.requestCloudAndLocalErasure(context, eraseOwnedFamily)
                                 } else {
                                     PrivacyErasureManager.eraseAllLocalData(context)

@@ -94,6 +94,7 @@ fun CloudWorkspaceScreen(
     onMessage: (String) -> Unit
 ) {
     val context = LocalContext.current
+    val syncPaused = LocalVaultKeyStore.isCloudSyncPaused(context)
     val scope = rememberCoroutineScope()
     val roomDb = remember { MedKeepRoomDatabase.getInstance(context) }
 
@@ -270,7 +271,7 @@ fun CloudWorkspaceScreen(
                             }
 
                             TextButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
-                                Text("Continue Offline Only", color = SlateMuted)
+                                Text("Continue without signing in", color = SlateMuted)
                             }
                         }
                     }
@@ -350,7 +351,7 @@ fun CloudWorkspaceScreen(
                                     scope.launch {
                                         runCatching {
                                             cfg = CloudSyncService.createFamilyWorkspace(context, familyName, displayName)
-                                            onMessage("Family workspace created & local data queued for sync!")
+                                            onMessage(if (syncPaused) "Workspace created. Backup remains off." else "Family workspace created. Sync is enabled.")
                                         }.onFailure { errorText = it.message }
                                         loading = false
                                     }
@@ -469,7 +470,7 @@ fun CloudWorkspaceScreen(
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                         Button(
-                            enabled = !loading,
+                            enabled = !loading && !syncPaused,
                             onClick = {
                                 loading = true; errorText = null
                                 scope.launch {
@@ -483,7 +484,7 @@ fun CloudWorkspaceScreen(
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = TealPrimary),
                             modifier = Modifier.weight(1f)
-                        ) { Text(if (loading) "Syncing..." else "Sync Now") }
+                        ) { Text(if (syncPaused) "Sync off" else if (loading) "Syncing..." else "Sync Now") }
                         OutlinedButton(
                             onClick = { showActivity = !showActivity },
                             shape = RoundedCornerShape(14.dp),

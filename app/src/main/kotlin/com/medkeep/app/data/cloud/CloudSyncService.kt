@@ -54,22 +54,14 @@ data class InvitationSummary(
 object CloudSyncService {
 
     fun isOnline(context: Context): Boolean {
-        if (LocalVaultKeyStore.isOfflineOnlyMode(context)) return false
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
         val network = cm.activeNetwork ?: return false
         val caps = cm.getNetworkCapabilities(network) ?: return false
         return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 
-    private fun requireCloudAllowed(context: Context) {
-        if (LocalVaultKeyStore.isOfflineOnlyMode(context)) {
-            error("Offline-Only Mode is enabled. Turn it off in Settings to connect to the cloud.")
-        }
-    }
-
     suspend fun signIn(context: Context, url: String, publishableKey: String, email: String, password: String): SupabaseConfig =
         withContext(Dispatchers.IO) {
-            requireCloudAllowed(context)
             val auth = SupabaseAuthClient.signIn(url, publishableKey, email, password)
             val base = SupabaseConfig(
                 projectUrl = url.trimEnd('/'),
@@ -90,7 +82,6 @@ object CloudSyncService {
 
     suspend fun signUp(context: Context, url: String, publishableKey: String, email: String, password: String): Pair<SupabaseConfig, Boolean> =
         withContext(Dispatchers.IO) {
-            requireCloudAllowed(context)
             val auth = SupabaseAuthClient.signUp(url, publishableKey, email, password)
             val cfg = SupabaseConfig(
                 projectUrl = url.trimEnd('/'),
@@ -116,7 +107,6 @@ object CloudSyncService {
         displayName: String,
         phone: String = ""
     ): SupabaseConfig = withContext(Dispatchers.IO) {
-        requireCloudAllowed(context)
         var cfg = ensureFreshSession(context, SupabaseConfigStore.load(context))
         val raw = SupabaseRestClient.callRpcRaw(
             cfg,
@@ -135,7 +125,9 @@ object CloudSyncService {
         cfg = cfg.copy(activeFamilyId = familyId, activeFamilyName = familyName.trim(), userRole = "OWNER", displayName = displayName.trim())
         SupabaseConfigStore.save(context, cfg)
         val db = MedKeepRoomDatabase.getInstance(context)
-        LegacySqliteToRoomMigrator.migrateIfNeeded(context, db, familyId, cfg.userId)
+        if (!LocalVaultKeyStore.isCloudSyncPaused(context)) {
+            LegacySqliteToRoomMigrator.migrateIfNeeded(context, db, familyId, cfg.userId)
+        }
         MedKeepSyncWorker.enqueue(context)
         pullFamilyWorkspace(context, cfg)
         cfg
@@ -147,7 +139,6 @@ object CloudSyncService {
         displayName: String,
         phone: String = ""
     ): SupabaseConfig = withContext(Dispatchers.IO) {
-        requireCloudAllowed(context)
         var cfg = ensureFreshSession(context, SupabaseConfigStore.load(context))
         val raw = SupabaseRestClient.callRpcRaw(
             cfg,
@@ -163,7 +154,6 @@ object CloudSyncService {
     }
 
     suspend fun listMyWorkspaces(context: Context): List<WorkspaceSummary> = withContext(Dispatchers.IO) {
-        requireCloudAllowed(context)
         val cfg = ensureFreshSession(context, SupabaseConfigStore.load(context))
         if (!cfg.isSignedIn) return@withContext emptyList()
         val encodedUid = URLEncoder.encode(cfg.userId, "UTF-8")
@@ -192,7 +182,6 @@ object CloudSyncService {
     }
 
     suspend fun switchWorkspace(context: Context, workspace: WorkspaceSummary): SupabaseConfig = withContext(Dispatchers.IO) {
-        requireCloudAllowed(context)
         val cfg = ensureFreshSession(context, SupabaseConfigStore.load(context)).copy(
             activeFamilyId = workspace.familyId,
             activeFamilyName = workspace.familyName,
@@ -206,7 +195,6 @@ object CloudSyncService {
 
     suspend fun createInviteCode(context: Context, expiresHours: Int = 72): Pair<String, String> =
         withContext(Dispatchers.IO) {
-            requireCloudAllowed(context)
             val cfg = ensureFreshSession(context, SupabaseConfigStore.load(context))
             val res = SupabaseRestClient.callRpc(
                 cfg,
@@ -217,7 +205,6 @@ object CloudSyncService {
         }
 
     suspend fun listInvitations(context: Context): List<InvitationSummary> = withContext(Dispatchers.IO) {
-        requireCloudAllowed(context)
         val cfg = ensureFreshSession(context, SupabaseConfigStore.load(context))
         val arr = SupabaseRestClient.callRpcArray(cfg, "list_family_invitations", JSONObject().put("p_family_id", cfg.activeFamilyId))
         (0 until arr.length()).map { i ->
@@ -232,13 +219,11 @@ object CloudSyncService {
     }
 
     suspend fun revokeInvitation(context: Context, invitationId: String) = withContext(Dispatchers.IO) {
-        requireCloudAllowed(context)
         val cfg = ensureFreshSession(context, SupabaseConfigStore.load(context))
         SupabaseRestClient.callRpcRaw(cfg, "revoke_family_invitation", JSONObject().put("p_invitation_id", invitationId))
     }
 
     suspend fun downloadAndDecryptDocument(context: Context, doc: DocumentEntity): File = withContext(Dispatchers.IO) {
-        requireCloudAllowed(context)
         val path = doc.storagePath ?: error("No cloud file attached.")
         val cfg = ensureFreshSession(context, SupabaseConfigStore.load(context))
         val rawBytes = SupabaseRestClient.downloadPrivateDocument(cfg, path)
@@ -253,7 +238,7 @@ object CloudSyncService {
     }
 
     suspend fun syncNow(context: Context): SupabaseConfig = withContext(Dispatchers.IO) {
-        if (LocalVaultKeyStore.isOfflineOnlyMode(context)) return@withContext SupabaseConfigStore.load(context)
+        check(!LocalVaultKeyStore.isCloudSyncPaused(context)) { "Cloud backup and sync are off in Settings." }
         var cfg = ensureFreshSession(context, SupabaseConfigStore.load(context))
         if (!cfg.isSignedIn) return@withContext cfg
         if (cfg.activeFamilyId.isBlank()) {
@@ -303,7 +288,7 @@ object CloudSyncService {
         }.getOrDefault(cfg.copy(activeFamilyId = famId, displayName = fallbackName, userRole = fallbackRole))
 
     suspend fun pullFamilyWorkspace(context: Context, cfg: SupabaseConfig) = withContext(Dispatchers.IO) {
-        if (LocalVaultKeyStore.isOfflineOnlyMode(context) || !cfg.isConfigured) return@withContext
+        if (LocalVaultKeyStore.isCloudSyncPaused(context) || !cfg.isConfigured) return@withContext
         val famEncoded = URLEncoder.encode(cfg.activeFamilyId, "UTF-8")
         val db = MedKeepRoomDatabase.getInstance(context)
         fun dec(v: String): String = LocalVaultKeyStore.decryptIfEncrypted(context, v)
@@ -504,7 +489,7 @@ object CloudSyncService {
             recordedBy = cfg.userId.takeIf { it.isNotBlank() }, createdBy = cfg.userId.takeIf { it.isNotBlank() },
             updatedAtMs = now, syncStatus = if (cfg.isConfigured) SyncStatus.PENDING else SyncStatus.SYNCED
         )
-        val shouldQueueCloud = cfg.isConfigured && !LocalVaultKeyStore.isOfflineOnlyMode(context)
+        val shouldQueueCloud = cfg.isConfigured && !LocalVaultKeyStore.isCloudSyncPaused(context)
         db.withTransaction {
             db.medKeepDao().upsertBpReading(reading)
             if (shouldQueueCloud) {
@@ -527,7 +512,7 @@ object CloudSyncService {
         val cfg = SupabaseConfigStore.load(context)
         val db = MedKeepRoomDatabase.getInstance(context)
         val now = System.currentTimeMillis()
-        val shouldQueueCloud = cfg.isConfigured && !LocalVaultKeyStore.isOfflineOnlyMode(context)
+        val shouldQueueCloud = cfg.isConfigured && !LocalVaultKeyStore.isCloudSyncPaused(context)
         db.withTransaction {
             db.medKeepDao().softDeleteBpReading(reading.id, now)
             if (shouldQueueCloud) {

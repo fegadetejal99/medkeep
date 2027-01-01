@@ -26,7 +26,7 @@ class MedKeepSyncWorker(
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
-        if (LocalVaultKeyStore.isOfflineOnlyMode(applicationContext)) return Result.success()
+        if (LocalVaultKeyStore.isCloudSyncPaused(applicationContext)) return Result.success()
         var cfg = SupabaseConfigStore.load(applicationContext)
         if (!cfg.isConfigured) return Result.success()
         var refreshedOnce = false
@@ -37,6 +37,7 @@ class MedKeepSyncWorker(
 
         var anyRetryableFailure = false
         for (item in batch) {
+            if (LocalVaultKeyStore.isCloudSyncPaused(applicationContext)) return Result.success()
             runCatching {
                 when (item.operation) {
                     OutboxOperation.RECORD_DOSE -> {
@@ -160,7 +161,7 @@ class MedKeepSyncWorker(
         private const val WORK_NAME = "medkeep_cloud_sync"
 
         fun enqueue(context: Context) {
-            if (LocalVaultKeyStore.isOfflineOnlyMode(context)) return
+            if (LocalVaultKeyStore.isCloudSyncPaused(context)) return
             val request = OneTimeWorkRequestBuilder<MedKeepSyncWorker>()
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)

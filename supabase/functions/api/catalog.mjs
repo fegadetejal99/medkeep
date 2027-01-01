@@ -52,7 +52,43 @@ async function rxNorm(q) {
     externalId:r.rxcui,name:r.name,aliases:[r.synonym].filter(Boolean),ingredients:[],
     sourceUrl:rx+"rxcui/"+r.rxcui+"/properties.json"}))
 }
-export const byId=id=>get(products,id)
+export function rxProduct(data) {
+  const {metaData,attributes,definitionalFeatures:features={}}=data.rxcuiStatusHistory || {}
+  if (metaData?.isCurrent!=="YES" || !attributes?.rxcui || !attributes.name) return
+  const ingredients=(features.ingredientAndStrength||[]).map(i=>{
+    const complete=i.numeratorValue && i.numeratorUnit && i.denominatorValue && i.denominatorUnit
+    return {
+      name:i.activeIngredientName || i.baseName, baseName:i.baseName,
+      strength:complete ? i.numeratorValue+" "+i.numeratorUnit+" / "+i.denominatorValue+" "+i.denominatorUnit : undefined,
+      amount:i.numeratorValue,unit:i.numeratorUnit,perAmount:i.denominatorValue,perUnit:i.denominatorUnit
+    }
+  })
+  const forms=features.doseFormConcept||[]
+  return {id:"rx-"+attributes.rxcui,externalId:attributes.rxcui,source:"RxNorm",name:attributes.name,
+    aliases:ingredients.map(i=>i.baseName).filter(Boolean), ingredients,
+    generic:attributes.isBranded==="NO" ? attributes.name : undefined,
+    strength:ingredients.map(i=>i.strength).filter(Boolean).join(" + "),
+    form:forms.length===1 ? forms[0].doseFormName : undefined,
+    sourceUrl:rx+"rxcui/"+attributes.rxcui+"/historystatus.json"}
+}
+
+export async function byId(id) {
+  const cached=get(products,id)
+  if (cached && !cached.partial) return cached
+  let product
+  if (/^rx-\d+$/.test(id)) {
+    product=rxProduct(await request(rx+"rxcui/"+id.slice(3)+"/historystatus.json"))
+  } else if (/^ndc-\d+-\d+$/.test(id)) {
+    const code=id.slice(4)
+    const response=await request(fda+"?search=product_ndc:"+encodeURIComponent('"'+code+'"'))
+    const item=response.results?.find(r=>r.product_ndc===code)
+    if(item) product=ndc(item)
+  }
+  if(!product) return
+  const entry={...product,syncedAt:new Date().toISOString()}
+  store(products,id,entry)
+  return entry
+}
 export async function search(raw,page=0,providers=[rxNorm,openFDA]) {
   const q=normalize(raw)
   if(q.length<3 || q.length>100 || !Number.isInteger(page) || page<0 || page>200) throw new RangeError()
@@ -75,7 +111,12 @@ export async function search(raw,page=0,providers=[rxNorm,openFDA]) {
     rows=[...unique.values()].sort((a,b)=>score(a)-score(b))
     if (replies.every(r=>r.status==="fulfilled")) store(cache,q,rows)
   }
-  const results=rows.slice(page*6,page*6+6)
+  const results=await Promise.all(rows.slice(page*6,page*6+6).map(async row=>{
+    if(row.source!=="RxNorm") return row
+    const details=await byId(row.id).catch(()=>undefined)
+    if(!details) return {...row,partial:true}
+    return {...details,aliases:[...new Set([...details.aliases,...row.aliases])]}
+  }))
   for (const r of results) store(products,r.id,r)
   return {results,total:rows.length}
 }

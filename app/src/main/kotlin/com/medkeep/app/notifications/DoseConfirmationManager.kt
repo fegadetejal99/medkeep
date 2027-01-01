@@ -123,7 +123,7 @@ object DoseConfirmationManager {
                     if (roomMed.trackStock) {
                         roomDb.medKeepDao().decrementStock(roomMed.id, roomMed.doseAmount, now)
                     }
-                    if (!LocalVaultKeyStore.isOfflineOnlyMode(context) && roomMed.familyId != "local") {
+                    if (!LocalVaultKeyStore.isCloudSyncPaused(context) && roomMed.familyId != "local") {
                         roomDb.syncOutboxDao().enqueue(
                             SyncOutboxEntity(
                                 id = UUID.randomUUID().toString(),
@@ -148,7 +148,7 @@ object DoseConfirmationManager {
                     }
                 }
             }
-            if (recordedInRoom && !LocalVaultKeyStore.isOfflineOnlyMode(context) && roomMed.familyId != "local") {
+            if (recordedInRoom && !LocalVaultKeyStore.isCloudSyncPaused(context) && roomMed.familyId != "local") {
                 MedKeepSyncWorker.enqueue(context)
             }
             MedicineAlarmScheduler.cancelSlot(context, roomMed.id, slot, roomMed.maxRepeats)

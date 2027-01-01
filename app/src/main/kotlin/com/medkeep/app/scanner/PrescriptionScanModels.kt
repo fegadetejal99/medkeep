@@ -71,6 +71,7 @@ data class ExtractedMedicineDraft(
     val rawLineText: String = "",
     val included: Boolean = true,
     val duplicateMatch: DuplicateMedicineMatch? = null,
+    val productJson: String = "",
     val duplicateResolution: DuplicateResolution = DuplicateResolution.ASK
 ) {
     val hasLowConfidence: Boolean

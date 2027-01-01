@@ -60,6 +60,7 @@ fun CloudWorkspaceDialog(
     onMessage: (String) -> Unit
 ) {
     val context = LocalContext.current
+    val syncPaused = LocalVaultKeyStore.isCloudSyncPaused(context)
     val scope = rememberCoroutineScope()
     val roomDb = remember { MedKeepRoomDatabase.getInstance(context) }
 
@@ -173,7 +174,7 @@ fun CloudWorkspaceDialog(
                             scope.launch {
                                 runCatching {
                                     cfg = CloudSyncService.createFamilyWorkspace(context, familyName, displayName)
-                                    onMessage("Family workspace created & local data queued for sync!")
+                                    onMessage(if (syncPaused) "Workspace created. Backup remains off." else "Family workspace created. Sync is enabled.")
                                 }.onFailure { errorText = it.message }
                                 loading = false
                             }
@@ -257,7 +258,7 @@ fun CloudWorkspaceDialog(
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                         Button(
-                            enabled = !loading,
+                            enabled = !loading && !syncPaused,
                             onClick = {
                                 loading = true; errorText = null
                                 scope.launch {
@@ -269,7 +270,7 @@ fun CloudWorkspaceDialog(
                                 }
                             },
                             modifier = Modifier.weight(1f)
-                        ) { Text(if (loading) "Syncing..." else "Sync Now") }
+                        ) { Text(if (syncPaused) "Sync off" else if (loading) "Syncing..." else "Sync Now") }
                         OutlinedButton(onClick = { showActivity = !showActivity }, modifier = Modifier.weight(1f)) {
                             Text(if (showActivity) "Hide Activity" else "Activity Log")
                         }

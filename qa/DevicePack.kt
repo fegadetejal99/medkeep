@@ -128,7 +128,21 @@ class DevicePack : Instrumentation() {
                 runCatching { db.restoreFromBackup(before.copy(members = before.members + before.members)) }.isFailure && db.exportBackup() == before
             }
             db.restoreFromBackup(copy)
-            com.medkeep.app.security.LocalVaultKeyStore.setOfflineOnlyMode(ctx, true)
+            com.medkeep.app.security.LocalVaultKeyStore.setCloudSyncPaused(ctx, true)
+            test("backup_paused") {
+                com.medkeep.app.security.LocalVaultKeyStore.isCloudSyncPaused(ctx) &&
+                    runCatching { runBlocking { com.medkeep.app.data.cloud.CloudSyncService.syncNow(ctx) } }.isFailure
+            }
+            test("catalog_while_paused") {
+                val rows=ProductIndex.matches(ctx,"paracetamol",emptyList())
+                rows.any { it.optString("generic").equals("Acetaminophen",true) } &&
+                    rows.all { it.has("externalId") && it.has("syncedAt") && !it.has("doseAmount") }
+            }
+            test("catalog_fuzzy") { ProductIndex.matches(ctx,"metformn",emptyList()).isNotEmpty() }
+            test("catalog_member") {
+                val saved=med.copy(name="QA product",productJson="""{"source":"Manual"}""")
+                ProductIndex.matches(ctx,"QA product",listOf(saved)).first().getString("name")==saved.name
+            }
             db.close()
             test("upgrade_v4") {
                 val old = ctx.openOrCreateDatabase("medkeep.db",0,null)

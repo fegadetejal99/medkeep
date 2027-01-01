@@ -79,12 +79,12 @@ fun SettingsScreen(
     onExportBackupJson: suspend () -> String,
     onRestoreBackupJson: (String) -> Unit,
     onOpenCloudSync: () -> Unit,
-    onOfflineModeChanged: (Boolean) -> Unit,
+    onCloudPauseChanged: (Boolean) -> Unit,
     onMessage: (String) -> Unit
 ) {
     val context = LocalContext.current
-    var offlineOnly by remember { mutableStateOf(LocalVaultKeyStore.isOfflineOnlyMode(context)) }
-    val cloudCfg = remember(offlineOnly) { SupabaseConfigStore.load(context) }
+    var cloudPaused by remember { mutableStateOf(LocalVaultKeyStore.isCloudSyncPaused(context)) }
+    val cloudCfg = remember(cloudPaused) { SupabaseConfigStore.load(context) }
 
     var showReminders by remember { mutableStateOf(false) }
     var showBackup by remember { mutableStateOf(false) }
@@ -156,26 +156,26 @@ fun SettingsScreen(
                     ) {
                         RowIcon(
                             icon = MedIcons.Shield,
-                            bg = if (offlineOnly) GreenBg else TealSoft,
-                            tint = if (offlineOnly) GreenOk else TealDark
+                            bg = if (cloudPaused) GreenBg else TealSoft,
+                            tint = if (cloudPaused) GreenOk else TealDark
                         )
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text("Offline-Only Mode", style = MaterialTheme.typography.titleSmall, color = SlateInk)
+                            Text("Cloud backup & sync", style = MaterialTheme.typography.titleSmall, color = SlateInk)
                             Text(
-                                text = if (offlineOnly) "Cloud sync is paused. Changes stay on this device." else "Optional cloud sync is allowed",
+                                text = if (cloudPaused) "Backup is off. Medicine search still works online." else "Sync health records with a connected workspace.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = SlateMuted
                             )
                         }
                         Switch(
-                            checked = offlineOnly,
+                            checked = !cloudPaused,
                             onCheckedChange = { enabled ->
-                                offlineOnly = enabled
-                                LocalVaultKeyStore.setOfflineOnlyMode(context, enabled)
-                                onOfflineModeChanged(enabled)
+                                cloudPaused = !enabled
+                                LocalVaultKeyStore.setCloudSyncPaused(context, !enabled)
+                                onCloudPauseChanged(!enabled)
                                 onMessage(
-                                    if (enabled) "Offline-Only Mode ON — cloud sync blocked"
-                                    else "Offline-Only Mode OFF — cloud sync remains optional"
+                                    if (enabled) "Cloud sync allowed for connected workspaces"
+                                    else "Cloud backup and sync paused"
                                 )
                             },
                             colors = SwitchDefaults.colors(checkedTrackColor = TealPrimary)
@@ -184,21 +184,21 @@ fun SettingsScreen(
                     GroupDivider()
                     SettingsRow(
                         icon = MedIcons.Cloud,
-                        iconBg = if (offlineOnly) Color(0xFFF1F5F9) else TealSoft,
-                        iconTint = if (offlineOnly) SlateMuted else TealDark,
-                        title = "Cloud Sync & Family Workspace",
+                        iconBg = if (cloudPaused) Color(0xFFF1F5F9) else TealSoft,
+                        iconTint = if (cloudPaused) SlateMuted else TealDark,
+                        title = "Family workspace",
                         subtitle = when {
-                            offlineOnly -> "Disabled while Offline-Only Mode is ON"
+                            cloudPaused -> "Manage your account and family invites"
                             cloudCfg.isConfigured -> "Connected: ${cloudCfg.activeFamilyName.ifBlank { cloudCfg.userEmail }}"
                             cloudCfg.isSignedIn -> "Signed in as ${cloudCfg.userEmail}"
                             else -> "Optional sign-in to share & track with family"
                         },
                         badgeText = when {
-                            offlineOnly -> "OFF"
-                            cloudCfg.isConfigured -> "ON"
+                            cloudPaused -> null
+                            cloudCfg.isConfigured -> "Connected"
                             else -> null
                         },
-                        enabled = !offlineOnly,
+                        enabled = true,
                         onClick = onOpenCloudSync
                     )
                 }
@@ -256,7 +256,7 @@ fun SettingsScreen(
                             "• Refill threshold defaults to 0 (= off) with refill reminder notifications when enabled\n" +
                             "• Redesigned Add Medicine, Prescription, Lab Report, BP & Settings screens\n" +
                             "• Live Exact Alarm permission refresh\n" +
-                            "• Offline-Only Mode, protected cloud records & data erasure",
+                            "• Cloud backup & sync, protected cloud records & data erasure",
                         style = MaterialTheme.typography.bodySmall,
                         color = SlateMuted
                     )

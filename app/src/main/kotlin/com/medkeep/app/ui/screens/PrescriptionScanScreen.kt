@@ -1010,8 +1010,25 @@ private fun EditableMedicineDraftCard(
             ConfidenceTextField(
                 label = "Medicine Name *",
                 field = med.name,
-                onValueChange = { onUpdate(med.copy(name = med.name.withUserEdit(it))) }
+                onValueChange = { onUpdate(med.copy(name = med.name.withUserEdit(it),productJson="",duplicateResolution=DuplicateResolution.ASK)) }
             )
+            var lookup by remember(med.localId) { mutableStateOf(false) }
+            TextButton(onClick={ lookup=!lookup }) { Text(if (lookup) "Close catalog" else "Check product in catalog") }
+            if (lookup) com.medkeep.app.ui.dialogs.Catalog(med.name.value) { item ->
+                onUpdate(med.copy(
+                    name=med.name.withUserEdit(item.getString("name")),
+                    strength=med.strength.withUserEdit(item.optString("strength")),
+                    form=med.form.withUserEdit(item.optString("form")),
+                    productJson=item.toString(),
+                    doseAmount=med.doseAmount.withUserEdit(""),
+                    doseUnit=med.doseUnit.withUserEdit(""),
+                    duplicateResolution=DuplicateResolution.ASK
+                ))
+                lookup=false
+            }
+            if (med.productJson.isNotBlank()) com.medkeep.app.ui.dialogs.ProductReview(med.productJson) {
+                onUpdate(med.copy(productJson=it))
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ConfidenceTextField(
                     label = "Strength",

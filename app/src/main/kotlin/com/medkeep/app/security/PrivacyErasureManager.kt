@@ -35,9 +35,6 @@ object PrivacyErasureManager {
         context: Context,
         eraseOwnedFamilies: Boolean
     ): ErasureReceipt = withContext(Dispatchers.IO) {
-        if (LocalVaultKeyStore.isOfflineOnlyMode(context)) {
-            error("Offline-only mode is enabled. Disable it to send a cloud erasure request, or use Erase Local Data Only.")
-        }
         val cfg = SupabaseConfigStore.load(context)
         if (!cfg.isSignedIn) {
             error("Not signed in to a cloud account.")

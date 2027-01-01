@@ -17,7 +17,8 @@ import javax.crypto.spec.GCMParameterSpec
  */
 object LocalVaultKeyStore {
     private const val PREFS = "medkeep_vault_prefs"
-    private const val KEY_OFFLINE_ONLY = "offline_only_mode"
+    // Keep the original storage key so upgrading never turns backup on.
+    private const val KEY_CLOUD_PAUSED = "offline_only_mode"
     private const val KEY_E2EE_ENABLED = "e2ee_enabled"
     private const val KEY_WRAPPED_DEK = "wrapped_dek_b64"
     private const val KEY_WRAPPED_IV = "wrapped_iv_b64"
@@ -25,14 +26,14 @@ object LocalVaultKeyStore {
     private const val KEYSTORE_ALIAS = "medkeep_vault_master_key"
     private const val ANDROID_KEYSTORE = "AndroidKeyStore"
 
-    fun isOfflineOnlyMode(context: Context): Boolean =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_OFFLINE_ONLY, false)
+    fun isCloudSyncPaused(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_CLOUD_PAUSED, false)
 
-    fun setOfflineOnlyMode(context: Context, enabled: Boolean) {
+    fun setCloudSyncPaused(context: Context, paused: Boolean) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putBoolean(KEY_OFFLINE_ONLY, enabled)
+            .putBoolean(KEY_CLOUD_PAUSED, paused)
             .apply()
-        if (enabled) {
+        if (paused) {
             runCatching { WorkManager.getInstance(context).cancelUniqueWork("medkeep_cloud_sync") }
         }
     }

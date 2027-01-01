@@ -102,6 +102,8 @@ object PrescriptionApprovalSaver {
 
                 (existing ?: Medicine(memberId=memberId,name="")).copy(
                     origin = "Prescribed",
+                    productJson = medDraft.productJson.ifBlank { existing?.productJson.orEmpty() },
+                    diagnosis = draft.diagnosis.value.trim().ifBlank { existing?.diagnosis.orEmpty() },
                     id = existing?.id ?: 0L,
                     memberId = memberId,
                     name = medDraft.name.value.trim(),

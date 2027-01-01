@@ -77,11 +77,11 @@ fun SettingsDialog(
     onOpenCloudSync: () -> Unit = {},
     onOpenEncryption: () -> Unit = {},
     onOpenDataErasure: () -> Unit = {},
-    onOfflineModeChanged: (Boolean) -> Unit = {},
+    onCloudPauseChanged: (Boolean) -> Unit = {},
     onMessage: (String) -> Unit
 ) {
     val context = LocalContext.current
-    var offlineOnly by remember { mutableStateOf(LocalVaultKeyStore.isOfflineOnlyMode(context)) }
+    var cloudPaused by remember { mutableStateOf(LocalVaultKeyStore.isCloudSyncPaused(context)) }
     var showReminders by remember { mutableStateOf(false) }
     var showBackup by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
@@ -118,7 +118,7 @@ fun SettingsDialog(
                             "• Refill threshold defaults to 0 (= off) with instant refill reminder alerts when enabled\n" +
                             "• Redesigned Add Medicine, Prescription, Lab Report & BP screens\n" +
                             "• Split Settings menu & live Exact Alarm permission refresh\n" +
-                            "• Offline-Only Mode, protected cloud records & data erasure",
+                            "• Cloud backup & sync, protected cloud records & data erasure",
                         style = MaterialTheme.typography.bodySmall,
                         color = SlateMuted
                     )
@@ -160,28 +160,28 @@ fun SettingsDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Offline-Only Mode", style = MaterialTheme.typography.titleSmall, color = SlateInk)
+                        Text("Cloud backup & sync", style = MaterialTheme.typography.titleSmall, color = SlateInk)
                         Text(
-                            "Keep all data strictly local and block all cloud sync.",
+                            "Controls health record syncing only. Medicine search works independently.",
                             style = MaterialTheme.typography.bodySmall,
                             color = SlateMuted
                         )
                     }
                     Switch(
-                        checked = offlineOnly,
+                        checked = !cloudPaused,
                         onCheckedChange = { enabled ->
-                            offlineOnly = enabled
-                            LocalVaultKeyStore.setOfflineOnlyMode(context, enabled)
-                            onOfflineModeChanged(enabled)
-                            onMessage(if (enabled) "Offline-Only Mode ON — cloud sync blocked" else "Cloud sync enabled")
+                            cloudPaused = !enabled
+                            LocalVaultKeyStore.setCloudSyncPaused(context, !enabled)
+                            onCloudPauseChanged(!enabled)
+                            onMessage(if (enabled) "Cloud sync allowed for connected workspaces" else "Cloud backup and sync paused")
                         }
                     )
                 }
 
                 SettingsMenuCard(
-                    title = "Cloud Sync & Workspace",
-                    subtitle = if (offlineOnly) "Locked while Offline-Only Mode is ON" else "Account sign-in, invites, activity log",
-                    enabled = !offlineOnly,
+                    title = "Family workspace",
+                    subtitle = "Account sign-in, invites, activity log",
+                    enabled = true,
                     onClick = onOpenCloudSync
                 )
 

@@ -20,3 +20,9 @@ The device pack checks persistence, individual operations and invalid inputs. Th
 The final runs passed 41 JVM tests, [39 Android checks](device-1.2.0.txt), [12 UI checks](screens-1.2.0.txt) and three catalog tests. Run the latter with `node --test qa/catalog.test.mjs`. The upgrade fixture reconstructs v4 by removing the new columns from a synthetic test database and requires a device with SQLite DROP COLUMN support. The production migration uses ADD COLUMN only. Lint completed with zero errors and 51 warnings.
 
 The sample PDFs contain fabricated test data. The cloud function and SQL migration require a separate Supabase deployment. The live provider smoke tests used public example products only. The tests do not establish production cloud access control, actual reboot alert delivery or camera accuracy.
+
+## 1.3.0 verification
+
+45 JVM tests, [43 Android checks](device-1.3.0.txt), [14 screen checks](screens-1.3.0.txt) and seven Node tests passed. Run `node --test qa/*.test.mjs` with Node 24 or later. The test workspace uses synthetic data. The device checks turn backup off inside the isolated package, verify manual sync is blocked and search the bundled product index. The UI check enters a misspelled name and verifies that catalog results remain available. The original app upgrade retained the paused preference.
+
+The HTTP contract checks stub Supabase. Live provider smoke checks cover an RxNorm ID and spelling search, not hosted account authorization. Staging deployment and multi-workspace access tests remain necessary.

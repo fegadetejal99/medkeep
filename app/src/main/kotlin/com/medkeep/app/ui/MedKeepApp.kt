@@ -162,7 +162,7 @@ fun MedKeepApp(
     var showSettingsDialog by remember { mutableStateOf(false) }
     var showCaregiversDialog by remember { mutableStateOf(false) }
     var showCloudDialog by remember { mutableStateOf(false) }
-    var offlineOnlyMode by remember { mutableStateOf(LocalVaultKeyStore.isOfflineOnlyMode(context)) }
+    var cloudPaused by remember { mutableStateOf(LocalVaultKeyStore.isCloudSyncPaused(context)) }
     var pendingDelete by remember { mutableStateOf<Triple<String, String, () -> Unit>?>(null) }
     var showPendingSheet by remember { mutableStateOf(false) }
     var dismissedPendingMembers by remember { mutableStateOf<Set<Long>>(emptySet()) }
@@ -170,7 +170,7 @@ fun MedKeepApp(
     val cloudCfg = remember(showCloudDialog, showSettingsDialog) { SupabaseConfigStore.load(context) }
     val roomDb = remember { MedKeepRoomDatabase.getInstance(context) }
     val pendingOutboxCount by roomDb.syncOutboxDao().observePendingCount().collectAsState(initial = 0)
-    val isOnline = remember(showCloudDialog, state.selectedTab, offlineOnlyMode) { CloudSyncService.isOnline(context) }
+    val isOnline = remember(showCloudDialog, state.selectedTab, cloudPaused) { CloudSyncService.isOnline(context) }
 
     LaunchedEffect(state.toastMessage) {
         state.toastMessage?.let { msg ->
@@ -270,7 +270,10 @@ fun MedKeepApp(
             onExportBackupJson = onExportBackupJson,
             onRestoreBackupJson = onRestoreBackupJson,
             onOpenCloudSync = { showCloudDialog = true },
-            onOfflineModeChanged = { offlineOnlyMode = it },
+            onCloudPauseChanged = { paused ->
+                cloudPaused = paused
+                if (!paused && cloudCfg.isConfigured) com.medkeep.app.workers.MedKeepSyncWorker.enqueue(context)
+            },
             onMessage = onShowMessage
         )
     } else {
@@ -306,7 +309,7 @@ fun MedKeepApp(
                         }
                     },
                     actions = {
-                        if (!offlineOnlyMode) {
+                        if (!cloudPaused) {
                             Box(
                                 modifier = Modifier
                                     .padding(end = 6.dp)
@@ -430,14 +433,14 @@ fun MedKeepApp(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            if (!offlineOnlyMode && cloudCfg.isConfigured && (!isOnline || pendingOutboxCount > 0)) {
+            if (!cloudPaused && cloudCfg.isConfigured && (!isOnline || pendingOutboxCount > 0)) {
                 Surface(
                     color = if (!isOnline) AmberBg else TealSoft,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
                         text = if (!isOnline) {
-                            "Offline mode — changes saved locally (cloud data may be outdated)"
+                            "No connection. Sync will resume when online."
                         } else {
                             "Syncing $pendingOutboxCount pending cloud change(s)..."
                         },
@@ -674,6 +677,7 @@ fun MedKeepApp(
         MedicineDialog(
             memberId = activeMember.id,
             initial = editingMedicine,
+            existing = state.memberMedicines,
             prescriptions = state.memberPrescriptions,
             onDismiss = { showMedicineDialog = false },
             onSave = {

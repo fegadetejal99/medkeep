@@ -128,6 +128,7 @@ class DevicePack : Instrumentation() {
                 runCatching { db.restoreFromBackup(before.copy(members = before.members + before.members)) }.isFailure && db.exportBackup() == before
             }
             db.restoreFromBackup(copy)
+            com.medkeep.app.security.LocalVaultKeyStore.setOfflineOnlyMode(ctx, true)
             db.close()
             test("upgrade_v4") {
                 val old = ctx.openOrCreateDatabase("medkeep.db",0,null)

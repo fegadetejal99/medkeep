@@ -430,19 +430,7 @@ fun MedKeepApp(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            if (offlineOnlyMode) {
-                Surface(
-                    color = TealSoft,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = "Offline-Only Mode — cloud sync is paused; changes stay on this device",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = TealDark,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
-                    )
-                }
-            } else if (cloudCfg.isConfigured && (!isOnline || pendingOutboxCount > 0)) {
+            if (!offlineOnlyMode && cloudCfg.isConfigured && (!isOnline || pendingOutboxCount > 0)) {
                 Surface(
                     color = if (!isOnline) AmberBg else TealSoft,
                     modifier = Modifier.fillMaxWidth()

@@ -162,7 +162,7 @@ fun SettingsScreen(
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text("Offline-Only Mode", style = MaterialTheme.typography.titleSmall, color = SlateInk)
                             Text(
-                                text = if (offlineOnly) "Cloud sync is paused; this device keeps working offline" else "Optional cloud sync is allowed",
+                                text = if (offlineOnly) "Cloud sync is paused. Changes stay on this device." else "Optional cloud sync is allowed",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = SlateMuted
                             )

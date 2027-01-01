@@ -17,6 +17,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -63,10 +68,13 @@ import com.medkeep.app.ui.theme.TealPrimary
 import com.medkeep.app.ui.theme.TealSoft
 
 private enum class MedFilter(val label: String) {
-    ALL("All"),
-    LOW_STOCK("Low Stock"),
+    ALL("List"),
     ACTIVE("Active"),
-    PAUSED("Paused"), UPCOMING("Upcoming"), COMPLETED("Completed")
+    ARCHIVED("Archived"),
+    LOW_STOCK("Low Stock"),
+    PAUSED("Paused"),
+    UPCOMING("Upcoming"),
+    COMPLETED("Completed")
 }
 
 @Composable
@@ -75,6 +83,7 @@ fun MedsScreen(
     medicines: List<Medicine>,
     onAddMedicine: () -> Unit,
     onHistory: () -> Unit = {},
+    onArchive: (Medicine) -> Unit,
     onComplete: (Medicine) -> Unit = {},
     today: String = java.time.LocalDate.now().toString(),
     onScanPrescription: () -> Unit = {},
@@ -91,9 +100,9 @@ fun MedsScreen(
         val q = search.trim().lowercase()
         medicines.filter { med ->
             val matchesFilter = when (filter) {
-                MedFilter.ALL -> true
+                MedFilter.ALL -> med.archivedOn.isBlank()
                 MedFilter.LOW_STOCK -> MedKeepRules.isLowStock(med)
-                else -> med.courseStatus() == filter.label
+                else -> med.courseStatus(today) == filter.label
             }
             val matchesQuery = q.isEmpty() ||
                 med.name.lowercase().contains(q) || med.productJson.contains(q,true) ||
@@ -141,9 +150,9 @@ fun MedsScreen(
             ) {
                 MedFilter.entries.forEach { option ->
                     val count = when (option) {
-                        MedFilter.ALL -> medicines.size
+                        MedFilter.ALL -> medicines.count { it.archivedOn.isBlank() }
                         MedFilter.LOW_STOCK -> medicines.count { MedKeepRules.isLowStock(it) }
-                        else -> medicines.count { it.courseStatus() == option.label }
+                        else -> medicines.count { it.courseStatus(today) == option.label }
                     }
                     FilterChip(
                         selected = filter == option,
@@ -213,10 +222,33 @@ fun MedsScreen(
                                     color = SlateMuted
                                 )
                             }
-                            StockBadge(medicine = med)
+                            Box {
+                                var expanded by remember { mutableStateOf(false) }
+                                IconButton(
+                                    onClick = { expanded = true },
+                                    modifier = Modifier.semantics { contentDescription = "More options for ${med.name} ${med.strength}".trim() }
+                                ) {
+                                    androidx.compose.foundation.Canvas(Modifier.size(20.dp)) {
+                                        for (i in -1..1) drawCircle(SlateMuted, 1.8.dp.toPx(),
+                                            center.copy(y = center.y + i * 6.dp.toPx()))
+                                    }
+                                }
+                                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                                    val archived = med.archivedOn.isNotBlank()
+                                    if (!archived) {
+                                        DropdownMenuItem(text = { Text("Edit") }, onClick = { expanded=false; onEditMedicine(med) })
+                                        if (med.current(today)) DropdownMenuItem(text = { Text("Complete course") },
+                                            onClick = { expanded=false; onComplete(med) })
+                                    }
+                                    DropdownMenuItem(text = { Text(if (archived) "Restore" else "Stop & archive") },
+                                        onClick = { expanded=false; onArchive(med) })
+                                    HorizontalDivider()
+                                    DropdownMenuItem(text = { Text("Delete",color=RedAlert) }, onClick = { expanded=false; onDeleteMedicine(med) })
+                                }
+                            }
                         }
 
-                        StockLevelBar(med)
+                        if (med.archivedOn.isBlank()) StockLevelBar(med)
 
                         Row(
                             modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -238,18 +270,17 @@ fun MedsScreen(
                         }
                         if (med.completedOn.isNotBlank()) Text("Completed ${med.completedOn}")
                         else if (med.endDateIso.isNotBlank()) Text("Last day · ${med.endDateIso}")
-                        if (med.current(today)) TextButton(onClick={ onComplete(med) }) { Text("Complete course") }
+                        if (med.archivedOn.isNotBlank()) Text("Archived ${med.archivedOn}")
                         if (med.notes.isNotBlank()) {
                             Text(text = med.notes, style = MaterialTheme.typography.bodySmall, color = SlateInk)
                         }
 
-                        HorizontalDivider(color = BorderSubtle)
-
-                        Row(
+                        if (med.archivedOn.isBlank()) Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            StockBadge(medicine = med)
                             OutlinedButton(
                                 onClick = { onRefillMedicine(med) },
                                 shape = RoundedCornerShape(10.dp),
@@ -258,19 +289,7 @@ fun MedsScreen(
                             ) {
                                 Text("Refill +", color = TealDark, maxLines = 1, softWrap = false)
                             }
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                TextButton(onClick = { onEditMedicine(med) }) {
-                                    Icon(MedIcons.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Text("  Edit", maxLines = 1, softWrap = false)
-                                }
-                                TextButton(onClick = { onDeleteMedicine(med) }) {
-                                    Icon(MedIcons.Trash, contentDescription = null, tint = RedAlert, modifier = Modifier.size(16.dp))
-                                    Text("  Delete", color = RedAlert, maxLines = 1, softWrap = false)
-                                }
-                            }
+
                         }
                     }
                 }

@@ -148,6 +148,7 @@ fun MedKeepApp(
     var editingMember by remember { mutableStateOf<FamilyMember?>(null) }
     var showMemberDialog by remember { mutableStateOf(false) }
     var editingMedicine by remember { mutableStateOf<Medicine?>(null) }
+    var archiving by remember { mutableStateOf<Medicine?>(null) }
     var completing by remember { mutableStateOf<Medicine?>(null) }
     var scan by remember { mutableStateOf(false) }
     var history by remember { mutableStateOf(false) }
@@ -484,6 +485,7 @@ fun MedKeepApp(
                     AppTab.MEDS -> MedsScreen(
                         onScanPrescription = { scan=true },
                         today = state.snapshot.todayIso,
+                        onArchive = { archiving=it },
                         onComplete = { completing=it },
                         onHistory = { history=true },
                         member = activeMember,
@@ -758,6 +760,27 @@ fun MedKeepApp(
                 }
                 context.startActivity(Intent.createChooser(send, "Share Care Handoff"))
             }
+        )
+    }
+
+    archiving?.let { med ->
+        val restore = med.archivedOn.isNotBlank()
+        val label = if (restore) "Restore" else "Stop & archive"
+        val product = listOf(med.name,med.strength).filter(String::isNotBlank).joinToString(" ")
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { archiving = null },
+            title = { Text("$label $product?") },
+            text = {
+                Text(if (restore) "Return this medicine to Meds. Scheduled doses and reminders will resume if the course is active."
+                     else "Remove this medicine from Today and stop its reminders. Dose history and stock will be kept in Archived.")
+            },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = {
+                state.memberMedicines.firstOrNull { it.id == med.id && it.memberId == med.memberId }?.let {
+                    onSaveMedicine(it.copy(archivedOn = if (restore) "" else state.snapshot.todayIso))
+                }
+                archiving = null
+            }) { Text(label) } },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { archiving=null }) { Text("Cancel") } }
         )
     }
 

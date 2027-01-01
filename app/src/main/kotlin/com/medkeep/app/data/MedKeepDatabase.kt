@@ -72,6 +72,7 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
                 diagnosis TEXT NOT NULL DEFAULT '',
                 origin TEXT NOT NULL DEFAULT '',
                 completedOn TEXT NOT NULL DEFAULT '',
+                archivedOn TEXT NOT NULL DEFAULT '',
 
                 FOREIGN KEY(member_id) REFERENCES family_members(id) ON DELETE CASCADE
             )
@@ -212,6 +213,7 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
             }
             db.execSQL("ALTER TABLE dose_logs ADD COLUMN deducted REAL")
         }
+        if (oldVersion < 6) db.execSQL("ALTER TABLE medicines ADD COLUMN archivedOn TEXT NOT NULL DEFAULT ''")
     }
 
     private fun createCaregiversTable(db: SQLiteDatabase) {
@@ -737,6 +739,7 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
         put("diagnosis", diagnosis)
         put("origin", origin)
         put("completedOn",completedOn)
+        put("archivedOn",archivedOn)
         put("end_date_iso", endDateIso.trim())
         if (sourcePrescriptionId != null) put("source_prescription_id", sourcePrescriptionId) else putNull("source_prescription_id")
     }
@@ -826,6 +829,7 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
         diagnosis = optString("diagnosis"),
         origin = optString("origin"),
         completedOn = optString("completedOn"),
+        archivedOn = optString("archivedOn"),
         sourcePrescriptionId = optLongOrNull("source_prescription_id")
     )
 
@@ -908,6 +912,6 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
 
     companion object {
         private const val DB_NAME = "medkeep.db"
-        private const val DB_VERSION = 5
+        private const val DB_VERSION = 6
     }
 }

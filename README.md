@@ -4,6 +4,12 @@ Offline-first **Family Medicine & Prescription Companion** built with Kotlin, Je
 
 Designed for everyday families managing daily doses, refills, prescriptions, lab reports, vaccinations, and doctor-visit summaries for parents, kids, and yourself—with local tracking and optional cloud features.
 
+## Version 1.3.1
+
+In **Meds**, tap the three dots on a medicine and choose **Stop & archive** to end tracking. Confirm the medicine name and strength. Archived records no longer appear in the main list, scheduled doses, refill alerts or active medication summaries. Dose logs and stock are retained. Open **Meds → Archived → ⋮ → Restore** to return a record to the list. The original dates and tracking preference still apply. Zero stock alone does not stop a course.
+
+SQLite v6 adds an optional archive date. Existing records start unarchived. The JSON backup preserves the archive date.
+
 ## Version 1.3.0
 
 - **Settings → Cloud backup & sync** controls health record transfers. Turning it off keeps catalog lookup, account management and family invitations available. The former offline-only setting maps to backup off. Existing users keep their previous backup choice.
@@ -62,7 +68,7 @@ Requirements: JDK 17 and Android SDK (`platforms/android-36`, `build-tools/36.1.
 ./gradlew installDebug
 ```
 
-Debug APK output: `app/build/outputs/apk/debug/MedKeep-v1.3.0-debug.apk`.
+Debug APK output: `app/build/outputs/apk/debug/MedKeep-v1.3.1-debug.apk`.
 
 ## Project Structure
 

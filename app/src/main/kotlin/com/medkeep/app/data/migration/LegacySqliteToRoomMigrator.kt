@@ -135,7 +135,11 @@ object LegacySqliteToRoomMigrator {
                     medMap[c.getLong(c.getColumnIndexOrThrow("id"))] = newId
                     val slotsCsv = c.getString(c.getColumnIndexOrThrow("slots_csv"))
                     val slotsList = DoseSlot.parseList(slotsCsv).ifEmpty { listOf(DoseSlot.MORNING) }
-                    val active = c.getInt(c.getColumnIndexOrThrow("active")) == 1
+                    val active = c.getInt(c.getColumnIndexOrThrow("active")) == 1 &&
+                        listOf("archivedOn","completedOn").none { field ->
+                            val index = c.getColumnIndex(field)
+                            index >= 0 && !c.getString(index).isNullOrBlank()
+                        }
                     val prn = slotsCsv.trim() == DoseSlot.AS_NEEDED.name
                     val m = MedicineEntity(
                         id = newId, familyId = familyId, patientId = pId,

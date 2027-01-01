@@ -224,6 +224,13 @@ object MedicineNotificationHelper {
         }
     }
 
+    fun refreshExistingSummary(context: Context, memberId: Long, slot: DoseSlot, dateIso: String) {
+        val summaryId = (("local_${memberId}_${slot.name}".hashCode()) and 0x3FFFFFFF) + 0x10000000
+        if (context.getSystemService(NotificationManager::class.java)?.activeNotifications?.any { it.id == summaryId } == true) {
+            refreshLocalGroupedNotificationsForMember(context,memberId,slot,dateIso)
+        }
+    }
+
     fun refreshLocalGroupedNotificationsForMember(
         context: Context,
         memberId: Long,

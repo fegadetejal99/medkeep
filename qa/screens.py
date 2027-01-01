@@ -11,6 +11,10 @@ def adb(*args):
 
 def guard():
     focus = adb("shell", "dumpsys window | grep mCurrentFocus")
+    if "Pop-up window" in focus:
+        resumed = adb("shell", "dumpsys activity activities | grep topResumedActivity")
+        if PACKAGE + "/" in resumed:
+            return
     if PACKAGE + "/" not in focus:
         raise RuntimeError("QA app lost focus. Stopping.")
 
@@ -20,6 +24,8 @@ def screen():
     raw = adb("exec-out", "uiautomator", "dump", "/dev/tty")
     nodes = ET.fromstring(raw[:raw.index("</hierarchy>") + 12])
     guard()
+    if not any(n.get("package") == PACKAGE for n in nodes.iter("node")):
+        raise RuntimeError("Unexpected popup owner")
     return {n.get("text") or n.get("content-desc"): list(map(int, re.findall(r"\d+", n.get("bounds"))))
             for n in nodes.iter("node") if n.get("package") == PACKAGE and (n.get("text") or n.get("content-desc"))}
 
@@ -48,6 +54,18 @@ tap("Meds")
 check("inventory", any("Search medicine" in k for k in ui))
 print("Active chips", [k for k in ui if k.startswith("Active")], flush=True)
 check("active_count", "Active (1)" in ui)
+tap("Active (1)")
+check("actions_hidden", "Complete course" not in ui and "Stop & archive" not in ui)
+tap("More options for QA Daily")
+tap("Stop & archive")
+tap("Stop & archive")
+check("archived", "Active (0)" in ui and "Archived (1)" in ui)
+tap("Archived (1)")
+tap("More options for QA Daily")
+tap("Restore")
+tap("Restore")
+check("restored", "Active (1)" in ui and "Archived (0)" in ui)
+tap("List (4)")
 tap("Medicine history")
 check("history_notice", any("Previously recorded medicines" in k for k in ui))
 tap("Close")

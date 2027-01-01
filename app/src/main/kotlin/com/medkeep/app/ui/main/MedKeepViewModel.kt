@@ -224,10 +224,11 @@ class MedKeepViewModel(application: Application) : AndroidViewModel(application)
                     MedicineNotificationHelper.cancelDoseNotification(getApplication(),key,slot)
                     SnoozeStateStore.clearSnooze(getApplication(),key,uiState.value.snapshot.todayIso,slot)
                 }
+                MedicineNotificationHelper.refreshExistingSummary(getApplication(),medicine.memberId,slot,uiState.value.snapshot.todayIso)
             }
         }
         ReminderScheduler.scheduleAll(getApplication())
-        toastMessage.value = if (medicine.id == 0L) "Added ${medicine.name}" else "Updated ${medicine.name}"
+        toastMessage.value = if (medicine.archivedOn.isNotBlank()) "Archived ${medicine.name}" else if (medicine.id == 0L) "Added ${medicine.name}" else "Updated ${medicine.name}"
     }
 
     fun deleteMedicine(medicine: Medicine) = viewModelScope.launch {

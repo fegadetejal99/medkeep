@@ -113,6 +113,7 @@ object PendingDoseEvaluator {
     }
 
     fun isWithinTreatmentWindow(medicine: Medicine, dateIso: String): Boolean {
+        if (medicine.archivedOn.isNotBlank() && dateIso >= medicine.archivedOn) return false
         if (!medicine.active || (medicine.completedOn.isNotBlank() && dateIso > medicine.completedOn)) return false
         if (medicine.startDateIso.isNotBlank() && dateIso < medicine.startDateIso) return false
         if (medicine.endDateIso.isNotBlank() && dateIso > medicine.endDateIso) return false

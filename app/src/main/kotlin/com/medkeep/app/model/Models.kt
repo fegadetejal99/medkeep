@@ -103,9 +103,11 @@ data class Medicine(
     val purpose: String = "",
     val diagnosis: String = "",
     val origin: String = "",
-    val completedOn: String = ""
+    val completedOn: String = "",
+    val archivedOn: String = ""
 ) {
     fun courseStatus(date: String = java.time.LocalDate.now().toString()) = when {
+        archivedOn.isNotBlank() && date >= archivedOn -> "Archived"
         completedOn.isNotBlank() && date >= completedOn -> "Completed"
         endDateIso.isNotBlank() && date > endDateIso -> "Completed"
         !active -> "Paused"

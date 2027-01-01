@@ -58,10 +58,10 @@ object ExportEngine {
     fun exportMedicinesCsv(context: Context, patientName: String, medicines: List<Medicine>): File {
         val file = outFile(context, "medkeep-meds-${safeName(patientName)}.csv")
         val content = buildString {
-            appendLine("Name,Strength,Form,Dose,Unit,Slots,Instructions,Stock,Refill Threshold,Prescribed By,Status,Start date,Last day,Completed on")
+            appendLine("Name,Strength,Form,Dose,Unit,Slots,Instructions,Stock,Refill Threshold,Prescribed By,Status,Start date,Last day,Completed on,Archived on")
             medicines.forEach { m ->
                 val slots = m.slots.joinToString("|") { it.name }
-                appendLine("\"${esc(m.name)}\",\"${esc(m.strength)}\",\"${esc(m.form)}\",${m.doseAmount},\"${esc(m.unit)}\",\"$slots\",\"${esc(m.instructions)}\",${m.stockCount},${m.refillThreshold},\"${esc(m.prescribedBy)}\",${m.courseStatus()},${m.startDateIso},${m.endDateIso},${m.completedOn}")
+                appendLine("\"${esc(m.name)}\",\"${esc(m.strength)}\",\"${esc(m.form)}\",${m.doseAmount},\"${esc(m.unit)}\",\"$slots\",\"${esc(m.instructions)}\",${m.stockCount},${m.refillThreshold},\"${esc(m.prescribedBy)}\",${m.courseStatus()},${m.startDateIso},${m.endDateIso},${m.completedOn},${m.archivedOn}")
             }
         }
         file.writeText(content, Charsets.UTF_8)

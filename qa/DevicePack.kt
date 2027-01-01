@@ -97,6 +97,18 @@ class DevicePack : Instrumentation() {
                 runCatching { MedKeepBackup.decodeFromJson("""{"format":"medkeep-backup"}""") }.isFailure
             }
             val longList = List(70) { med.copy(name="Example product ${it+1}", instructions=if(it<10) "Synthetic record for layout review" else "Long instruction ".repeat(10)) }
+            test("archive_preserves_history") {
+                val before = save(med.copy(id=0,name="Archive fixture",stockCount=0.0))
+                check(db.markDoseTaken(before,past,am))
+                val oldLogs = db.listAllDoseLogs()
+                val stopped = save(before.copy(archivedOn=day))
+                val restored = MedKeepBackup.decodeFromJson(MedKeepBackup.encodeToJson(db.exportBackup()))
+                val ok = restored.medicines.first { it.id==stopped.id }.courseStatus(day)=="Archived" &&
+                    !read(stopped).current(day) && read(stopped).current(past) && !db.markDoseTaken(stopped,day,am) &&
+                    db.listAllDoseLogs()==oldLogs && read(stopped).stockCount==0.0
+                save(stopped.copy(archivedOn=""))
+                ok && read(stopped).current(day)
+            }
             test("manual_completion") {
                 val finished = save(med.copy(id=0,completedOn=day,symptoms="Fever",purpose="Example",productJson="""{"source":"Test"}"""))
                 read(finished)==finished && !read(finished).current(day) && !db.markDoseTaken(finished,day,am)
@@ -147,7 +159,7 @@ class DevicePack : Instrumentation() {
             test("upgrade_v4") {
                 val old = ctx.openOrCreateDatabase("medkeep.db",0,null)
                 old.use {
-                    listOf("productJson","symptoms","purpose","diagnosis","origin","completedOn").forEach {
+                    listOf("productJson","symptoms","purpose","diagnosis","origin","completedOn","archivedOn").forEach {
                         old.execSQL("ALTER TABLE medicines DROP COLUMN $it")
                     }
                     old.execSQL("ALTER TABLE dose_logs DROP COLUMN deducted")

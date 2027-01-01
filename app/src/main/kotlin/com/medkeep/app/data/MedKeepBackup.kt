@@ -98,6 +98,7 @@ object MedKeepBackup {
                     put("diagnosis",m.diagnosis)
                     put("origin",m.origin)
                     put("completedOn",m.completedOn)
+                    put("archivedOn",m.archivedOn)
                     put("startDateIso",m.startDateIso)
                     put("endDateIso",m.endDateIso)
                     put("notes", m.notes)
@@ -230,6 +231,7 @@ object MedKeepBackup {
                 diagnosis = o.optString("diagnosis"),
                 origin = o.optString("origin"),
                 completedOn = o.optString("completedOn"),
+                archivedOn = o.optString("archivedOn"),
                 startDateIso = o.optString("startDateIso"),
                 endDateIso = o.optString("endDateIso"),
                 notes = o.optString("notes")

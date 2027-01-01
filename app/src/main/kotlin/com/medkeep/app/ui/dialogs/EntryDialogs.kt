@@ -401,6 +401,7 @@ fun MedicineDialog(
                         prescribedBy = prescribedBy.trim(),
                         active = active,
                         completedOn = completed,
+                        archivedOn = initial?.archivedOn.orEmpty(),
                         productJson = com.medkeep.app.data.ProductIndex.decode(product).apply {
                             if (!has("source")) put("source","Manual")
                         }.toString(), symptoms = symptoms.joinToString("|"), purpose = purpose.trim(),

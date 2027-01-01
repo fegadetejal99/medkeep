@@ -6,6 +6,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,9 +38,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.medkeep.app.data.DocumentStorage
 import com.medkeep.app.domain.MedKeepRules
 import com.medkeep.app.model.BloodGroup
@@ -49,6 +53,11 @@ import com.medkeep.app.model.Medicine
 import com.medkeep.app.model.Prescription
 import com.medkeep.app.model.Relationship
 import com.medkeep.app.model.Vaccination
+import com.medkeep.app.ui.components.CollapsibleFormCard
+import com.medkeep.app.ui.components.FormSectionCard
+import com.medkeep.app.ui.components.FullScreenFormDialog
+import com.medkeep.app.ui.components.MedIcons
+import com.medkeep.app.ui.components.stylishFieldColors
 import com.medkeep.app.ui.theme.BorderSubtle
 import com.medkeep.app.ui.theme.RedAlert
 import com.medkeep.app.ui.theme.SlateInk
@@ -77,74 +86,118 @@ fun MemberDialog(
     var ecName by remember(initial) { mutableStateOf(initial?.emergencyContactName ?: "") }
     var ecPhone by remember(initial) { mutableStateOf(initial?.emergencyContactPhone ?: "") }
     var error by remember { mutableStateOf<String?>(null) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (initial == null) "Add Family Member" else "Edit Profile") },
-        text = {
-            Column(
-                modifier = Modifier
-                    .heightIn(max = 420.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedTextField(name, { name = it; error = null }, label = { Text("Name *") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Text("Relationship", style = MaterialTheme.typography.labelMedium)
-                Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Relationship.entries.forEach { rel ->
-                        FilterChip(selected = relationship == rel, onClick = { relationship = rel }, label = { Text(rel.label) })
-                    }
-                }
-                OutlinedTextField(
-                    ageText, { ageText = it.filter(Char::isDigit) },
-                    label = { Text("Age (optional)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Text("Blood Group", style = MaterialTheme.typography.labelMedium)
-                Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    BloodGroup.entries.forEach { bg ->
-                        FilterChip(selected = bloodGroup == bg, onClick = { bloodGroup = bg }, label = { Text(bg.label) })
-                    }
-                }
-                OutlinedTextField(allergies, { allergies = it }, label = { Text("Known Allergies") }, placeholder = { Text("e.g. Penicillin, Peanuts") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(conditions, { conditions = it }, label = { Text("Chronic Conditions") }, placeholder = { Text("e.g. Diabetes, Hypertension") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(doctor, { doctor = it }, label = { Text("Primary Doctor") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(doctorPhone, { doctorPhone = it }, label = { Text("Doctor Phone") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(ecName, { ecName = it }, label = { Text("Emergency Contact Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(ecPhone, { ecPhone = it }, label = { Text("Emergency Contact Phone") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), singleLine = true, modifier = Modifier.fillMaxWidth())
-                if (error != null) Text(error!!, color = RedAlert, style = MaterialTheme.typography.bodySmall)
-            }
-        },
-        confirmButton = {
-            Button(onClick = {
-                if (name.isBlank()) {
-                    error = "Please enter a name."
-                    return@Button
-                }
-                onSave(
-                    FamilyMember(
-                        id = initial?.id ?: 0,
-                        name = name.trim(),
-                        relationship = relationship,
-                        age = ageText.toIntOrNull(),
-                        bloodGroup = bloodGroup,
-                        allergies = allergies.trim(),
-                        chronicConditions = conditions.trim(),
-                        primaryDoctor = doctor.trim(),
-                        doctorPhone = doctorPhone.trim(),
-                        emergencyContactName = ecName.trim(),
-                        emergencyContactPhone = ecPhone.trim(),
-                        notes = initial?.notes ?: ""
-                    )
-                )
-            }) { Text("Save") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    var showContacts by remember { mutableStateOf(doctor.isNotBlank() || ecName.isNotBlank() || ecPhone.isNotBlank()) }
+    val fieldShape = RoundedCornerShape(12.dp)
+    val fieldColors = stylishFieldColors()
+    val chipColors = FilterChipDefaults.filterChipColors(
+        selectedContainerColor = TealContainer,
+        selectedLabelColor = TealDark
     )
+
+    FullScreenFormDialog(
+        title = if (initial == null) "Add Family Member" else "Edit Profile",
+        subtitle = "Medical ID, blood group, allergies & emergency contacts",
+        onDismiss = onDismiss,
+        saveLabel = if (initial == null) "Add Member" else "Save Profile",
+        errorMessage = error,
+        onSave = {
+            if (name.isBlank()) {
+                error = "Please enter a name."
+                return@FullScreenFormDialog
+            }
+            onSave(
+                FamilyMember(
+                    id = initial?.id ?: 0,
+                    name = name.trim(),
+                    relationship = relationship,
+                    age = ageText.toIntOrNull(),
+                    bloodGroup = bloodGroup,
+                    allergies = allergies.trim(),
+                    chronicConditions = conditions.trim(),
+                    primaryDoctor = doctor.trim(),
+                    doctorPhone = doctorPhone.trim(),
+                    emergencyContactName = ecName.trim(),
+                    emergencyContactPhone = ecPhone.trim(),
+                    notes = initial?.notes ?: ""
+                )
+            )
+        }
+    ) {
+        FormSectionCard(title = "Basic Profile", icon = MedIcons.Users) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    name, { name = it; error = null },
+                    label = { Text("Name *") },
+                    singleLine = true, shape = fieldShape, colors = fieldColors,
+                    modifier = Modifier.weight(1.7f)
+                )
+                OutlinedTextField(
+                    ageText, { ageText = it.filter(Char::isDigit).take(3) },
+                    label = { Text("Age") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true, shape = fieldShape, colors = fieldColors,
+                    modifier = Modifier.weight(0.8f)
+                )
+            }
+            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Relationship.entries.forEach { rel ->
+                    FilterChip(
+                        selected = relationship == rel,
+                        onClick = { relationship = rel },
+                        shape = RoundedCornerShape(999.dp),
+                        colors = chipColors,
+                        label = { Text(rel.label, maxLines = 1, softWrap = false) }
+                    )
+                }
+            }
+        }
+        FormSectionCard(title = "Medical ID", icon = MedIcons.Shield) {
+            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                BloodGroup.entries.forEach { bg ->
+                    FilterChip(
+                        selected = bloodGroup == bg,
+                        onClick = { bloodGroup = bg },
+                        shape = RoundedCornerShape(999.dp),
+                        colors = chipColors,
+                        label = { Text(bg.label, maxLines = 1, softWrap = false) }
+                    )
+                }
+            }
+            OutlinedTextField(
+                allergies, { allergies = it },
+                label = { Text("Known Allergies") },
+                placeholder = { Text("e.g. Penicillin, Peanuts") },
+                shape = fieldShape, colors = fieldColors,
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                conditions, { conditions = it },
+                label = { Text("Chronic Conditions") },
+                placeholder = { Text("e.g. Diabetes, Hypertension") },
+                shape = fieldShape, colors = fieldColors,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        CollapsibleFormCard(
+            title = "Doctor & Emergency Contacts",
+            summary = listOf(doctor, ecName).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "Optional phone numbers" },
+            expanded = showContacts,
+            onToggle = { showContacts = !showContacts },
+            icon = MedIcons.Phone
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(doctor, { doctor = it }, label = { Text("Primary Doctor") }, singleLine = true, shape = fieldShape, colors = fieldColors, modifier = Modifier.weight(1f))
+                OutlinedTextField(doctorPhone, { doctorPhone = it }, label = { Text("Phone") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), singleLine = true, shape = fieldShape, colors = fieldColors, modifier = Modifier.weight(1f))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(ecName, { ecName = it }, label = { Text("Emergency Contact") }, singleLine = true, shape = fieldShape, colors = fieldColors, modifier = Modifier.weight(1f))
+                OutlinedTextField(ecPhone, { ecPhone = it }, label = { Text("Phone") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), singleLine = true, shape = fieldShape, colors = fieldColors, modifier = Modifier.weight(1f))
+            }
+        }
+    }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MedicineDialog(
     memberId: Long,
@@ -189,241 +242,304 @@ fun MedicineDialog(
 
     val parsedThresh = thresholdText.toDoubleOrNull() ?: 0.0
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Column {
-                Text(if (initial == null) "Add Medicine" else "Edit Medicine")
-                error?.let { Text(it, color=RedAlert, style=MaterialTheme.typography.bodySmall) }
+    val saveMedicineAction: () -> Unit = saveAction@{
+        if (name.isBlank()) {
+            error = "Please enter a medicine name."
+            return@saveAction
+        }
+        val doseVal = doseText.toDoubleOrNull()
+        val stockVal = stockText.toDoubleOrNull()
+        val threshVal = thresholdText.toDoubleOrNull()
+        if (doseVal == null || !doseVal.isFinite() || doseVal <= 0 || unit.isBlank() || form.isBlank()) {
+            error = "Enter a form, positive dose and administration unit."
+            return@saveAction
+        }
+        if (stockVal == null || !stockVal.isFinite() || stockVal < 0 || threshVal == null || !threshVal.isFinite() || threshVal < 0) {
+            error = "Stock and refill threshold must be zero or more."
+            return@saveAction
+        }
+        if (listOf(start, end).any { it.isNotBlank() && runCatching { LocalDate.parse(it) }.isFailure } || (end.isNotBlank() && end < start)) {
+            error = "Check treatment dates. Use YYYY-MM-DD."
+            return@saveAction
+        }
+        val candidate = Medicine(
+            id = initial?.id ?: 0,
+            memberId = memberId,
+            name = name.trim(),
+            strength = strength.trim(),
+            form = form.trim().ifBlank { "Tablet" },
+            doseAmount = doseVal,
+            unit = unit.trim().ifBlank { "tablets" },
+            slots = DoseSlot.entries.filter { it in selectedSlots },
+            instructions = instructions.trim(),
+            stockCount = stockVal,
+            refillThreshold = threshVal,
+            prescribedBy = prescribedBy.trim(),
+            active = active,
+            completedOn = completed,
+            archivedOn = initial?.archivedOn.orEmpty(),
+            productJson = com.medkeep.app.data.ProductIndex.decode(product).apply {
+                if (!has("source")) put("source", "Manual")
+            }.toString(),
+            symptoms = symptoms.joinToString("|"),
+            purpose = purpose.trim(),
+            diagnosis = diagnosis.trim(),
+            origin = origin,
+            sourcePrescriptionId = rx,
+            startDateIso = start.trim(),
+            endDateIso = end.trim(),
+            treatmentType = when {
+                selectedSlots == setOf(DoseSlot.AS_NEEDED) -> TreatmentType.PRN
+                end.isNotBlank() && end == start -> TreatmentType.ONE_TIME
+                end.isNotBlank() -> TreatmentType.TEMPORARY
+                else -> TreatmentType.REGULAR
+            },
+            notes = notes.trim()
+        )
+        if (saved.any {
+                it.id != candidate.id && it.current() &&
+                    it.name.equals(candidate.name, true) && it.strength.equals(candidate.strength, true) &&
+                    it.form.equals(candidate.form, true)
             }
-        },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 470.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, BorderSubtle),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Medicine Details", style = MaterialTheme.typography.labelLarge, color = TealDark)
-                        OutlinedTextField(
-                            name, {
-                                name = it
-                                if (product.isNotBlank() && com.medkeep.app.data.ProductIndex.decode(product).has("id")) {
-                                    product = ""
-                                    strength = ""
-                                    form = ""
-                                    unit = ""
-                                    doseText = ""
-                                }
-                                error = null
-                            },
-                            label = { Text("Medicine Name *") },
-                            placeholder = { Text("e.g. Medicine name") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        TextButton(onClick={ searching=!searching }) {
-                            Text(if (searching) "Enter manually" else "Search catalog")
-                        }
-                        if (searching) Catalog(name,saved) { item ->
-                            name = item.getString("name")
-                            form = item.optString("form")
-                            strength = item.optString("strength")
-                            product = item.toString()
-                            unit = ""
-                            doseText = ""
-                            searching = false
-                        }
-                        ProductReview(product) { product=it }
-                        Choices(MedicineHistory.units.keys.toList(),listOf(form)) {
-                            if (!form.equals(it,true)) unit=""
-                            form=it
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(strength, { strength = it }, label = { Text("Strength") }, placeholder = { Text("500 mg") }, singleLine = true, modifier = Modifier.weight(1f))
-                            OutlinedTextField(form, { form = it; unit = "" }, label = { Text("Form") }, placeholder = { Text("Tablet") }, singleLine = true, modifier = Modifier.weight(1f))
-                        }
-                        val units = com.medkeep.app.domain.CatalogMatch.units(form,
-                            com.medkeep.app.data.ProductIndex.display(com.medkeep.app.data.ProductIndex.decode(product),"route"))
-                        if (units.isNotEmpty()) Choices(units,listOf(unit)) { unit=it }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(doseText, { doseText = it }, label = { Text("Dose qty") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
-                            OutlinedTextField(unit, { unit = it }, label = { Text("Unit") }, placeholder = { Text("tablets") }, singleLine = true, modifier = Modifier.weight(1f))
-                        }
-                        Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            listOf("After food", "Before food", "With meals", "Empty stomach").forEach { hint ->
-                                FilterChip(
-                                    selected = instructions.equals(hint, ignoreCase = true),
-                                    onClick = { instructions = hint },
-                                    shape = RoundedCornerShape(999.dp),
-                                    label = { Text(hint, maxLines = 1, softWrap = false) },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = TealContainer,
-                                        selectedLabelColor = TealDark
-                                    )
-                                )
-                            }
-                        }
-                    }
-                }
+        ) duplicate = candidate
+        else onSave(candidate)
+    }
 
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, BorderSubtle),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Schedule", style = MaterialTheme.typography.labelLarge, color = TealDark)
-                        Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            DoseSlot.entries.forEach { slot ->
-                                val picked = slot in selectedSlots
-                                FilterChip(
-                                    selected = picked,
-                                    onClick = {
-                                        selectedSlots = if (picked && selectedSlots.size > 1) selectedSlots - slot else selectedSlots + slot
-                                    },
-                                    shape = RoundedCornerShape(999.dp),
-                                    label = { Text(slot.label, maxLines = 1, softWrap = false) },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = TealContainer,
-                                        selectedLabelColor = TealDark
-                                    )
-                                )
-                            }
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text("Enable scheduled tracking", style = MaterialTheme.typography.bodyMedium, color = SlateInk)
-                                Text("Shown during the treatment dates", style = MaterialTheme.typography.bodySmall, color = SlateMuted)
-                            }
-                            Switch(checked = active, onCheckedChange = { active = it })
-                        }
-                    }
-                }
+    var showMoreDetails by remember(initial) { mutableStateOf(false) }
+    var addingCustomSymptom by remember { mutableStateOf(false) }
+    var customSymptomText by remember { mutableStateOf("") }
+    val rememberedSymptoms = remember(existing) {
+        (MedicineHistory.symptoms + existing.flatMap { it.symptoms.split("|") })
+            .map { it.trim() }
+            .filter { it.isNotBlank() }
+            .distinctBy { it.lowercase() }
+    }
+    val fieldColors = com.medkeep.app.ui.components.stylishFieldColors()
+    val fieldShape = RoundedCornerShape(12.dp)
+    val decodedProduct = remember(product) { com.medkeep.app.data.ProductIndex.decode(product) }
 
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = TealSoft.copy(alpha = 0.7f),
-                    border = BorderStroke(1.dp, BorderSubtle),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Stock & Refill Reminder", style = MaterialTheme.typography.labelLarge, color = TealDark)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(stockText, { stockText = it }, label = { Text("Stock left") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
-                            OutlinedTextField(thresholdText, { thresholdText = it }, label = { Text("Refill at (0 = off)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = if (parsedThresh <= 0.0) MaterialTheme.colorScheme.surface else TealContainer
-                        ) {
-                            Text(
-                                text = if (parsedThresh <= 0.0) {
-                                    "Refill reminders OFF"
-                                } else {
-                                    "Remind to refill at ≤ ${MedKeepRules.formatAmount(parsedThresh)} left"
+    FullScreenFormDialog(
+        title = if (initial == null) "Add Medicine" else "Edit Medicine",
+        subtitle = "Search 246k+ Indian & global medicines offline",
+        onDismiss = onDismiss,
+        saveLabel = if (initial == null) "Save Medicine" else "Update Medicine",
+        errorMessage = error,
+        onSave = saveMedicineAction
+    ) {
+        FormSectionCard(title = "Medicine", icon = MedIcons.Pill) {
+            OutlinedTextField(
+                name, {
+                    name = it
+                    if (product.isNotBlank() && decodedProduct.has("id")) {
+                        product = ""
+                        strength = ""
+                        form = ""
+                        unit = ""
+                        doseText = ""
+                    }
+                    error = null
+                },
+                label = { Text("Medicine Name *") },
+                placeholder = { Text("Type Dolo, Pan-D, Crocin…") },
+                trailingIcon = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (name.isNotBlank()) {
+                            TextButton(
+                                onClick = {
+                                    name = ""; product = ""; strength = ""; form = ""; unit = ""; doseText = ""; searching = true
                                 },
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (parsedThresh <= 0.0) SlateMuted else TealDark,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                            )
+                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                            ) {
+                                Text("×", fontSize = 16.sp, color = SlateMuted)
+                            }
+                        }
+                        TextButton(
+                            onClick = { searching = !searching },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                        ) {
+                            Text(if (searching) "Manual" else "Catalog", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TealDark)
+                        }
+                    }
+                },
+                singleLine = true,
+                shape = fieldShape,
+                colors = fieldColors,
+                modifier = Modifier.fillMaxWidth()
+            )
+            if (searching && name.trim().length >= 3) {
+                Catalog(
+                    query = name,
+                    saved = saved,
+                    onManualEntry = { searching = false }
+                ) { item ->
+                    name = item.getString("name")
+                    form = item.optString("form")
+                    strength = item.optString("strength")
+                    product = item.toString()
+                    unit = ""
+                    doseText = ""
+                    searching = false
+                }
+            }
+            val selectedRoute = com.medkeep.app.data.ProductIndex.display(decodedProduct, "route")
+            val summaryTags = listOf(form, strength, selectedRoute).filter { it.isNotBlank() }
+            if (summaryTags.isNotEmpty() && !searching) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    summaryTags.forEach { tag ->
+                        Surface(shape = RoundedCornerShape(6.dp), color = TealSoft) {
+                            Text(tag, color = TealDark, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
                         }
                     }
                 }
-
-                if (initial != null) {
-                    FilterChip(completed.isNotEmpty(),{
-                        completed = if (completed.isEmpty()) LocalDate.now().toString() else ""
-                    },label={Text(if(completed.isEmpty()) "Mark course completed" else "Completed $completed · Undo")})
-                }
-                Text("Treatment dates", style=MaterialTheme.typography.titleMedium)
-                OutlinedTextField(start,{start=it},label={Text("Start · YYYY-MM-DD")})
-                OutlinedTextField(end,{end=it},label={Text("Last day · YYYY-MM-DD")})
-                Text("Why are you taking this medicine?",style=MaterialTheme.typography.titleMedium)
-                Choices(MedicineHistory.symptoms,symptoms) { symptoms=if(it in symptoms) symptoms-it else symptoms+it }
-                OutlinedTextField(purpose,{purpose=it},label={Text("Reason (optional)")})
-                OutlinedTextField(diagnosis,{diagnosis=it},label={Text("Recorded diagnosis (optional)")})
-                Choices(listOf("Prescribed","Self-reported"),listOf(origin)) { origin=if(origin==it) "" else it }
-                if (prescriptions.isNotEmpty()) Text("Link a prescription")
-                prescriptions.filter { it.memberId==memberId }.forEach { p ->
-                    FilterChip(rx==p.id,{rx=if(rx==p.id) null else p.id},label={Text("${p.dateIso} · ${p.doctorName}")})
-                }
-                OutlinedTextField(prescribedBy, { prescribedBy = it }, label = { Text("Prescribed by (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(notes, { notes = it }, label = { Text("Notes (optional)") }, modifier = Modifier.fillMaxWidth())
-                if (error != null) Text(error!!, color = RedAlert, style = MaterialTheme.typography.bodySmall)
             }
-        },
-        confirmButton = {
-            Button(onClick = {
-                if (name.isBlank()) {
-                    error = "Please enter a medicine name."
-                    return@Button
-                }
-                val doseVal = doseText.toDoubleOrNull()
-                val stockVal = stockText.toDoubleOrNull()
-                val threshVal = thresholdText.toDoubleOrNull()
-                if (doseVal == null || !doseVal.isFinite() || doseVal <= 0 || unit.isBlank() || form.isBlank()) {
-                    error = "Enter a form, positive dose and administration unit."
-                    return@Button
-                }
-                if (stockVal == null || !stockVal.isFinite() || stockVal < 0 || threshVal == null || !threshVal.isFinite() || threshVal < 0) {
-                    error = "Stock and refill threshold must be zero or more."
-                    return@Button
-                }
-                if (listOf(start,end).any { it.isNotBlank() && runCatching { LocalDate.parse(it) }.isFailure } || (end.isNotBlank() && end < start)) {
-                    error = "Check treatment dates. Use YYYY-MM-DD."
-                    return@Button
-                }
-                val candidate = Medicine(
-                        id = initial?.id ?: 0,
-                        memberId = memberId,
-                        name = name.trim(),
-                        strength = strength.trim(),
-                        form = form.trim().ifBlank { "Tablet" },
-                        doseAmount = doseVal,
-                        unit = unit.trim().ifBlank { "tablets" },
-                        slots = DoseSlot.entries.filter { it in selectedSlots },
-                        instructions = instructions.trim(),
-                        stockCount = stockVal,
-                        refillThreshold = threshVal,
-                        prescribedBy = prescribedBy.trim(),
-                        active = active,
-                        completedOn = completed,
-                        archivedOn = initial?.archivedOn.orEmpty(),
-                        productJson = com.medkeep.app.data.ProductIndex.decode(product).apply {
-                            if (!has("source")) put("source","Manual")
-                        }.toString(), symptoms = symptoms.joinToString("|"), purpose = purpose.trim(),
-                        diagnosis = diagnosis.trim(), origin = origin, sourcePrescriptionId = rx,
-                        startDateIso = start.trim(), endDateIso = end.trim(),
-                        treatmentType = when {
-                            selectedSlots == setOf(DoseSlot.AS_NEEDED) -> TreatmentType.PRN
-                            end.isNotBlank() && end == start -> TreatmentType.ONE_TIME
-                            end.isNotBlank() -> TreatmentType.TEMPORARY
-                            else -> TreatmentType.REGULAR
+            Choices(MedicineHistory.units.keys.toList(), listOf(form)) {
+                if (!form.equals(it, true)) unit = ""
+                form = it
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(strength, { strength = it }, label = { Text("Strength") }, placeholder = { Text("500 mg / 120 mg/5 mL") }, singleLine = true, shape = fieldShape, colors = fieldColors, modifier = Modifier.weight(1f))
+                OutlinedTextField(form, { form = it; unit = "" }, label = { Text("Form") }, placeholder = { Text("Tablet") }, singleLine = true, shape = fieldShape, colors = fieldColors, modifier = Modifier.weight(1f))
+            }
+            val units = com.medkeep.app.domain.CatalogMatch.units(form, selectedRoute)
+            if (units.isNotEmpty()) Choices(units, listOf(unit)) { unit = it }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(doseText, { doseText = it }, label = { Text("Dose qty") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, shape = fieldShape, colors = fieldColors, modifier = Modifier.weight(1f))
+                OutlinedTextField(unit, { unit = it }, label = { Text("Unit") }, placeholder = { Text("tablets / mL") }, singleLine = true, shape = fieldShape, colors = fieldColors, modifier = Modifier.weight(1f))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(start, { start = it }, label = { Text("Start date") }, placeholder = { Text("YYYY-MM-DD") }, singleLine = true, shape = fieldShape, colors = fieldColors, modifier = Modifier.weight(1f))
+                OutlinedTextField(end, { end = it }, label = { Text("End date") }, placeholder = { Text("Optional") }, singleLine = true, shape = fieldShape, colors = fieldColors, modifier = Modifier.weight(1f))
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                DoseSlot.entries.forEach { slot ->
+                    val picked = slot in selectedSlots
+                    FilterChip(
+                        selected = picked,
+                        onClick = {
+                            selectedSlots = if (picked && selectedSlots.size > 1) selectedSlots - slot else selectedSlots + slot
                         },
-                        notes = notes.trim()
+                        shape = RoundedCornerShape(999.dp),
+                        label = { Text(slot.label, maxLines = 1, softWrap = false, fontSize = 12.sp) },
+                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = TealContainer, selectedLabelColor = TealDark)
                     )
-                if (saved.any { it.id != candidate.id && it.current() &&
-                    it.name.equals(candidate.name,true) && it.strength.equals(candidate.strength,true) &&
-                    it.form.equals(candidate.form,true) }) duplicate = candidate
-                else onSave(candidate)
-            }) { Text("Save", maxLines = 1, softWrap = false) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", maxLines = 1, softWrap = false) } }
-    )
+                }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                listOf("After food", "Before food", "With meals", "Empty stomach").forEach { hint ->
+                    FilterChip(
+                        selected = instructions.equals(hint, ignoreCase = true),
+                        onClick = { instructions = hint },
+                        shape = RoundedCornerShape(999.dp),
+                        label = { Text(hint, maxLines = 1, softWrap = false, fontSize = 12.sp) },
+                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = TealContainer, selectedLabelColor = TealDark)
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Track on Today's schedule", style = MaterialTheme.typography.bodyMedium, color = SlateInk)
+                    Text("Active reminders during treatment dates", style = MaterialTheme.typography.bodySmall, color = SlateMuted)
+                }
+                Switch(checked = active, onCheckedChange = { active = it })
+            }
+        }
+
+        FormSectionCard(title = "Taken for", icon = MedIcons.Edit) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                rememberedSymptoms.forEach { sym ->
+                    val picked = symptoms.any { it.equals(sym, ignoreCase = true) }
+                    FilterChip(
+                        selected = picked,
+                        onClick = {
+                            symptoms = if (picked) symptoms.filterNot { it.equals(sym, ignoreCase = true) } else symptoms + sym
+                        },
+                        shape = RoundedCornerShape(999.dp),
+                        label = { Text(sym, maxLines = 1, softWrap = false, fontSize = 12.sp) },
+                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = TealContainer, selectedLabelColor = TealDark)
+                    )
+                }
+                FilterChip(
+                    selected = addingCustomSymptom,
+                    onClick = { addingCustomSymptom = !addingCustomSymptom },
+                    shape = RoundedCornerShape(999.dp),
+                    label = { Text("+ Add", maxLines = 1, softWrap = false, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+                )
+            }
+            if (addingCustomSymptom) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(
+                        customSymptomText, { customSymptomText = it },
+                        label = { Text("Custom symptom") },
+                        singleLine = true, shape = fieldShape, colors = fieldColors,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Button(
+                        onClick = {
+                            val cleaned = customSymptomText.trim()
+                            if (cleaned.isNotBlank() && symptoms.none { it.equals(cleaned, true) }) {
+                                symptoms = symptoms + cleaned
+                            }
+                            customSymptomText = ""
+                            addingCustomSymptom = false
+                        },
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                    ) { Text("Add", fontSize = 12.sp) }
+                }
+            }
+            OutlinedTextField(
+                purpose, { purpose = it },
+                label = { Text("Description (optional)") },
+                placeholder = { Text("Describe symptoms or reason…") },
+                singleLine = true, shape = fieldShape, colors = fieldColors,
+                modifier = Modifier.fillMaxWidth()
+            )
+            val memberRx = prescriptions.filter { it.memberId == memberId }
+            if (memberRx.isNotEmpty()) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    memberRx.take(6).forEach { p ->
+                        FilterChip(
+                            selected = rx == p.id,
+                            onClick = { rx = if (rx == p.id) null else p.id },
+                            shape = RoundedCornerShape(999.dp),
+                            label = { Text("Rx: ${p.doctorName} · ${p.dateIso}", fontSize = 11.sp, maxLines = 1) },
+                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = TealContainer, selectedLabelColor = TealDark)
+                        )
+                    }
+                }
+            }
+        }
+
+        CollapsibleFormCard(
+            title = "Medicine details",
+            summary = "Stock, refill, generic/manufacturer, prescriber & notes",
+            expanded = showMoreDetails,
+            onToggle = { showMoreDetails = !showMoreDetails },
+            icon = MedIcons.Folder
+        ) {
+            if (product.isNotBlank()) ProductReview(product) { product = it }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(stockText, { stockText = it }, label = { Text("Stock left") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, shape = fieldShape, colors = fieldColors, modifier = Modifier.weight(1f))
+                OutlinedTextField(thresholdText, { thresholdText = it }, label = { Text("Refill at (0 = off)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, shape = fieldShape, colors = fieldColors, modifier = Modifier.weight(1f))
+            }
+            if (initial != null) {
+                FilterChip(
+                    selected = completed.isNotEmpty(),
+                    onClick = { completed = if (completed.isEmpty()) LocalDate.now().toString() else "" },
+                    shape = RoundedCornerShape(999.dp),
+                    label = { Text(if (completed.isEmpty()) "Mark course completed" else "Completed $completed · Undo") }
+                )
+            }
+            OutlinedTextField(diagnosis, { diagnosis = it }, label = { Text("Diagnosis (optional)") }, singleLine = true, shape = fieldShape, colors = fieldColors, modifier = Modifier.fillMaxWidth())
+            Choices(listOf("Prescribed", "Self-reported"), listOf(origin)) { origin = if (origin == it) "" else it }
+            OutlinedTextField(prescribedBy, { prescribedBy = it }, label = { Text("Prescribed by (optional)") }, singleLine = true, shape = fieldShape, colors = fieldColors, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(notes, { notes = it }, label = { Text("Notes (optional)") }, shape = fieldShape, colors = fieldColors, modifier = Modifier.fillMaxWidth())
+        }
+    }
 }
 
 @Composable
@@ -490,7 +606,14 @@ fun PrescriptionDialog(
     var selectedSymptoms by remember(initial) { mutableStateOf(emptySet<String>()) }
     var rxMedicines by remember(initial) { mutableStateOf(listOf<PrescriptionMedicineDraft>()) }
     var addToActive by remember(initial) { mutableStateOf((initial?.dateIso ?: todayIso) >= todayIso) }
+    var showNotesAttach by remember { mutableStateOf(notes.isNotBlank() || attachName.isNotBlank()) }
     var error by remember { mutableStateOf<String?>(null) }
+    val fieldShape = RoundedCornerShape(12.dp)
+    val fieldColors = stylishFieldColors()
+    val chipColors = FilterChipDefaults.filterChipColors(
+        selectedContainerColor = TealContainer,
+        selectedLabelColor = TealDark
+    )
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -502,204 +625,210 @@ fun PrescriptionDialog(
         }
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (initial == null) "Add Prescription" else "Edit Prescription") },
-        text = {
-            Column(
-                modifier = Modifier
-                    .heightIn(max = 460.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedTextField(doctor, { doctor = it; error = null }, label = { Text("Doctor Name *") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(clinic, { clinic = it }, label = { Text("Clinic / Hospital") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(dateIso, { dateIso = it }, label = { Text("Date (YYYY-MM-DD)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(diagnosis, { diagnosis = it }, label = { Text("Diagnosis / Reason") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+    FullScreenFormDialog(
+        title = if (initial == null) "Add Prescription" else "Edit Prescription",
+        subtitle = "Link symptoms & medicines for instant future recall",
+        onDismiss = onDismiss,
+        saveLabel = if (initial == null) "Save Prescription" else "Update Prescription",
+        errorMessage = error,
+        onSave = {
+            if (doctor.isBlank()) {
+                error = "Please enter the doctor name."
+                return@FullScreenFormDialog
+            }
+            val finalDate = dateIso.trim().ifBlank { todayIso }
+            val symptomsCsv = selectedSymptoms.joinToString("|")
+            val combinedDiagnosis = listOf(diagnosis.trim(), selectedSymptoms.joinToString(", "))
+                .filter { it.isNotBlank() }
+                .distinct()
+                .joinToString(" · ")
+            val rx = (initial ?: Prescription(memberId = memberId, doctorName = "", dateIso = "")).copy(
+                id = initial?.id ?: 0,
+                memberId = memberId,
+                doctorName = doctor.trim(),
+                clinicName = clinic.trim(),
+                dateIso = finalDate,
+                diagnosis = combinedDiagnosis,
+                notes = notes.trim(),
+                attachmentPath = attachPath,
+                attachmentName = attachName
+            )
+            val validMeds = rxMedicines.filter { it.name.isNotBlank() }.map { draft ->
+                Medicine(
+                    memberId = memberId,
+                    name = draft.name.trim(),
+                    strength = draft.strength.trim(),
+                    form = "Tablet",
+                    doseAmount = 1.0,
+                    unit = "tablet",
+                    slots = listOf(DoseSlot.AS_NEEDED),
+                    instructions = draft.instructions.trim(),
+                    stockCount = 0.0,
+                    refillThreshold = 0.0,
+                    prescribedBy = doctor.trim(),
+                    notes = "",
+                    startDateIso = finalDate,
+                    archivedOn = if (addToActive) "" else todayIso,
+                    symptoms = symptomsCsv,
+                    diagnosis = combinedDiagnosis,
+                    origin = "Prescribed"
+                )
+            }
+            if (initial == null && onSaveWithMedicines != null && validMeds.isNotEmpty()) {
+                onSaveWithMedicines(rx, validMeds)
+            } else {
+                onSave(rx)
+            }
+        }
+    ) {
+        FormSectionCard(title = "Doctor & Visit", icon = MedIcons.Folder) {
+            OutlinedTextField(doctor, { doctor = it; error = null }, label = { Text("Doctor Name *") }, singleLine = true, shape = fieldShape, colors = fieldColors, modifier = Modifier.fillMaxWidth())
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(clinic, { clinic = it }, label = { Text("Clinic / Hospital") }, singleLine = true, shape = fieldShape, colors = fieldColors, modifier = Modifier.weight(1.2f))
+                OutlinedTextField(dateIso, { dateIso = it }, label = { Text("Date") }, placeholder = { Text("YYYY-MM-DD") }, singleLine = true, shape = fieldShape, colors = fieldColors, modifier = Modifier.weight(1f))
+            }
+            OutlinedTextField(diagnosis, { diagnosis = it }, label = { Text("Diagnosis / Reason") }, singleLine = true, shape = fieldShape, colors = fieldColors, modifier = Modifier.fillMaxWidth())
+        }
 
-                // Multi-select symptom chips so future symptom recall works automatically
-                Text("Symptoms (for future recall)", style = MaterialTheme.typography.labelSmall, color = SlateMuted)
+        FormSectionCard(title = "Symptoms & Medicines", icon = MedIcons.Pill) {
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                com.medkeep.app.domain.MedicineHistory.symptoms.forEach { symptom ->
+                    val selected = symptom in selectedSymptoms
+                    FilterChip(
+                        selected = selected,
+                        onClick = {
+                            selectedSymptoms = if (selected) selectedSymptoms - symptom else selectedSymptoms + symptom
+                        },
+                        shape = RoundedCornerShape(999.dp),
+                        colors = chipColors,
+                        label = { Text(symptom, maxLines = 1, softWrap = false) }
+                    )
+                }
+            }
+
+            if (initial == null && onSaveWithMedicines != null) {
                 Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    com.medkeep.app.domain.MedicineHistory.symptoms.forEach { symptom ->
-                        val selected = symptom in selectedSymptoms
-                        FilterChip(
-                            selected = selected,
-                            onClick = {
-                                selectedSymptoms = if (selected) selectedSymptoms - symptom else selectedSymptoms + symptom
-                            },
-                            label = { Text(symptom, maxLines = 1, softWrap = false) }
-                        )
+                    Text("Medicines prescribed", style = MaterialTheme.typography.labelSmall, color = SlateMuted)
+                    TextButton(
+                        onClick = { rxMedicines = rxMedicines + PrescriptionMedicineDraft() },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                    ) {
+                        Text("+ Add medicine", color = TealDark, fontWeight = FontWeight.SemiBold)
                     }
                 }
-
-                // Inline medicines prescribed (links directly to this prescription for recall)
-                if (initial == null && onSaveWithMedicines != null) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                rxMedicines.forEachIndexed { idx, draft ->
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = TealSoft.copy(alpha = 0.65f),
+                        border = BorderStroke(1.dp, BorderSubtle),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Medicines prescribed", style = MaterialTheme.typography.labelSmall, color = SlateMuted)
-                        TextButton(
-                            onClick = { rxMedicines = rxMedicines + PrescriptionMedicineDraft() },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
-                        ) {
-                            Text("+ Add medicine")
-                        }
-                    }
-                    rxMedicines.forEachIndexed { idx, draft ->
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = TealSoft.copy(alpha = 0.65f),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    OutlinedTextField(
-                                        value = draft.name,
-                                        onValueChange = { v ->
-                                            rxMedicines = rxMedicines.toMutableList().apply { this[idx] = draft.copy(name = v) }
-                                        },
-                                        label = { Text("Medicine name") },
-                                        singleLine = true,
-                                        modifier = Modifier.weight(1.4f)
-                                    )
-                                    OutlinedTextField(
-                                        value = draft.strength,
-                                        onValueChange = { v ->
-                                            rxMedicines = rxMedicines.toMutableList().apply { this[idx] = draft.copy(strength = v) }
-                                        },
-                                        label = { Text("Strength") },
-                                        singleLine = true,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
-                                Row(horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                                    OutlinedTextField(
-                                        value = draft.instructions,
-                                        onValueChange = { v ->
-                                            rxMedicines = rxMedicines.toMutableList().apply { this[idx] = draft.copy(instructions = v) }
-                                        },
-                                        label = { Text("Dose / instructions (optional)") },
-                                        singleLine = true,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    TextButton(onClick = {
-                                        rxMedicines = rxMedicines.toMutableList().apply { removeAt(idx) }
-                                    }) {
-                                        Text("Remove", color = RedAlert, maxLines = 1, softWrap = false)
-                                    }
+                        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                OutlinedTextField(
+                                    value = draft.name,
+                                    onValueChange = { v ->
+                                        rxMedicines = rxMedicines.toMutableList().apply { this[idx] = draft.copy(name = v) }
+                                    },
+                                    label = { Text("Medicine name") },
+                                    singleLine = true, shape = fieldShape, colors = fieldColors,
+                                    modifier = Modifier.weight(1.4f)
+                                )
+                                OutlinedTextField(
+                                    value = draft.strength,
+                                    onValueChange = { v ->
+                                        rxMedicines = rxMedicines.toMutableList().apply { this[idx] = draft.copy(strength = v) }
+                                    },
+                                    label = { Text("Strength") },
+                                    singleLine = true, shape = fieldShape, colors = fieldColors,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                OutlinedTextField(
+                                    value = draft.instructions,
+                                    onValueChange = { v ->
+                                        rxMedicines = rxMedicines.toMutableList().apply { this[idx] = draft.copy(instructions = v) }
+                                    },
+                                    label = { Text("Dose / instructions") },
+                                    singleLine = true, shape = fieldShape, colors = fieldColors,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TextButton(onClick = {
+                                    rxMedicines = rxMedicines.toMutableList().apply { removeAt(idx) }
+                                }) {
+                                    Text("Remove", color = RedAlert, maxLines = 1, softWrap = false)
                                 }
                             }
                         }
                     }
-                    if (rxMedicines.any { it.name.isNotBlank() }) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            androidx.compose.material3.Checkbox(
-                                checked = addToActive,
-                                onCheckedChange = { addToActive = it }
-                            )
-                            Text(
-                                text = "Also track on Today's active schedule",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = SlateInk
-                            )
-                        }
+                }
+                if (rxMedicines.any { it.name.isNotBlank() }) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        androidx.compose.material3.Checkbox(
+                            checked = addToActive,
+                            onCheckedChange = { addToActive = it }
+                        )
+                        Text(
+                            text = "Also track on Today's active schedule",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = SlateInk
+                        )
                     }
                 }
+            }
+        }
 
-                OutlinedTextField(notes, { notes = it }, label = { Text("Notes") }, modifier = Modifier.fillMaxWidth())
-                OutlinedButton(
-                    onClick = { picker.launch(arrayOf("application/pdf", "image/*")) },
-                    modifier = Modifier.fillMaxWidth()
+        CollapsibleFormCard(
+            title = "Notes & Attachment",
+            summary = if (attachName.isNotBlank()) attachName else if (notes.isNotBlank()) notes else "Attach PDF, photo, or notes",
+            expanded = showNotesAttach,
+            onToggle = { showNotesAttach = !showNotesAttach },
+            icon = MedIcons.Edit
+        ) {
+            OutlinedTextField(notes, { notes = it }, label = { Text("Notes") }, shape = fieldShape, colors = fieldColors, modifier = Modifier.fillMaxWidth())
+            OutlinedButton(
+                onClick = { picker.launch(arrayOf("application/pdf", "image/*")) },
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = if (attachName.isBlank()) "Attach PDF or Photo" else "Change: $attachName",
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (attachName.isNotBlank()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = if (attachName.isBlank()) "Attach PDF or Photo" else "Change: $attachName",
+                        text = attachName,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SlateMuted,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
-                }
-                if (attachName.isNotBlank()) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = attachName,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = SlateMuted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
-                        TextButton(onClick = { attachPath = ""; attachName = "" }) {
-                            Text("Remove", color = RedAlert, maxLines = 1, softWrap = false)
-                        }
+                    TextButton(onClick = { attachPath = ""; attachName = "" }) {
+                        Text("Remove", color = RedAlert, maxLines = 1, softWrap = false)
                     }
                 }
-                if (error != null) Text(error!!, color = RedAlert, style = MaterialTheme.typography.bodySmall)
             }
-        },
-        confirmButton = {
-            Button(onClick = {
-                if (doctor.isBlank()) {
-                    error = "Please enter the doctor name."
-                    return@Button
-                }
-                val finalDate = dateIso.trim().ifBlank { todayIso }
-                val symptomsCsv = selectedSymptoms.joinToString("|")
-                val combinedDiagnosis = listOf(diagnosis.trim(), selectedSymptoms.joinToString(", "))
-                    .filter { it.isNotBlank() }
-                    .distinct()
-                    .joinToString(" · ")
-                val rx = (initial ?: Prescription(memberId = memberId, doctorName = "", dateIso = "")).copy(
-                    id = initial?.id ?: 0,
-                    memberId = memberId,
-                    doctorName = doctor.trim(),
-                    clinicName = clinic.trim(),
-                    dateIso = finalDate,
-                    diagnosis = combinedDiagnosis,
-                    notes = notes.trim(),
-                    attachmentPath = attachPath,
-                    attachmentName = attachName
-                )
-                val validMeds = rxMedicines.filter { it.name.isNotBlank() }.map { draft ->
-                    Medicine(
-                        memberId = memberId,
-                        name = draft.name.trim(),
-                        strength = draft.strength.trim(),
-                        form = "Tablet",
-                        doseAmount = 1.0,
-                        unit = "tablet",
-                        slots = listOf(DoseSlot.AS_NEEDED),
-                        instructions = draft.instructions.trim(),
-                        stockCount = 0.0,
-                        refillThreshold = 0.0,
-                        prescribedBy = doctor.trim(),
-                        notes = "",
-                        startDateIso = finalDate,
-                        archivedOn = if (addToActive) "" else todayIso,
-                        symptoms = symptomsCsv,
-                        diagnosis = combinedDiagnosis,
-                        origin = "Prescribed"
-                    )
-                }
-                if (initial == null && onSaveWithMedicines != null && validMeds.isNotEmpty()) {
-                    onSaveWithMedicines(rx, validMeds)
-                } else {
-                    onSave(rx)
-                }
-            }) { Text("Save") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
-    )
+        }
+    }
 }
 
 @Composable
@@ -728,74 +857,98 @@ fun LabReportDialog(
         }
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (initial == null) "Add Lab Report" else "Edit Lab Report") },
-        text = {
-            Column(
-                modifier = Modifier
-                    .heightIn(max = 420.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+    val fieldShape = RoundedCornerShape(12.dp)
+    val fieldColors = stylishFieldColors()
+
+    FullScreenFormDialog(
+        title = if (initial == null) "Add Lab Report" else "Edit Lab Report",
+        subtitle = "Store test values & attach PDF or photo",
+        onDismiss = onDismiss,
+        saveLabel = if (initial == null) "Save Report" else "Update Report",
+        errorMessage = error,
+        onSave = {
+            if (testName.isBlank()) {
+                error = "Please enter a test name."
+                return@FullScreenFormDialog
+            }
+            onSave(
+                LabReport(
+                    id = initial?.id ?: 0,
+                    memberId = memberId,
+                    testName = testName.trim(),
+                    labName = labName.trim(),
+                    dateIso = dateIso.trim().ifBlank { LocalDate.now().toString() },
+                    keyFindings = findings.trim(),
+                    attachmentPath = attachPath,
+                    attachmentName = attachName
+                )
+            )
+        }
+    ) {
+        FormSectionCard(title = "Test Details", icon = MedIcons.Folder) {
+            OutlinedTextField(
+                testName, { testName = it; error = null },
+                label = { Text("Test Name *") },
+                placeholder = { Text("e.g. HbA1c, CBC") },
+                singleLine = true, shape = fieldShape, colors = fieldColors,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    labName, { labName = it },
+                    label = { Text("Lab Name") },
+                    singleLine = true, shape = fieldShape, colors = fieldColors,
+                    modifier = Modifier.weight(1.2f)
+                )
+                OutlinedTextField(
+                    dateIso, { dateIso = it },
+                    label = { Text("Date") },
+                    placeholder = { Text("YYYY-MM-DD") },
+                    singleLine = true, shape = fieldShape, colors = fieldColors,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+        FormSectionCard(title = "Findings & File", icon = MedIcons.Edit) {
+            OutlinedTextField(
+                findings, { findings = it },
+                label = { Text("Key Findings / Values") },
+                placeholder = { Text("e.g. HbA1c 6.1%, Vitamin D 28 ng/mL") },
+                shape = fieldShape, colors = fieldColors,
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedButton(
+                onClick = { picker.launch(arrayOf("application/pdf", "image/*")) },
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                OutlinedTextField(testName, { testName = it; error = null }, label = { Text("Test Name *") }, placeholder = { Text("e.g. HbA1c, CBC") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(labName, { labName = it }, label = { Text("Lab Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(dateIso, { dateIso = it }, label = { Text("Date (YYYY-MM-DD)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(findings, { findings = it }, label = { Text("Key Findings / Values") }, modifier = Modifier.fillMaxWidth())
-                OutlinedButton(
-                    onClick = { picker.launch(arrayOf("application/pdf", "image/*")) },
-                    modifier = Modifier.fillMaxWidth()
+                Text(
+                    text = if (attachName.isBlank()) "Attach Lab PDF or Image" else "Change: $attachName",
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (attachName.isNotBlank()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = if (attachName.isBlank()) "Attach Lab PDF or Image" else "Change: $attachName",
+                        text = attachName,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SlateMuted,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
-                }
-                if (attachName.isNotBlank()) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = attachName,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = SlateMuted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
-                        TextButton(onClick = { attachPath = ""; attachName = "" }) {
-                            Text("Remove", color = RedAlert, maxLines = 1, softWrap = false)
-                        }
+                    TextButton(onClick = { attachPath = ""; attachName = "" }) {
+                        Text("Remove", color = RedAlert, maxLines = 1, softWrap = false)
                     }
                 }
-                if (error != null) Text(error!!, color = RedAlert, style = MaterialTheme.typography.bodySmall)
             }
-        },
-        confirmButton = {
-            Button(onClick = {
-                if (testName.isBlank()) {
-                    error = "Please enter a test name."
-                    return@Button
-                }
-                onSave(
-                    LabReport(
-                        id = initial?.id ?: 0,
-                        memberId = memberId,
-                        testName = testName.trim(),
-                        labName = labName.trim(),
-                        dateIso = dateIso.trim().ifBlank { LocalDate.now().toString() },
-                        keyFindings = findings.trim(),
-                        attachmentPath = attachPath,
-                        attachmentName = attachName
-                    )
-                )
-            }) { Text("Save") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
-    )
+        }
+    }
 }
 
 @Composable
@@ -811,49 +964,89 @@ fun VaccinationDialog(
     var nextDueDate by remember(initial) { mutableStateOf(initial?.nextDueDateIso ?: "") }
     var facility by remember(initial) { mutableStateOf(initial?.facility ?: "") }
     var notes by remember(initial) { mutableStateOf(initial?.notes ?: "") }
+    var showExtra by remember { mutableStateOf(nextDueDate.isNotBlank() || facility.isNotBlank() || notes.isNotBlank()) }
     var error by remember { mutableStateOf<String?>(null) }
+    val fieldShape = RoundedCornerShape(12.dp)
+    val fieldColors = stylishFieldColors()
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (initial == null) "Add Vaccination" else "Edit Vaccination") },
-        text = {
-            Column(
-                modifier = Modifier
-                    .heightIn(max = 420.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedTextField(vaccineName, { vaccineName = it; error = null }, label = { Text("Vaccine Name *") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(doseLabel, { doseLabel = it }, label = { Text("Dose Label") }, placeholder = { Text("Dose 1 / Booster") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(givenDate, { givenDate = it }, label = { Text("Given Date (YYYY-MM-DD)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(nextDueDate, { nextDueDate = it }, label = { Text("Next Due Date (optional)") }, placeholder = { Text("YYYY-MM-DD") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(facility, { facility = it }, label = { Text("Clinic / Hospital") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(notes, { notes = it }, label = { Text("Notes") }, modifier = Modifier.fillMaxWidth())
-                if (error != null) Text(error!!, color = RedAlert, style = MaterialTheme.typography.bodySmall)
+    FullScreenFormDialog(
+        title = if (initial == null) "Add Vaccination" else "Edit Vaccination",
+        subtitle = "Track doses & optional next-due reminders",
+        onDismiss = onDismiss,
+        saveLabel = if (initial == null) "Save Vaccine" else "Update Vaccine",
+        errorMessage = error,
+        onSave = {
+            if (vaccineName.isBlank()) {
+                error = "Please enter a vaccine name."
+                return@FullScreenFormDialog
             }
-        },
-        confirmButton = {
-            Button(onClick = {
-                if (vaccineName.isBlank()) {
-                    error = "Please enter a vaccine name."
-                    return@Button
-                }
-                onSave(
-                    Vaccination(
-                        id = initial?.id ?: 0,
-                        memberId = memberId,
-                        vaccineName = vaccineName.trim(),
-                        doseLabel = doseLabel.trim().ifBlank { "Dose 1" },
-                        givenDateIso = givenDate.trim().ifBlank { LocalDate.now().toString() },
-                        nextDueDateIso = nextDueDate.trim(),
-                        facility = facility.trim(),
-                        notes = notes.trim()
-                    )
+            onSave(
+                Vaccination(
+                    id = initial?.id ?: 0,
+                    memberId = memberId,
+                    vaccineName = vaccineName.trim(),
+                    doseLabel = doseLabel.trim().ifBlank { "Dose 1" },
+                    givenDateIso = givenDate.trim().ifBlank { LocalDate.now().toString() },
+                    nextDueDateIso = nextDueDate.trim(),
+                    facility = facility.trim(),
+                    notes = notes.trim()
                 )
-            }) { Text("Save") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
-    )
+            )
+        }
+    ) {
+        FormSectionCard(title = "Vaccine Details", icon = MedIcons.Shield) {
+            OutlinedTextField(
+                vaccineName, { vaccineName = it; error = null },
+                label = { Text("Vaccine Name *") },
+                placeholder = { Text("e.g. Influenza, Tdap") },
+                singleLine = true, shape = fieldShape, colors = fieldColors,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    doseLabel, { doseLabel = it },
+                    label = { Text("Dose Label") },
+                    placeholder = { Text("Dose 1 / Booster") },
+                    singleLine = true, shape = fieldShape, colors = fieldColors,
+                    modifier = Modifier.weight(1f)
+                )
+                OutlinedTextField(
+                    givenDate, { givenDate = it },
+                    label = { Text("Given Date") },
+                    placeholder = { Text("YYYY-MM-DD") },
+                    singleLine = true, shape = fieldShape, colors = fieldColors,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+        CollapsibleFormCard(
+            title = "Next Due & Notes",
+            summary = listOf(nextDueDate, facility).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "Reminder date, clinic, notes" },
+            expanded = showExtra,
+            onToggle = { showExtra = !showExtra },
+            icon = MedIcons.Calendar
+        ) {
+            OutlinedTextField(
+                nextDueDate, { nextDueDate = it },
+                label = { Text("Next Due Date (optional)") },
+                placeholder = { Text("YYYY-MM-DD") },
+                singleLine = true, shape = fieldShape, colors = fieldColors,
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                facility, { facility = it },
+                label = { Text("Clinic / Hospital") },
+                singleLine = true, shape = fieldShape, colors = fieldColors,
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                notes, { notes = it },
+                label = { Text("Notes") },
+                shape = fieldShape, colors = fieldColors,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
 }
 
 @Composable

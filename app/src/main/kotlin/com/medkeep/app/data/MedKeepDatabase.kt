@@ -24,6 +24,7 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
     override fun onConfigure(db: SQLiteDatabase) {
         super.onConfigure(db)
         db.setForeignKeyConstraintsEnabled(true)
+        db.enableWriteAheadLogging()
     }
 
     override fun onCreate(db: SQLiteDatabase) {

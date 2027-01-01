@@ -187,7 +187,7 @@ fun MedKeepApp(
     }
 
     val activeMember = state.activeMember
-    val reminderPrefs = remember(showSettingsDialog, showPendingSheet, state.selectedTab, doseRefreshTick) {
+    val reminderPrefs = remember(showSettingsDialog, showPendingSheet, doseRefreshTick) {
         ReminderSettingsStore.load(context)
     }
     val activeSnoozes = remember(state.snapshot.todayIso, state.memberTodayLogs, showPendingSheet, doseRefreshTick) {

@@ -60,6 +60,9 @@ import com.medkeep.app.ui.components.InfoChip
 import com.medkeep.app.ui.components.MedIcons
 import com.medkeep.app.ui.components.SearchField
 import com.medkeep.app.ui.components.VaccineBadge
+import com.medkeep.app.ui.dialogs.DocumentPreviewDialog
+import com.medkeep.app.ui.dialogs.DocumentPreviewHelper
+import com.medkeep.app.ui.dialogs.PreviewDocumentRequest
 import com.medkeep.app.ui.theme.BorderSubtle
 import com.medkeep.app.ui.theme.RedAlert
 import com.medkeep.app.ui.theme.SlateInk
@@ -93,6 +96,7 @@ fun RecordsScreen(
     modifier: Modifier = Modifier
 ) {
     var search by remember { mutableStateOf("") }
+    var previewTarget by remember { mutableStateOf<PreviewDocumentRequest?>(null) }
     val q = search.trim().lowercase()
     val filteredRx = remember(prescriptions, q) {
         if (q.isEmpty()) prescriptions else prescriptions.filter {
@@ -159,7 +163,9 @@ fun RecordsScreen(
                     }
                 } else {
                     items(filteredRx, key = { "rx_${it.id}" }) { rx ->
-                        val pageCount = rx.attachmentPathsCsv.split("|").count { it.isNotBlank() }
+                        val pageCount = DocumentPreviewHelper.resolvePaths(rx.attachmentPathsCsv, rx.attachmentPath).size
+                        val rxPaths = DocumentPreviewHelper.resolvePaths(rx.attachmentPathsCsv, rx.attachmentPath)
+                        val rxTitle = if (rx.doctorName.startsWith("Dr.", ignoreCase = true)) rx.doctorName else "Dr. ${rx.doctorName}"
                         val extraSubtitle = listOfNotNull(
                             MedKeepRules.formatDisplayDate(rx.dateIso),
                             rx.clinicName.takeIf { it.isNotBlank() },
@@ -171,13 +177,20 @@ fun RecordsScreen(
                             tag = "RX",
                             tagBg = Color(0xFFE0F2FE),
                             tagFg = Color(0xFF0369A1),
-                            title = if (rx.doctorName.startsWith("Dr.", ignoreCase = true)) rx.doctorName else "Dr. ${rx.doctorName}",
+                            title = rxTitle,
                             subtitle = extraSubtitle,
                             highlight = rx.diagnosis,
                             notes = rx.notes,
                             attachmentName = rx.attachmentName,
-                            attachmentPath = rx.attachmentPath,
-                            onOpenFile = if (rx.attachmentPath.isNotBlank()) ({ onOpenAttachment(rx.attachmentPath) }) else null,
+                            attachmentPath = rxPaths.firstOrNull().orEmpty(),
+                            onOpenFile = if (rxPaths.isNotEmpty()) ({
+                                previewTarget = PreviewDocumentRequest(
+                                    title = rxTitle,
+                                    subtitle = MedKeepRules.formatDisplayDate(rx.dateIso),
+                                    paths = rxPaths,
+                                    displayName = rx.attachmentName
+                                )
+                            }) else null,
                             onEdit = { onEditPrescription(rx) },
                             onDelete = { onDeletePrescription(rx) }
                         )
@@ -209,7 +222,14 @@ fun RecordsScreen(
                             notes = "",
                             attachmentName = lab.attachmentName,
                             attachmentPath = lab.attachmentPath,
-                            onOpenFile = if (lab.attachmentPath.isNotBlank()) ({ onOpenAttachment(lab.attachmentPath) }) else null,
+                            onOpenFile = if (lab.attachmentPath.isNotBlank()) ({
+                                previewTarget = PreviewDocumentRequest(
+                                    title = lab.testName,
+                                    subtitle = MedKeepRules.formatDisplayDate(lab.dateIso),
+                                    paths = listOf(lab.attachmentPath),
+                                    displayName = lab.attachmentName
+                                )
+                            }) else null,
                             onEdit = { onEditLabReport(lab) },
                             onDelete = { onDeleteLabReport(lab) }
                         )
@@ -295,6 +315,14 @@ fun RecordsScreen(
 
             RecordFilter.BP, RecordFilter.REPORTS -> Unit
         }
+    }
+
+    previewTarget?.let { req ->
+        DocumentPreviewDialog(
+            request = req,
+            onDismiss = { previewTarget = null },
+            onOpenExternal = { path -> onOpenAttachment(path) }
+        )
     }
 }
 
@@ -448,7 +476,7 @@ private fun VaultRecordCard(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = if (isImage) "Image attachment • Tap to open" else "Document • Tap to open",
+                                text = if (isImage) "Image attachment • Tap to preview" else "Document • Tap to preview",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = SlateMuted,
                                 maxLines = 1,

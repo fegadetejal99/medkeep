@@ -60,6 +60,8 @@ import com.medkeep.app.ui.theme.AmberBorder
 import com.medkeep.app.ui.theme.AmberWarning
 import com.medkeep.app.ui.theme.BorderSubtle
 import com.medkeep.app.ui.theme.GreenAccent
+import com.medkeep.app.ui.theme.LocalCompactMode
+import com.medkeep.app.ui.theme.LocalDimens
 import com.medkeep.app.ui.theme.GreenBg
 import com.medkeep.app.ui.theme.GreenBorder
 import com.medkeep.app.ui.theme.GreenOk
@@ -90,31 +92,37 @@ fun TodayScreen(
     onAddMedicine: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val activeMeds = medicines.filter { it.current(todayIso) }
-    val scheduledSlots = DoseSlot.entries.filter { it != DoseSlot.AS_NEEDED }
-    val totalScheduled = activeMeds.sumOf { med -> med.slots.count { it != DoseSlot.AS_NEEDED } }
-    val completedScheduled = activeMeds.sumOf { med ->
-        med.slots.count { slot ->
-            slot != DoseSlot.AS_NEEDED && todayLogs.any { it.medicineId == med.id && it.slot == slot }
+    val activeMeds = androidx.compose.runtime.remember(medicines, todayIso) { medicines.filter { it.current(todayIso) } }
+    val scheduledSlots = androidx.compose.runtime.remember { DoseSlot.entries.filter { it != DoseSlot.AS_NEEDED } }
+    val totalScheduled = androidx.compose.runtime.remember(activeMeds) { activeMeds.sumOf { med -> med.slots.count { it != DoseSlot.AS_NEEDED } } }
+    val completedScheduled = androidx.compose.runtime.remember(activeMeds, todayLogs) {
+        activeMeds.sumOf { med ->
+            med.slots.count { slot ->
+                slot != DoseSlot.AS_NEEDED && todayLogs.any { it.medicineId == med.id && it.slot == slot }
+            }
         }
     }
-    val lowStockMeds = activeMeds.filter { MedKeepRules.isLowStock(it) }
+    val lowStockMeds = androidx.compose.runtime.remember(activeMeds) { activeMeds.filter { MedKeepRules.isLowStock(it) } }
     val progress = if (totalScheduled > 0) completedScheduled.toFloat() / totalScheduled.toFloat() else 0f
-    val todayDate = MedKeepRules.parseDateOrNull(todayIso) ?: LocalDate.now()
-    val adherenceDays = MedKeepRules.computeWeeklyAdherence(medicines, recentLogs, todayDate)
+    val adherenceDays = androidx.compose.runtime.remember(medicines, recentLogs, todayIso) {
+        val todayDate = MedKeepRules.parseDateOrNull(todayIso) ?: LocalDate.now()
+        MedKeepRules.computeWeeklyAdherence(medicines, recentLogs, todayDate)
+    }
     val totalWeeklySched = adherenceDays.sumOf { it.scheduled }
     val totalWeeklyTaken = adherenceDays.sumOf { it.taken }
     val weeklyPercent = if (totalWeeklySched > 0) ((totalWeeklyTaken * 100.0) / totalWeeklySched).toInt().coerceIn(0, 100) else 0
 
+    val dimens = LocalDimens.current
+    val compact = LocalCompactMode.current
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 116.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(start = dimens.screenPadH, end = dimens.screenPadH, top = if (compact) 4.dp else 8.dp, bottom = if (compact) 84.dp else 116.dp),
+        verticalArrangement = Arrangement.spacedBy(dimens.itemGap)
     ) {
         // Hero Wellness Card with Circular Progress Ring
         item {
             Card(
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedCornerShape(if (compact) 14.dp else 22.dp),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -139,7 +147,7 @@ fun TodayScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 18.dp, vertical = 16.dp),
+                            .padding(horizontal = if (compact) 12.dp else 18.dp, vertical = if (compact) 9.dp else 16.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -359,6 +367,27 @@ fun TodayScreen(
                     actionLabel = "+ Add Medicine",
                     onAction = onAddMedicine
                 )
+                if (medicines.isEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    Surface(
+                        shape = RoundedCornerShape(dimens.cardRadius),
+                        color = TealSoft.copy(alpha = 0.7f),
+                        border = BorderStroke(1.dp, TealPrimary.copy(alpha = 0.22f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = dimens.cardPadH, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text("Reinstalled MedKeep?", style = MaterialTheme.typography.titleSmall, color = TealDark)
+                            Text(
+                                "Restore your saved JSON backup from Settings → Backup & Restore.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = SlateMuted
+                            )
+                        }
+                    }
+                }
             }
         } else {
             scheduledSlots.forEach { slot ->

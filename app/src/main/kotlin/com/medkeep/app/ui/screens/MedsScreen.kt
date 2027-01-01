@@ -366,8 +366,41 @@ fun MedsScreen(
                                 color = SlateMuted
                             )
                         }
-                        if (med.notes.isNotBlank()) {
-                            Text(text = med.notes, style = MaterialTheme.typography.bodySmall, color = SlateInk)
+                        val decodedInfo = remember(med.productJson) { com.medkeep.app.data.ProductIndex.decode(med.productJson) }
+                        val genericName = remember(decodedInfo) { com.medkeep.app.data.ProductIndex.display(decodedInfo, "generic") }
+                        val manufacturer = remember(decodedInfo) { com.medkeep.app.data.ProductIndex.display(decodedInfo, "manufacturer") }
+                        val route = remember(decodedInfo) { com.medkeep.app.data.ProductIndex.display(decodedInfo, "route") }
+                        val hasExtraInfo = genericName.isNotBlank() || manufacturer.isNotBlank() || route.isNotBlank() ||
+                            med.symptoms.isNotBlank() || med.purpose.isNotBlank() || med.notes.isNotBlank()
+                        if (hasExtraInfo) {
+                            var showInfo by remember(med.id) { mutableStateOf(false) }
+                            TextButton(
+                                onClick = { showInfo = !showInfo },
+                                contentPadding = PaddingValues(horizontal = 0.dp, vertical = 2.dp),
+                                modifier = Modifier.height(28.dp)
+                            ) {
+                                Text(
+                                    text = if (showInfo) "− Hide medicine information" else "+ Expand medicine information",
+                                    color = TealDark,
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                            }
+                            if (showInfo) {
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = SurfaceMuted.copy(alpha = 0.7f),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        if (genericName.isNotBlank()) Text("Generic · $genericName", style = MaterialTheme.typography.bodySmall, color = SlateInk)
+                                        if (route.isNotBlank()) Text("Route · $route", style = MaterialTheme.typography.bodySmall, color = SlateMuted)
+                                        if (manufacturer.isNotBlank()) Text("Manufacturer · $manufacturer", style = MaterialTheme.typography.bodySmall, color = SlateMuted)
+                                        if (med.symptoms.isNotBlank()) Text("Taken for · ${med.symptoms.replace("|", ", ")}", style = MaterialTheme.typography.bodySmall, color = TealDark)
+                                        if (med.purpose.isNotBlank()) Text("Reason · ${med.purpose}", style = MaterialTheme.typography.bodySmall, color = SlateInk)
+                                        if (med.notes.isNotBlank()) Text("Notes · ${med.notes}", style = MaterialTheme.typography.bodySmall, color = SlateInk)
+                                    }
+                                }
+                            }
                         }
 
                         if (med.archivedOn.isBlank()) Row(

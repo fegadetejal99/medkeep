@@ -1,0 +1,5727 @@
+[
+  {
+    "id": "in-dolo-650-650-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0001",
+    "name": "Dolo 650",
+    "generic": "Paracetamol",
+    "aliases": [
+      "Acetaminophen 650",
+      "Dolo",
+      "Dolo 650",
+      "Dolo-650",
+      "Paracetamol",
+      "Paracetamol 650"
+    ],
+    "ingredients": [
+      {
+        "name": "PARACETAMOL",
+        "strength": "650 mg"
+      }
+    ],
+    "strength": "650 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Micro Labs Ltd",
+    "category": "Fever & Pain"
+  },
+  {
+    "id": "in-dolo-500-500-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0002",
+    "name": "Dolo 500",
+    "generic": "Paracetamol",
+    "aliases": [
+      "Dolo",
+      "Dolo 500",
+      "Paracetamol",
+      "Paracetamol 500"
+    ],
+    "ingredients": [
+      {
+        "name": "PARACETAMOL",
+        "strength": "500 mg"
+      }
+    ],
+    "strength": "500 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Micro Labs Ltd",
+    "category": "Fever & Pain"
+  },
+  {
+    "id": "in-dolo-250-suspension-250-mg-5ml",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0003",
+    "name": "Dolo 250 Suspension",
+    "generic": "Paracetamol",
+    "aliases": [
+      "Dolo 250 Suspension",
+      "Dolo syrup",
+      "Paracetamol",
+      "Paracetamol syrup"
+    ],
+    "ingredients": [
+      {
+        "name": "PARACETAMOL",
+        "strength": "250 mg/5mL"
+      }
+    ],
+    "strength": "250 mg/5mL",
+    "form": "ORAL SUSPENSION",
+    "route": "ORAL",
+    "manufacturer": "Micro Labs Ltd",
+    "category": "Fever & Pain"
+  },
+  {
+    "id": "in-crocin-advance-500-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0004",
+    "name": "Crocin Advance",
+    "generic": "Paracetamol",
+    "aliases": [
+      "Crocin",
+      "Crocin 500",
+      "Crocin Advance",
+      "Paracetamol"
+    ],
+    "ingredients": [
+      {
+        "name": "PARACETAMOL",
+        "strength": "500 mg"
+      }
+    ],
+    "strength": "500 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "GSK Consumer Healthcare",
+    "category": "Fever & Pain"
+  },
+  {
+    "id": "in-crocin-pain-relief-650-mg-50-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0005",
+    "name": "Crocin Pain Relief",
+    "generic": "Paracetamol + Caffeine",
+    "aliases": [
+      "Crocin",
+      "Crocin Pain Relief",
+      "Paracetamol + Caffeine"
+    ],
+    "ingredients": [
+      {
+        "name": "PARACETAMOL",
+        "strength": "650 mg"
+      },
+      {
+        "name": "CAFFEINE",
+        "strength": "50 mg"
+      }
+    ],
+    "strength": "650 mg + 50 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "GSK Consumer Healthcare",
+    "category": "Fever & Pain"
+  },
+  {
+    "id": "in-crocin-120-suspension-120-mg-5ml",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0006",
+    "name": "Crocin 120 Suspension",
+    "generic": "Paracetamol",
+    "aliases": [
+      "Crocin 120 Suspension",
+      "Crocin syrup",
+      "Paracetamol"
+    ],
+    "ingredients": [
+      {
+        "name": "PARACETAMOL",
+        "strength": "120 mg/5mL"
+      }
+    ],
+    "strength": "120 mg/5mL",
+    "form": "ORAL SUSPENSION",
+    "route": "ORAL",
+    "manufacturer": "GSK Consumer Healthcare",
+    "category": "Fever & Pain"
+  },
+  {
+    "id": "in-crocin-240-ds-suspension-240-mg-5ml",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0007",
+    "name": "Crocin 240 DS Suspension",
+    "generic": "Paracetamol",
+    "aliases": [
+      "Crocin 240 DS Suspension",
+      "Crocin DS",
+      "Paracetamol"
+    ],
+    "ingredients": [
+      {
+        "name": "PARACETAMOL",
+        "strength": "240 mg/5mL"
+      }
+    ],
+    "strength": "240 mg/5mL",
+    "form": "ORAL SUSPENSION",
+    "route": "ORAL",
+    "manufacturer": "GSK Consumer Healthcare",
+    "category": "Fever & Pain"
+  },
+  {
+    "id": "in-calpol-500-500-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0008",
+    "name": "Calpol 500",
+    "generic": "Paracetamol",
+    "aliases": [
+      "Calpol",
+      "Calpol 500",
+      "Paracetamol"
+    ],
+    "ingredients": [
+      {
+        "name": "PARACETAMOL",
+        "strength": "500 mg"
+      }
+    ],
+    "strength": "500 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "GSK Pharmaceuticals",
+    "category": "Fever & Pain"
+  },
+  {
+    "id": "in-calpol-650-650-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0009",
+    "name": "Calpol 650",
+    "generic": "Paracetamol",
+    "aliases": [
+      "Calpol",
+      "Calpol 650",
+      "Paracetamol"
+    ],
+    "ingredients": [
+      {
+        "name": "PARACETAMOL",
+        "strength": "650 mg"
+      }
+    ],
+    "strength": "650 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "GSK Pharmaceuticals",
+    "category": "Fever & Pain"
+  },
+  {
+    "id": "in-calpol-paediatric-drops-100-mg-ml",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0010",
+    "name": "Calpol Paediatric Drops",
+    "generic": "Paracetamol",
+    "aliases": [
+      "Calpol Paediatric Drops",
+      "Calpol drops",
+      "Paracetamol"
+    ],
+    "ingredients": [
+      {
+        "name": "PARACETAMOL",
+        "strength": "100 mg/mL"
+      }
+    ],
+    "strength": "100 mg/mL",
+    "form": "DROPS",
+    "route": "ORAL",
+    "manufacturer": "GSK Pharmaceuticals",
+    "category": "Fever & Pain"
+  },
+  {
+    "id": "in-pacimol-500-500-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0011",
+    "name": "Pacimol 500",
+    "generic": "Paracetamol",
+    "aliases": [
+      "Pacimol",
+      "Pacimol 500",
+      "Paracetamol"
+    ],
+    "ingredients": [
+      {
+        "name": "PARACETAMOL",
+        "strength": "500 mg"
+      }
+    ],
+    "strength": "500 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Ipca Laboratories",
+    "category": "Fever & Pain"
+  },
+  {
+    "id": "in-pacimol-650-650-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0012",
+    "name": "Pacimol 650",
+    "generic": "Paracetamol",
+    "aliases": [
+      "Pacimol",
+      "Pacimol 650",
+      "Paracetamol"
+    ],
+    "ingredients": [
+      {
+        "name": "PARACETAMOL",
+        "strength": "650 mg"
+      }
+    ],
+    "strength": "650 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Ipca Laboratories",
+    "category": "Fever & Pain"
+  },
+  {
+    "id": "in-p-650-650-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0013",
+    "name": "P-650",
+    "generic": "Paracetamol",
+    "aliases": [
+      "P 650",
+      "P-650",
+      "Paracetamol"
+    ],
+    "ingredients": [
+      {
+        "name": "PARACETAMOL",
+        "strength": "650 mg"
+      }
+    ],
+    "strength": "650 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Apex Laboratories",
+    "category": "Fever & Pain"
+  },
+  {
+    "id": "in-combiflam-400-mg-325-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0014",
+    "name": "Combiflam",
+    "generic": "Ibuprofen + Paracetamol",
+    "aliases": [
+      "Combiflam",
+      "Ibuprofen + Paracetamol"
+    ],
+    "ingredients": [
+      {
+        "name": "IBUPROFEN",
+        "strength": "400 mg"
+      },
+      {
+        "name": "PARACETAMOL",
+        "strength": "325 mg"
+      }
+    ],
+    "strength": "400 mg + 325 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Sanofi India",
+    "category": "Fever & Pain"
+  },
+  {
+    "id": "in-combiflam-suspension-100-mg-162-5-mg-5ml",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0015",
+    "name": "Combiflam Suspension",
+    "generic": "Ibuprofen + Paracetamol",
+    "aliases": [
+      "Combiflam Suspension",
+      "Combiflam syrup",
+      "Ibuprofen + Paracetamol"
+    ],
+    "ingredients": [
+      {
+        "name": "IBUPROFEN",
+        "strength": "100 mg"
+      },
+      {
+        "name": "PARACETAMOL",
+        "strength": "162.5 mg/5mL"
+      }
+    ],
+    "strength": "100 mg + 162.5 mg/5mL",
+    "form": "ORAL SUSPENSION",
+    "route": "ORAL",
+    "manufacturer": "Sanofi India",
+    "category": "Fever & Pain"
+  },
+  {
+    "id": "in-ibugesic-plus-400-mg-325-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0016",
+    "name": "Ibugesic Plus",
+    "generic": "Ibuprofen + Paracetamol",
+    "aliases": [
+      "Ibugesic",
+      "Ibugesic Plus",
+      "Ibuprofen + Paracetamol"
+    ],
+    "ingredients": [
+      {
+        "name": "IBUPROFEN",
+        "strength": "400 mg"
+      },
+      {
+        "name": "PARACETAMOL",
+        "strength": "325 mg"
+      }
+    ],
+    "strength": "400 mg + 325 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Cipla Ltd",
+    "category": "Fever & Pain"
+  },
+  {
+    "id": "in-brufen-400-400-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0017",
+    "name": "Brufen 400",
+    "generic": "Ibuprofen",
+    "aliases": [
+      "Brufen",
+      "Brufen 400",
+      "Ibuprofen"
+    ],
+    "ingredients": [
+      {
+        "name": "IBUPROFEN",
+        "strength": "400 mg"
+      }
+    ],
+    "strength": "400 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Abbott Healthcare",
+    "category": "Fever & Pain"
+  },
+  {
+    "id": "in-brufen-600-600-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0018",
+    "name": "Brufen 600",
+    "generic": "Ibuprofen",
+    "aliases": [
+      "Brufen",
+      "Brufen 600",
+      "Ibuprofen"
+    ],
+    "ingredients": [
+      {
+        "name": "IBUPROFEN",
+        "strength": "600 mg"
+      }
+    ],
+    "strength": "600 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Abbott Healthcare",
+    "category": "Fever & Pain"
+  },
+  {
+    "id": "in-meftal-spas-250-mg-10-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0019",
+    "name": "Meftal Spas",
+    "generic": "Mefenamic Acid + Dicyclomine",
+    "aliases": [
+      "Mefenamic Acid + Dicyclomine",
+      "Meftal",
+      "Meftal Spas",
+      "Meftal-Spas"
+    ],
+    "ingredients": [
+      {
+        "name": "MEFENAMIC ACID",
+        "strength": "250 mg"
+      },
+      {
+        "name": "DICYCLOMINE",
+        "strength": "10 mg"
+      }
+    ],
+    "strength": "250 mg + 10 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Blue Cross Laboratories",
+    "category": "Pain & Cramps"
+  },
+  {
+    "id": "in-meftal-forte-500-mg-325-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0020",
+    "name": "Meftal Forte",
+    "generic": "Mefenamic Acid + Paracetamol",
+    "aliases": [
+      "Mefenamic Acid + Paracetamol",
+      "Meftal",
+      "Meftal Forte"
+    ],
+    "ingredients": [
+      {
+        "name": "MEFENAMIC ACID",
+        "strength": "500 mg"
+      },
+      {
+        "name": "PARACETAMOL",
+        "strength": "325 mg"
+      }
+    ],
+    "strength": "500 mg + 325 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Blue Cross Laboratories",
+    "category": "Pain & Cramps"
+  },
+  {
+    "id": "in-meftal-p-suspension-100-mg-5ml",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0021",
+    "name": "Meftal-P Suspension",
+    "generic": "Mefenamic Acid",
+    "aliases": [
+      "Mefenamic Acid",
+      "Meftal P",
+      "Meftal-P Suspension"
+    ],
+    "ingredients": [
+      {
+        "name": "MEFENAMIC ACID",
+        "strength": "100 mg/5mL"
+      }
+    ],
+    "strength": "100 mg/5mL",
+    "form": "ORAL SUSPENSION",
+    "route": "ORAL",
+    "manufacturer": "Blue Cross Laboratories",
+    "category": "Fever & Pain"
+  },
+  {
+    "id": "in-voveran-sr-100-100-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0022",
+    "name": "Voveran SR 100",
+    "generic": "Diclofenac",
+    "aliases": [
+      "Diclofenac",
+      "Voveran",
+      "Voveran SR 100"
+    ],
+    "ingredients": [
+      {
+        "name": "DICLOFENAC",
+        "strength": "100 mg"
+      }
+    ],
+    "strength": "100 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Novartis India",
+    "category": "Fever & Pain"
+  },
+  {
+    "id": "in-voveran-50-50-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0023",
+    "name": "Voveran 50",
+    "generic": "Diclofenac",
+    "aliases": [
+      "Diclofenac",
+      "Voveran",
+      "Voveran 50"
+    ],
+    "ingredients": [
+      {
+        "name": "DICLOFENAC",
+        "strength": "50 mg"
+      }
+    ],
+    "strength": "50 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Novartis India",
+    "category": "Fever & Pain"
+  },
+  {
+    "id": "in-zerodol-p-100-mg-325-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0024",
+    "name": "Zerodol-P",
+    "generic": "Aceclofenac + Paracetamol",
+    "aliases": [
+      "Aceclofenac + Paracetamol",
+      "Zerodol",
+      "Zerodol P",
+      "Zerodol-P"
+    ],
+    "ingredients": [
+      {
+        "name": "ACECLOFENAC",
+        "strength": "100 mg"
+      },
+      {
+        "name": "PARACETAMOL",
+        "strength": "325 mg"
+      }
+    ],
+    "strength": "100 mg + 325 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Ipca Laboratories",
+    "category": "Fever & Pain"
+  },
+  {
+    "id": "in-zerodol-sp-100-mg-325-mg-15-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0025",
+    "name": "Zerodol-SP",
+    "generic": "Aceclofenac + Paracetamol + Serratiopeptidase",
+    "aliases": [
+      "Aceclofenac + Paracetamol + Serratiopeptidase",
+      "Zerodol SP",
+      "Zerodol-SP"
+    ],
+    "ingredients": [
+      {
+        "name": "ACECLOFENAC",
+        "strength": "100 mg"
+      },
+      {
+        "name": "PARACETAMOL",
+        "strength": "325 mg"
+      },
+      {
+        "name": "SERRATIOPEPTIDASE",
+        "strength": "15 mg"
+      }
+    ],
+    "strength": "100 mg + 325 mg + 15 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Ipca Laboratories",
+    "category": "Fever & Pain"
+  },
+  {
+    "id": "in-hifenac-p-100-mg-325-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0026",
+    "name": "Hifenac-P",
+    "generic": "Aceclofenac + Paracetamol",
+    "aliases": [
+      "Aceclofenac + Paracetamol",
+      "Hifenac",
+      "Hifenac-P"
+    ],
+    "ingredients": [
+      {
+        "name": "ACECLOFENAC",
+        "strength": "100 mg"
+      },
+      {
+        "name": "PARACETAMOL",
+        "strength": "325 mg"
+      }
+    ],
+    "strength": "100 mg + 325 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Intas Pharmaceuticals",
+    "category": "Fever & Pain"
+  },
+  {
+    "id": "in-sumo-l-650-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0027",
+    "name": "Sumo L",
+    "generic": "Paracetamol",
+    "aliases": [
+      "Paracetamol",
+      "Sumo",
+      "Sumo L"
+    ],
+    "ingredients": [
+      {
+        "name": "PARACETAMOL",
+        "strength": "650 mg"
+      }
+    ],
+    "strength": "650 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Alkem Laboratories",
+    "category": "Fever & Pain"
+  },
+  {
+    "id": "in-sumo-100-mg-325-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0028",
+    "name": "Sumo",
+    "generic": "Nimesulide + Paracetamol",
+    "aliases": [
+      "Nimesulide + Paracetamol",
+      "Sumo",
+      "Sumo tablet"
+    ],
+    "ingredients": [
+      {
+        "name": "NIMESULIDE",
+        "strength": "100 mg"
+      },
+      {
+        "name": "PARACETAMOL",
+        "strength": "325 mg"
+      }
+    ],
+    "strength": "100 mg + 325 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Alkem Laboratories",
+    "category": "Fever & Pain"
+  },
+  {
+    "id": "in-nicip-100-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0029",
+    "name": "Nicip",
+    "generic": "Nimesulide",
+    "aliases": [
+      "Nicip",
+      "Nimesulide"
+    ],
+    "ingredients": [
+      {
+        "name": "NIMESULIDE",
+        "strength": "100 mg"
+      }
+    ],
+    "strength": "100 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Cipla Ltd",
+    "category": "Fever & Pain"
+  },
+  {
+    "id": "in-saridon-250-mg-150-mg-50-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0030",
+    "name": "Saridon",
+    "generic": "Paracetamol + Propyphenazone + Caffeine",
+    "aliases": [
+      "Paracetamol + Propyphenazone + Caffeine",
+      "Saridon"
+    ],
+    "ingredients": [
+      {
+        "name": "PARACETAMOL",
+        "strength": "250 mg"
+      },
+      {
+        "name": "PROPYPHENAZONE",
+        "strength": "150 mg"
+      },
+      {
+        "name": "CAFFEINE",
+        "strength": "50 mg"
+      }
+    ],
+    "strength": "250 mg + 150 mg + 50 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Bayer Zydus Pharma",
+    "category": "Headache"
+  },
+  {
+    "id": "in-disprin-325-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0031",
+    "name": "Disprin",
+    "generic": "Aspirin",
+    "aliases": [
+      "Aspirin",
+      "Disprin"
+    ],
+    "ingredients": [
+      {
+        "name": "ASPIRIN",
+        "strength": "325 mg"
+      }
+    ],
+    "strength": "325 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Reckitt Benckiser",
+    "category": "Headache"
+  },
+  {
+    "id": "in-ultracet-37-5-mg-325-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0032",
+    "name": "Ultracet",
+    "generic": "Tramadol + Paracetamol",
+    "aliases": [
+      "Tramadol + Paracetamol",
+      "Ultracet"
+    ],
+    "ingredients": [
+      {
+        "name": "TRAMADOL",
+        "strength": "37.5 mg"
+      },
+      {
+        "name": "PARACETAMOL",
+        "strength": "325 mg"
+      }
+    ],
+    "strength": "37.5 mg + 325 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Janssen India",
+    "category": "Pain"
+  },
+  {
+    "id": "in-ketorol-dt-10-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0033",
+    "name": "Ketorol DT",
+    "generic": "Ketorolac",
+    "aliases": [
+      "Ketorol",
+      "Ketorol DT",
+      "Ketorolac"
+    ],
+    "ingredients": [
+      {
+        "name": "KETOROLAC",
+        "strength": "10 mg"
+      }
+    ],
+    "strength": "10 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Dr. Reddy's Laboratories",
+    "category": "Pain"
+  },
+  {
+    "id": "in-nucoxia-90-90-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0034",
+    "name": "Nucoxia 90",
+    "generic": "Etoricoxib",
+    "aliases": [
+      "Etoricoxib",
+      "Nucoxia",
+      "Nucoxia 90"
+    ],
+    "ingredients": [
+      {
+        "name": "ETORICOXIB",
+        "strength": "90 mg"
+      }
+    ],
+    "strength": "90 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Zydus Lifesciences",
+    "category": "Pain & Joints"
+  },
+  {
+    "id": "in-etoshine-90-90-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0035",
+    "name": "Etoshine 90",
+    "generic": "Etoricoxib",
+    "aliases": [
+      "Etoricoxib",
+      "Etoshine",
+      "Etoshine 90"
+    ],
+    "ingredients": [
+      {
+        "name": "ETORICOXIB",
+        "strength": "90 mg"
+      }
+    ],
+    "strength": "90 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Sun Pharma",
+    "category": "Pain & Joints"
+  },
+  {
+    "id": "in-myoril-4-4-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0036",
+    "name": "Myoril 4",
+    "generic": "Thiocolchicoside",
+    "aliases": [
+      "Myoril",
+      "Myoril 4",
+      "Thiocolchicoside"
+    ],
+    "ingredients": [
+      {
+        "name": "THIOCOLCHICOSIDE",
+        "strength": "4 mg"
+      }
+    ],
+    "strength": "4 mg",
+    "form": "CAPSULE",
+    "route": "ORAL",
+    "manufacturer": "Sanofi India",
+    "category": "Muscle Relaxant"
+  },
+  {
+    "id": "in-flexura-d-400-mg-50-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0037",
+    "name": "Flexura D",
+    "generic": "Metaxalone + Diclofenac",
+    "aliases": [
+      "Flexura",
+      "Flexura D",
+      "Metaxalone + Diclofenac"
+    ],
+    "ingredients": [
+      {
+        "name": "METAXALONE",
+        "strength": "400 mg"
+      },
+      {
+        "name": "DICLOFENAC",
+        "strength": "50 mg"
+      }
+    ],
+    "strength": "400 mg + 50 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Sun Pharma",
+    "category": "Muscle Relaxant"
+  },
+  {
+    "id": "in-chymoral-forte-100000-au",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0038",
+    "name": "Chymoral Forte",
+    "generic": "Trypsin + Chymotrypsin",
+    "aliases": [
+      "Chymoral",
+      "Chymoral Forte",
+      "Trypsin + Chymotrypsin"
+    ],
+    "ingredients": [
+      {
+        "name": "TRYPSIN",
+        "strength": "100000 AU"
+      },
+      {
+        "name": "CHYMOTRYPSIN",
+        "strength": ""
+      }
+    ],
+    "strength": "100000 AU",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Torrent Pharmaceuticals",
+    "category": "Swelling & Pain"
+  },
+  {
+    "id": "in-naprosyn-500-500-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0039",
+    "name": "Naprosyn 500",
+    "generic": "Naproxen",
+    "aliases": [
+      "Naprosyn",
+      "Naprosyn 500",
+      "Naproxen"
+    ],
+    "ingredients": [
+      {
+        "name": "NAPROXEN",
+        "strength": "500 mg"
+      }
+    ],
+    "strength": "500 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "RPG Life Sciences",
+    "category": "Pain & Migraine"
+  },
+  {
+    "id": "in-naxdom-500-500-mg-10-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0040",
+    "name": "Naxdom 500",
+    "generic": "Naproxen + Domperidone",
+    "aliases": [
+      "Naproxen + Domperidone",
+      "Naxdom",
+      "Naxdom 500"
+    ],
+    "ingredients": [
+      {
+        "name": "NAPROXEN",
+        "strength": "500 mg"
+      },
+      {
+        "name": "DOMPERIDONE",
+        "strength": "10 mg"
+      }
+    ],
+    "strength": "500 mg + 10 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Sun Pharma",
+    "category": "Migraine"
+  },
+  {
+    "id": "in-cetrizin-10-10-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0041",
+    "name": "Cetrizin 10",
+    "generic": "Cetirizine",
+    "aliases": [
+      "Cetirizine",
+      "Cetrizin",
+      "Cetrizin 10",
+      "Cetzine"
+    ],
+    "ingredients": [
+      {
+        "name": "CETIRIZINE",
+        "strength": "10 mg"
+      }
+    ],
+    "strength": "10 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Cipla Ltd",
+    "category": "Allergy"
+  },
+  {
+    "id": "in-cetzine-10-10-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0042",
+    "name": "Cetzine 10",
+    "generic": "Cetirizine",
+    "aliases": [
+      "Cetirizine",
+      "Cetzine",
+      "Cetzine 10"
+    ],
+    "ingredients": [
+      {
+        "name": "CETIRIZINE",
+        "strength": "10 mg"
+      }
+    ],
+    "strength": "10 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "GSK Pharmaceuticals",
+    "category": "Allergy"
+  },
+  {
+    "id": "in-alerid-10-10-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0043",
+    "name": "Alerid 10",
+    "generic": "Cetirizine",
+    "aliases": [
+      "Alerid",
+      "Alerid 10",
+      "Cetirizine"
+    ],
+    "ingredients": [
+      {
+        "name": "CETIRIZINE",
+        "strength": "10 mg"
+      }
+    ],
+    "strength": "10 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Cipla Ltd",
+    "category": "Allergy"
+  },
+  {
+    "id": "in-zyrtec-10-10-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0044",
+    "name": "Zyrtec 10",
+    "generic": "Cetirizine",
+    "aliases": [
+      "Cetirizine",
+      "Zyrtec",
+      "Zyrtec 10"
+    ],
+    "ingredients": [
+      {
+        "name": "CETIRIZINE",
+        "strength": "10 mg"
+      }
+    ],
+    "strength": "10 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Dr. Reddy's Laboratories",
+    "category": "Allergy"
+  },
+  {
+    "id": "in-okacet-10-10-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0045",
+    "name": "Okacet 10",
+    "generic": "Cetirizine",
+    "aliases": [
+      "Cetirizine",
+      "Okacet",
+      "Okacet 10"
+    ],
+    "ingredients": [
+      {
+        "name": "CETIRIZINE",
+        "strength": "10 mg"
+      }
+    ],
+    "strength": "10 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Cipla Ltd",
+    "category": "Allergy"
+  },
+  {
+    "id": "in-levocet-5-5-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0046",
+    "name": "Levocet 5",
+    "generic": "Levocetirizine",
+    "aliases": [
+      "Levocet",
+      "Levocet 5",
+      "Levocetirizine"
+    ],
+    "ingredients": [
+      {
+        "name": "LEVOCETIRIZINE",
+        "strength": "5 mg"
+      }
+    ],
+    "strength": "5 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Hetero Healthcare",
+    "category": "Allergy"
+  },
+  {
+    "id": "in-lcz-5-5-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0047",
+    "name": "Lcz 5",
+    "generic": "Levocetirizine",
+    "aliases": [
+      "LCZ",
+      "Lcz 5",
+      "Levocetirizine"
+    ],
+    "ingredients": [
+      {
+        "name": "LEVOCETIRIZINE",
+        "strength": "5 mg"
+      }
+    ],
+    "strength": "5 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Raphael Pharmaceuticals",
+    "category": "Allergy"
+  },
+  {
+    "id": "in-xyzal-5-5-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0048",
+    "name": "Xyzal 5",
+    "generic": "Levocetirizine",
+    "aliases": [
+      "Levocetirizine",
+      "Xyzal",
+      "Xyzal 5"
+    ],
+    "ingredients": [
+      {
+        "name": "LEVOCETIRIZINE",
+        "strength": "5 mg"
+      }
+    ],
+    "strength": "5 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Dr. Reddy's Laboratories",
+    "category": "Allergy"
+  },
+  {
+    "id": "in-allegra-120-120-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0049",
+    "name": "Allegra 120",
+    "generic": "Fexofenadine",
+    "aliases": [
+      "Allegra",
+      "Allegra 120",
+      "Fexofenadine"
+    ],
+    "ingredients": [
+      {
+        "name": "FEXOFENADINE",
+        "strength": "120 mg"
+      }
+    ],
+    "strength": "120 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Sanofi India",
+    "category": "Allergy"
+  },
+  {
+    "id": "in-allegra-180-180-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0050",
+    "name": "Allegra 180",
+    "generic": "Fexofenadine",
+    "aliases": [
+      "Allegra",
+      "Allegra 180",
+      "Fexofenadine"
+    ],
+    "ingredients": [
+      {
+        "name": "FEXOFENADINE",
+        "strength": "180 mg"
+      }
+    ],
+    "strength": "180 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Sanofi India",
+    "category": "Allergy"
+  },
+  {
+    "id": "in-allegra-suspension-30-mg-5ml",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0051",
+    "name": "Allegra Suspension",
+    "generic": "Fexofenadine",
+    "aliases": [
+      "Allegra Suspension",
+      "Allegra syrup",
+      "Fexofenadine"
+    ],
+    "ingredients": [
+      {
+        "name": "FEXOFENADINE",
+        "strength": "30 mg/5mL"
+      }
+    ],
+    "strength": "30 mg/5mL",
+    "form": "ORAL SUSPENSION",
+    "route": "ORAL",
+    "manufacturer": "Sanofi India",
+    "category": "Allergy"
+  },
+  {
+    "id": "in-montair-lc-10-mg-5-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0052",
+    "name": "Montair LC",
+    "generic": "Montelukast + Levocetirizine",
+    "aliases": [
+      "Montair",
+      "Montair LC",
+      "Montair-LC",
+      "Montelukast + Levocetirizine"
+    ],
+    "ingredients": [
+      {
+        "name": "MONTELUKAST",
+        "strength": "10 mg"
+      },
+      {
+        "name": "LEVOCETIRIZINE",
+        "strength": "5 mg"
+      }
+    ],
+    "strength": "10 mg + 5 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Cipla Ltd",
+    "category": "Allergy & Cold"
+  },
+  {
+    "id": "in-montek-lc-10-mg-5-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0053",
+    "name": "Montek LC",
+    "generic": "Montelukast + Levocetirizine",
+    "aliases": [
+      "Montek",
+      "Montek LC",
+      "Montek-LC",
+      "Montelukast + Levocetirizine"
+    ],
+    "ingredients": [
+      {
+        "name": "MONTELUKAST",
+        "strength": "10 mg"
+      },
+      {
+        "name": "LEVOCETIRIZINE",
+        "strength": "5 mg"
+      }
+    ],
+    "strength": "10 mg + 5 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Sun Pharma",
+    "category": "Allergy & Cold"
+  },
+  {
+    "id": "in-montair-fx-10-mg-120-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0054",
+    "name": "Montair FX",
+    "generic": "Montelukast + Fexofenadine",
+    "aliases": [
+      "Montair FX",
+      "Montelukast + Fexofenadine"
+    ],
+    "ingredients": [
+      {
+        "name": "MONTELUKAST",
+        "strength": "10 mg"
+      },
+      {
+        "name": "FEXOFENADINE",
+        "strength": "120 mg"
+      }
+    ],
+    "strength": "10 mg + 120 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Cipla Ltd",
+    "category": "Allergy & Cold"
+  },
+  {
+    "id": "in-avil-25-25-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0055",
+    "name": "Avil 25",
+    "generic": "Pheniramine",
+    "aliases": [
+      "Avil",
+      "Avil 25",
+      "Pheniramine"
+    ],
+    "ingredients": [
+      {
+        "name": "PHENIRAMINE",
+        "strength": "25 mg"
+      }
+    ],
+    "strength": "25 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Sanofi India",
+    "category": "Allergy"
+  },
+  {
+    "id": "in-atarax-25-25-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0056",
+    "name": "Atarax 25",
+    "generic": "Hydroxyzine",
+    "aliases": [
+      "Atarax",
+      "Atarax 25",
+      "Hydroxyzine"
+    ],
+    "ingredients": [
+      {
+        "name": "HYDROXYZINE",
+        "strength": "25 mg"
+      }
+    ],
+    "strength": "25 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Dr. Reddy's Laboratories",
+    "category": "Allergy & Itching"
+  },
+  {
+    "id": "in-sinarest-new-500-mg-10-mg-2-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0057",
+    "name": "Sinarest New",
+    "generic": "Paracetamol + Phenylephrine + Chlorpheniramine",
+    "aliases": [
+      "Paracetamol + Phenylephrine + Chlorpheniramine",
+      "Sinarest",
+      "Sinarest New"
+    ],
+    "ingredients": [
+      {
+        "name": "PARACETAMOL",
+        "strength": "500 mg"
+      },
+      {
+        "name": "PHENYLEPHRINE",
+        "strength": "10 mg"
+      },
+      {
+        "name": "CHLORPHENIRAMINE",
+        "strength": "2 mg"
+      }
+    ],
+    "strength": "500 mg + 10 mg + 2 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Centaur Pharmaceuticals",
+    "category": "Cold & Flu"
+  },
+  {
+    "id": "in-cheston-cold-5-mg-325-mg-10-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0058",
+    "name": "Cheston Cold",
+    "generic": "Cetirizine + Paracetamol + Phenylephrine",
+    "aliases": [
+      "Cetirizine + Paracetamol + Phenylephrine",
+      "Cheston",
+      "Cheston Cold"
+    ],
+    "ingredients": [
+      {
+        "name": "CETIRIZINE",
+        "strength": "5 mg"
+      },
+      {
+        "name": "PARACETAMOL",
+        "strength": "325 mg"
+      },
+      {
+        "name": "PHENYLEPHRINE",
+        "strength": "10 mg"
+      }
+    ],
+    "strength": "5 mg + 325 mg + 10 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Cipla Ltd",
+    "category": "Cold & Flu"
+  },
+  {
+    "id": "in-wikoryl-500-mg-10-mg-2-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0059",
+    "name": "Wikoryl",
+    "generic": "Paracetamol + Phenylephrine + Chlorpheniramine",
+    "aliases": [
+      "Paracetamol + Phenylephrine + Chlorpheniramine",
+      "Wikoryl"
+    ],
+    "ingredients": [
+      {
+        "name": "PARACETAMOL",
+        "strength": "500 mg"
+      },
+      {
+        "name": "PHENYLEPHRINE",
+        "strength": "10 mg"
+      },
+      {
+        "name": "CHLORPHENIRAMINE",
+        "strength": "2 mg"
+      }
+    ],
+    "strength": "500 mg + 10 mg + 2 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Alembic Pharmaceuticals",
+    "category": "Cold & Flu"
+  },
+  {
+    "id": "in-solvin-cold-500-mg-10-mg-2-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0060",
+    "name": "Solvin Cold",
+    "generic": "Paracetamol + Phenylephrine + Chlorpheniramine",
+    "aliases": [
+      "Paracetamol + Phenylephrine + Chlorpheniramine",
+      "Solvin",
+      "Solvin Cold"
+    ],
+    "ingredients": [
+      {
+        "name": "PARACETAMOL",
+        "strength": "500 mg"
+      },
+      {
+        "name": "PHENYLEPHRINE",
+        "strength": "10 mg"
+      },
+      {
+        "name": "CHLORPHENIRAMINE",
+        "strength": "2 mg"
+      }
+    ],
+    "strength": "500 mg + 10 mg + 2 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Ipca Laboratories",
+    "category": "Cold & Flu"
+  },
+  {
+    "id": "in-ascoril-ls-syrup-30-mg-1-mg-50-mg-5ml",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0061",
+    "name": "Ascoril LS Syrup",
+    "generic": "Ambroxol + Levosalbutamol + Guaifenesin",
+    "aliases": [
+      "Ambroxol + Levosalbutamol + Guaifenesin",
+      "Ascoril",
+      "Ascoril LS",
+      "Ascoril LS Syrup"
+    ],
+    "ingredients": [
+      {
+        "name": "AMBROXOL",
+        "strength": "30 mg"
+      },
+      {
+        "name": "LEVOSALBUTAMOL",
+        "strength": "1 mg"
+      },
+      {
+        "name": "GUAIFENESIN",
+        "strength": "50 mg/5mL"
+      }
+    ],
+    "strength": "30 mg + 1 mg + 50 mg/5mL",
+    "form": "SYRUP",
+    "route": "ORAL",
+    "manufacturer": "Glenmark Pharmaceuticals",
+    "category": "Cough"
+  },
+  {
+    "id": "in-ascoril-d-plus-syrup-10-mg-5-mg-2-mg-5ml",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0062",
+    "name": "Ascoril D Plus Syrup",
+    "generic": "Dextromethorphan + Phenylephrine + Chlorpheniramine",
+    "aliases": [
+      "Ascoril D",
+      "Ascoril D Plus Syrup",
+      "Dextromethorphan + Phenylephrine + Chlorpheniramine"
+    ],
+    "ingredients": [
+      {
+        "name": "DEXTROMETHORPHAN",
+        "strength": "10 mg"
+      },
+      {
+        "name": "PHENYLEPHRINE",
+        "strength": "5 mg"
+      },
+      {
+        "name": "CHLORPHENIRAMINE",
+        "strength": "2 mg/5mL"
+      }
+    ],
+    "strength": "10 mg + 5 mg + 2 mg/5mL",
+    "form": "SYRUP",
+    "route": "ORAL",
+    "manufacturer": "Glenmark Pharmaceuticals",
+    "category": "Cough"
+  },
+  {
+    "id": "in-benadryl-cough-formula-14-08-mg-138-mg-5ml",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0063",
+    "name": "Benadryl Cough Formula",
+    "generic": "Diphenhydramine + Ammonium Chloride",
+    "aliases": [
+      "Benadryl",
+      "Benadryl Cough Formula",
+      "Diphenhydramine + Ammonium Chloride"
+    ],
+    "ingredients": [
+      {
+        "name": "DIPHENHYDRAMINE",
+        "strength": "14.08 mg"
+      },
+      {
+        "name": "AMMONIUM CHLORIDE",
+        "strength": "138 mg/5mL"
+      }
+    ],
+    "strength": "14.08 mg + 138 mg/5mL",
+    "form": "SYRUP",
+    "route": "ORAL",
+    "manufacturer": "Johnson & Johnson India",
+    "category": "Cough"
+  },
+  {
+    "id": "in-grilinctus-syrup-5-mg-2-5-mg-50-mg-5ml",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0064",
+    "name": "Grilinctus Syrup",
+    "generic": "Dextromethorphan + Chlorpheniramine + Guaifenesin",
+    "aliases": [
+      "Dextromethorphan + Chlorpheniramine + Guaifenesin",
+      "Grilinctus",
+      "Grilinctus Syrup"
+    ],
+    "ingredients": [
+      {
+        "name": "DEXTROMETHORPHAN",
+        "strength": "5 mg"
+      },
+      {
+        "name": "CHLORPHENIRAMINE",
+        "strength": "2.5 mg"
+      },
+      {
+        "name": "GUAIFENESIN",
+        "strength": "50 mg/5mL"
+      }
+    ],
+    "strength": "5 mg + 2.5 mg + 50 mg/5mL",
+    "form": "SYRUP",
+    "route": "ORAL",
+    "manufacturer": "Franco-Indian",
+    "category": "Cough"
+  },
+  {
+    "id": "in-alex-syrup-5-mg-2-mg-10-mg-5ml",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0065",
+    "name": "Alex Syrup",
+    "generic": "Phenylephrine + Chlorpheniramine + Dextromethorphan",
+    "aliases": [
+      "Alex",
+      "Alex Syrup",
+      "Phenylephrine + Chlorpheniramine + Dextromethorphan"
+    ],
+    "ingredients": [
+      {
+        "name": "PHENYLEPHRINE",
+        "strength": "5 mg"
+      },
+      {
+        "name": "CHLORPHENIRAMINE",
+        "strength": "2 mg"
+      },
+      {
+        "name": "DEXTROMETHORPHAN",
+        "strength": "10 mg/5mL"
+      }
+    ],
+    "strength": "5 mg + 2 mg + 10 mg/5mL",
+    "form": "SYRUP",
+    "route": "ORAL",
+    "manufacturer": "Glenmark Pharmaceuticals",
+    "category": "Cough"
+  },
+  {
+    "id": "in-chericof-syrup-10-mg-2-mg-5-mg-5ml",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0066",
+    "name": "Chericof Syrup",
+    "generic": "Dextromethorphan + Chlorpheniramine + Phenylephrine",
+    "aliases": [
+      "Chericof",
+      "Chericof Syrup",
+      "Dextromethorphan + Chlorpheniramine + Phenylephrine"
+    ],
+    "ingredients": [
+      {
+        "name": "DEXTROMETHORPHAN",
+        "strength": "10 mg"
+      },
+      {
+        "name": "CHLORPHENIRAMINE",
+        "strength": "2 mg"
+      },
+      {
+        "name": "PHENYLEPHRINE",
+        "strength": "5 mg/5mL"
+      }
+    ],
+    "strength": "10 mg + 2 mg + 5 mg/5mL",
+    "form": "SYRUP",
+    "route": "ORAL",
+    "manufacturer": "Sun Pharma",
+    "category": "Cough"
+  },
+  {
+    "id": "in-koflet-syrup-5-ml",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0067",
+    "name": "Koflet Syrup",
+    "generic": "Herbal Cough Formula",
+    "aliases": [
+      "Herbal Cough Formula",
+      "Koflet",
+      "Koflet Syrup"
+    ],
+    "ingredients": [
+      {
+        "name": "HERBAL COUGH FORMULA",
+        "strength": "5 mL"
+      }
+    ],
+    "strength": "5 mL",
+    "form": "SYRUP",
+    "route": "ORAL",
+    "manufacturer": "Himalaya Wellness",
+    "category": "Cough"
+  },
+  {
+    "id": "in-otrivin-oxy-fast-relief-0-05",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0068",
+    "name": "Otrivin Oxy Fast Relief",
+    "generic": "Oxymetazoline",
+    "aliases": [
+      "Otrivin",
+      "Otrivin Oxy Fast Relief",
+      "Oxymetazoline"
+    ],
+    "ingredients": [
+      {
+        "name": "OXYMETAZOLINE",
+        "strength": "0.05%"
+      }
+    ],
+    "strength": "0.05%",
+    "form": "NASAL SPRAY",
+    "route": "NASAL",
+    "manufacturer": "Haleon India",
+    "category": "Cold & Congestion"
+  },
+  {
+    "id": "in-nasivion-classic-0-05",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0069",
+    "name": "Nasivion Classic",
+    "generic": "Oxymetazoline",
+    "aliases": [
+      "Nasivion",
+      "Nasivion Classic",
+      "Oxymetazoline"
+    ],
+    "ingredients": [
+      {
+        "name": "OXYMETAZOLINE",
+        "strength": "0.05%"
+      }
+    ],
+    "strength": "0.05%",
+    "form": "NASAL SPRAY",
+    "route": "NASAL",
+    "manufacturer": "Procter & Gamble Health",
+    "category": "Cold & Congestion"
+  },
+  {
+    "id": "in-asthalin-inhaler-100-mcg-puff",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0070",
+    "name": "Asthalin Inhaler",
+    "generic": "Salbutamol",
+    "aliases": [
+      "Albuterol",
+      "Asthalin",
+      "Asthalin Inhaler",
+      "Salbutamol"
+    ],
+    "ingredients": [
+      {
+        "name": "SALBUTAMOL",
+        "strength": "100 mcg/puff"
+      }
+    ],
+    "strength": "100 mcg/puff",
+    "form": "INHALER",
+    "route": "INHALATION",
+    "manufacturer": "Cipla Ltd",
+    "category": "Asthma"
+  },
+  {
+    "id": "in-budecort-200-inhaler-200-mcg-puff",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0071",
+    "name": "Budecort 200 Inhaler",
+    "generic": "Budesonide",
+    "aliases": [
+      "Budecort",
+      "Budecort 200 Inhaler",
+      "Budesonide"
+    ],
+    "ingredients": [
+      {
+        "name": "BUDESONIDE",
+        "strength": "200 mcg/puff"
+      }
+    ],
+    "strength": "200 mcg/puff",
+    "form": "INHALER",
+    "route": "INHALATION",
+    "manufacturer": "Cipla Ltd",
+    "category": "Asthma"
+  },
+  {
+    "id": "in-foracort-200-inhaler-200-mcg-6-mcg-puff",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0072",
+    "name": "Foracort 200 Inhaler",
+    "generic": "Budesonide + Formoterol",
+    "aliases": [
+      "Budesonide + Formoterol",
+      "Foracort",
+      "Foracort 200 Inhaler"
+    ],
+    "ingredients": [
+      {
+        "name": "BUDESONIDE",
+        "strength": "200 mcg"
+      },
+      {
+        "name": "FORMOTEROL",
+        "strength": "6 mcg/puff"
+      }
+    ],
+    "strength": "200 mcg + 6 mcg/puff",
+    "form": "INHALER",
+    "route": "INHALATION",
+    "manufacturer": "Cipla Ltd",
+    "category": "Asthma"
+  },
+  {
+    "id": "in-duolin-inhaler-20-mcg-50-mcg-puff",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0073",
+    "name": "Duolin Inhaler",
+    "generic": "Ipratropium + Levosalbutamol",
+    "aliases": [
+      "Duolin",
+      "Duolin Inhaler",
+      "Ipratropium + Levosalbutamol"
+    ],
+    "ingredients": [
+      {
+        "name": "IPRATROPIUM",
+        "strength": "20 mcg"
+      },
+      {
+        "name": "LEVOSALBUTAMOL",
+        "strength": "50 mcg/puff"
+      }
+    ],
+    "strength": "20 mcg + 50 mcg/puff",
+    "form": "INHALER",
+    "route": "INHALATION",
+    "manufacturer": "Cipla Ltd",
+    "category": "Asthma"
+  },
+  {
+    "id": "in-deriphyllin-retard-150-115-mg-35-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0074",
+    "name": "Deriphyllin Retard 150",
+    "generic": "Etofylline + Theophylline",
+    "aliases": [
+      "Deriphyllin",
+      "Deriphyllin Retard 150",
+      "Etofylline + Theophylline"
+    ],
+    "ingredients": [
+      {
+        "name": "ETOFYLLINE",
+        "strength": "115 mg"
+      },
+      {
+        "name": "THEOPHYLLINE",
+        "strength": "35 mg"
+      }
+    ],
+    "strength": "115 mg + 35 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Zydus Lifesciences",
+    "category": "Respiratory"
+  },
+  {
+    "id": "in-betadine-gargle-2",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0075",
+    "name": "Betadine Gargle",
+    "generic": "Povidone Iodine",
+    "aliases": [
+      "Betadine Gargle",
+      "Betadine gargle",
+      "Povidone Iodine"
+    ],
+    "ingredients": [
+      {
+        "name": "POVIDONE IODINE",
+        "strength": "2%"
+      }
+    ],
+    "strength": "2%",
+    "form": "ORAL SOLUTION",
+    "route": "TOPICAL",
+    "manufacturer": "Win-Medicare",
+    "category": "Sore Throat"
+  },
+  {
+    "id": "in-strepsils-1-2-mg-0-6-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0076",
+    "name": "Strepsils",
+    "generic": "Dichlorobenzyl Alcohol + Amylmetacresol",
+    "aliases": [
+      "Dichlorobenzyl Alcohol + Amylmetacresol",
+      "Strepsils"
+    ],
+    "ingredients": [
+      {
+        "name": "DICHLOROBENZYL ALCOHOL",
+        "strength": "1.2 mg"
+      },
+      {
+        "name": "AMYLMETACRESOL",
+        "strength": "0.6 mg"
+      }
+    ],
+    "strength": "1.2 mg + 0.6 mg",
+    "form": "LOZENGE",
+    "route": "ORAL",
+    "manufacturer": "Reckitt Benckiser",
+    "category": "Sore Throat"
+  },
+  {
+    "id": "in-pan-d-40-mg-30-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0077",
+    "name": "Pan-D",
+    "generic": "Pantoprazole + Domperidone",
+    "aliases": [
+      "Pan D",
+      "Pan-D",
+      "Pantoprazole + Domperidone",
+      "Pantoprazole Domperidone"
+    ],
+    "ingredients": [
+      {
+        "name": "PANTOPRAZOLE",
+        "strength": "40 mg"
+      },
+      {
+        "name": "DOMPERIDONE",
+        "strength": "30 mg"
+      }
+    ],
+    "strength": "40 mg + 30 mg",
+    "form": "CAPSULE",
+    "route": "ORAL",
+    "manufacturer": "Alkem Laboratories",
+    "category": "Acidity & Gastro"
+  },
+  {
+    "id": "in-pan-40-40-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0078",
+    "name": "Pan 40",
+    "generic": "Pantoprazole",
+    "aliases": [
+      "Pan 40",
+      "Pantoprazole"
+    ],
+    "ingredients": [
+      {
+        "name": "PANTOPRAZOLE",
+        "strength": "40 mg"
+      }
+    ],
+    "strength": "40 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Alkem Laboratories",
+    "category": "Acidity & Gastro"
+  },
+  {
+    "id": "in-pantocid-40-40-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0079",
+    "name": "Pantocid 40",
+    "generic": "Pantoprazole",
+    "aliases": [
+      "Pantocid",
+      "Pantocid 40",
+      "Pantoprazole"
+    ],
+    "ingredients": [
+      {
+        "name": "PANTOPRAZOLE",
+        "strength": "40 mg"
+      }
+    ],
+    "strength": "40 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Sun Pharma",
+    "category": "Acidity & Gastro"
+  },
+  {
+    "id": "in-pantocid-dsr-40-mg-30-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0080",
+    "name": "Pantocid DSR",
+    "generic": "Pantoprazole + Domperidone",
+    "aliases": [
+      "Pantocid D",
+      "Pantocid DSR",
+      "Pantoprazole + Domperidone"
+    ],
+    "ingredients": [
+      {
+        "name": "PANTOPRAZOLE",
+        "strength": "40 mg"
+      },
+      {
+        "name": "DOMPERIDONE",
+        "strength": "30 mg"
+      }
+    ],
+    "strength": "40 mg + 30 mg",
+    "form": "CAPSULE",
+    "route": "ORAL",
+    "manufacturer": "Sun Pharma",
+    "category": "Acidity & Gastro"
+  },
+  {
+    "id": "in-pantop-40-40-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0081",
+    "name": "Pantop 40",
+    "generic": "Pantoprazole",
+    "aliases": [
+      "Pantop",
+      "Pantop 40",
+      "Pantoprazole"
+    ],
+    "ingredients": [
+      {
+        "name": "PANTOPRAZOLE",
+        "strength": "40 mg"
+      }
+    ],
+    "strength": "40 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Aristo Pharmaceuticals",
+    "category": "Acidity & Gastro"
+  },
+  {
+    "id": "in-omez-20-20-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0082",
+    "name": "Omez 20",
+    "generic": "Omeprazole",
+    "aliases": [
+      "Omeprazole",
+      "Omez",
+      "Omez 20"
+    ],
+    "ingredients": [
+      {
+        "name": "OMEPRAZOLE",
+        "strength": "20 mg"
+      }
+    ],
+    "strength": "20 mg",
+    "form": "CAPSULE",
+    "route": "ORAL",
+    "manufacturer": "Dr. Reddy's Laboratories",
+    "category": "Acidity & Gastro"
+  },
+  {
+    "id": "in-omez-d-20-mg-10-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0083",
+    "name": "Omez-D",
+    "generic": "Omeprazole + Domperidone",
+    "aliases": [
+      "Omeprazole + Domperidone",
+      "Omez D",
+      "Omez-D"
+    ],
+    "ingredients": [
+      {
+        "name": "OMEPRAZOLE",
+        "strength": "20 mg"
+      },
+      {
+        "name": "DOMPERIDONE",
+        "strength": "10 mg"
+      }
+    ],
+    "strength": "20 mg + 10 mg",
+    "form": "CAPSULE",
+    "route": "ORAL",
+    "manufacturer": "Dr. Reddy's Laboratories",
+    "category": "Acidity & Gastro"
+  },
+  {
+    "id": "in-razo-20-20-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0084",
+    "name": "Razo 20",
+    "generic": "Rabeprazole",
+    "aliases": [
+      "Rabeprazole",
+      "Razo",
+      "Razo 20"
+    ],
+    "ingredients": [
+      {
+        "name": "RABEPRAZOLE",
+        "strength": "20 mg"
+      }
+    ],
+    "strength": "20 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Dr. Reddy's Laboratories",
+    "category": "Acidity & Gastro"
+  },
+  {
+    "id": "in-razo-d-20-mg-30-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0085",
+    "name": "Razo-D",
+    "generic": "Rabeprazole + Domperidone",
+    "aliases": [
+      "Rabeprazole + Domperidone",
+      "Razo D",
+      "Razo-D"
+    ],
+    "ingredients": [
+      {
+        "name": "RABEPRAZOLE",
+        "strength": "20 mg"
+      },
+      {
+        "name": "DOMPERIDONE",
+        "strength": "30 mg"
+      }
+    ],
+    "strength": "20 mg + 30 mg",
+    "form": "CAPSULE",
+    "route": "ORAL",
+    "manufacturer": "Dr. Reddy's Laboratories",
+    "category": "Acidity & Gastro"
+  },
+  {
+    "id": "in-rabekind-dsr-20-mg-30-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0086",
+    "name": "Rabekind DSR",
+    "generic": "Rabeprazole + Domperidone",
+    "aliases": [
+      "Rabekind",
+      "Rabekind DSR",
+      "Rabeprazole + Domperidone"
+    ],
+    "ingredients": [
+      {
+        "name": "RABEPRAZOLE",
+        "strength": "20 mg"
+      },
+      {
+        "name": "DOMPERIDONE",
+        "strength": "30 mg"
+      }
+    ],
+    "strength": "20 mg + 30 mg",
+    "form": "CAPSULE",
+    "route": "ORAL",
+    "manufacturer": "Mankind Pharma",
+    "category": "Acidity & Gastro"
+  },
+  {
+    "id": "in-sompras-40-40-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0087",
+    "name": "Sompras 40",
+    "generic": "Esomeprazole",
+    "aliases": [
+      "Esomeprazole",
+      "Sompras",
+      "Sompras 40"
+    ],
+    "ingredients": [
+      {
+        "name": "ESOMEPRAZOLE",
+        "strength": "40 mg"
+      }
+    ],
+    "strength": "40 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Sun Pharma",
+    "category": "Acidity & Gastro"
+  },
+  {
+    "id": "in-nexpro-40-40-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0088",
+    "name": "Nexpro 40",
+    "generic": "Esomeprazole",
+    "aliases": [
+      "Esomeprazole",
+      "Nexpro",
+      "Nexpro 40"
+    ],
+    "ingredients": [
+      {
+        "name": "ESOMEPRAZOLE",
+        "strength": "40 mg"
+      }
+    ],
+    "strength": "40 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Torrent Pharmaceuticals",
+    "category": "Acidity & Gastro"
+  },
+  {
+    "id": "in-rantac-150-150-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0089",
+    "name": "Rantac 150",
+    "generic": "Ranitidine",
+    "aliases": [
+      "Ranitidine",
+      "Rantac",
+      "Rantac 150"
+    ],
+    "ingredients": [
+      {
+        "name": "RANITIDINE",
+        "strength": "150 mg"
+      }
+    ],
+    "strength": "150 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "JB Chemicals",
+    "category": "Acidity & Gastro"
+  },
+  {
+    "id": "in-aciloc-150-150-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0090",
+    "name": "Aciloc 150",
+    "generic": "Ranitidine",
+    "aliases": [
+      "Aciloc",
+      "Aciloc 150",
+      "Ranitidine"
+    ],
+    "ingredients": [
+      {
+        "name": "RANITIDINE",
+        "strength": "150 mg"
+      }
+    ],
+    "strength": "150 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Cadila Pharmaceuticals",
+    "category": "Acidity & Gastro"
+  },
+  {
+    "id": "in-gelusil-mps-liquid-250-mg-250-mg-50-mg-5ml",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0091",
+    "name": "Gelusil MPS Liquid",
+    "generic": "Aluminium Hydroxide + Magnesium Hydroxide + Simethicone",
+    "aliases": [
+      "Aluminium Hydroxide + Magnesium Hydroxide + Simethicone",
+      "Gelusil",
+      "Gelusil MPS Liquid"
+    ],
+    "ingredients": [
+      {
+        "name": "ALUMINIUM HYDROXIDE",
+        "strength": "250 mg"
+      },
+      {
+        "name": "MAGNESIUM HYDROXIDE",
+        "strength": "250 mg"
+      },
+      {
+        "name": "SIMETHICONE",
+        "strength": "50 mg/5mL"
+      }
+    ],
+    "strength": "250 mg + 250 mg + 50 mg/5mL",
+    "form": "ORAL SUSPENSION",
+    "route": "ORAL",
+    "manufacturer": "Pfizer India",
+    "category": "Acidity & Gas"
+  },
+  {
+    "id": "in-digene-gel-185-mg-50-mg-830-mg-10ml",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0092",
+    "name": "Digene Gel",
+    "generic": "Magnesium Hydroxide + Simethicone + Aluminium Hydroxide",
+    "aliases": [
+      "Digene",
+      "Digene Gel",
+      "Magnesium Hydroxide + Simethicone + Aluminium Hydroxide"
+    ],
+    "ingredients": [
+      {
+        "name": "MAGNESIUM HYDROXIDE",
+        "strength": "185 mg"
+      },
+      {
+        "name": "SIMETHICONE",
+        "strength": "50 mg"
+      },
+      {
+        "name": "ALUMINIUM HYDROXIDE",
+        "strength": "830 mg/10mL"
+      }
+    ],
+    "strength": "185 mg + 50 mg + 830 mg/10mL",
+    "form": "ORAL SUSPENSION",
+    "route": "ORAL",
+    "manufacturer": "Abbott Healthcare",
+    "category": "Acidity & Gas"
+  },
+  {
+    "id": "in-mucaine-gel-10-mg-291-mg-98-mg-5ml",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0093",
+    "name": "Mucaine Gel",
+    "generic": "Oxetacaine + Aluminium Hydroxide + Magnesium Hydroxide",
+    "aliases": [
+      "Mucaine",
+      "Mucaine Gel",
+      "Oxetacaine + Aluminium Hydroxide + Magnesium Hydroxide"
+    ],
+    "ingredients": [
+      {
+        "name": "OXETACAINE",
+        "strength": "10 mg"
+      },
+      {
+        "name": "ALUMINIUM HYDROXIDE",
+        "strength": "291 mg"
+      },
+      {
+        "name": "MAGNESIUM HYDROXIDE",
+        "strength": "98 mg/5mL"
+      }
+    ],
+    "strength": "10 mg + 291 mg + 98 mg/5mL",
+    "form": "ORAL SUSPENSION",
+    "route": "ORAL",
+    "manufacturer": "Pfizer India",
+    "category": "Acidity & Ulcer"
+  },
+  {
+    "id": "in-sucrafil-o-gel-1-g-20-mg-10ml",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0094",
+    "name": "Sucrafil O Gel",
+    "generic": "Sucralfate + Oxetacaine",
+    "aliases": [
+      "Sucrafil",
+      "Sucrafil O Gel",
+      "Sucralfate + Oxetacaine"
+    ],
+    "ingredients": [
+      {
+        "name": "SUCRALFATE",
+        "strength": "1 g"
+      },
+      {
+        "name": "OXETACAINE",
+        "strength": "20 mg/10mL"
+      }
+    ],
+    "strength": "1 g + 20 mg/10mL",
+    "form": "ORAL SUSPENSION",
+    "route": "ORAL",
+    "manufacturer": "Fourrts India",
+    "category": "Ulcer & Acidity"
+  },
+  {
+    "id": "in-ondem-4-4-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0095",
+    "name": "Ondem 4",
+    "generic": "Ondansetron",
+    "aliases": [
+      "Ondansetron",
+      "Ondem",
+      "Ondem 4"
+    ],
+    "ingredients": [
+      {
+        "name": "ONDANSETRON",
+        "strength": "4 mg"
+      }
+    ],
+    "strength": "4 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Alkem Laboratories",
+    "category": "Nausea & Vomiting"
+  },
+  {
+    "id": "in-emeset-4-4-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0096",
+    "name": "Emeset 4",
+    "generic": "Ondansetron",
+    "aliases": [
+      "Emeset",
+      "Emeset 4",
+      "Ondansetron"
+    ],
+    "ingredients": [
+      {
+        "name": "ONDANSETRON",
+        "strength": "4 mg"
+      }
+    ],
+    "strength": "4 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Cipla Ltd",
+    "category": "Nausea & Vomiting"
+  },
+  {
+    "id": "in-domstal-10-10-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0097",
+    "name": "Domstal 10",
+    "generic": "Domperidone",
+    "aliases": [
+      "Domperidone",
+      "Domstal",
+      "Domstal 10"
+    ],
+    "ingredients": [
+      {
+        "name": "DOMPERIDONE",
+        "strength": "10 mg"
+      }
+    ],
+    "strength": "10 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Torrent Pharmaceuticals",
+    "category": "Nausea & Vomiting"
+  },
+  {
+    "id": "in-cyclopam-20-mg-500-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0098",
+    "name": "Cyclopam",
+    "generic": "Dicyclomine + Paracetamol",
+    "aliases": [
+      "Cyclopam",
+      "Dicyclomine + Paracetamol"
+    ],
+    "ingredients": [
+      {
+        "name": "DICYCLOMINE",
+        "strength": "20 mg"
+      },
+      {
+        "name": "PARACETAMOL",
+        "strength": "500 mg"
+      }
+    ],
+    "strength": "20 mg + 500 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Indoco Remedies",
+    "category": "Stomach Pain"
+  },
+  {
+    "id": "in-drotin-m-80-mg-250-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0099",
+    "name": "Drotin-M",
+    "generic": "Drotaverine + Mefenamic Acid",
+    "aliases": [
+      "Drotaverine + Mefenamic Acid",
+      "Drotin",
+      "Drotin-M"
+    ],
+    "ingredients": [
+      {
+        "name": "DROTAVERINE",
+        "strength": "80 mg"
+      },
+      {
+        "name": "MEFENAMIC ACID",
+        "strength": "250 mg"
+      }
+    ],
+    "strength": "80 mg + 250 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Walter Bushnell",
+    "category": "Stomach Pain"
+  },
+  {
+    "id": "in-buscopan-10-10-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0100",
+    "name": "Buscopan 10",
+    "generic": "Hyoscine Butylbromide",
+    "aliases": [
+      "Buscopan",
+      "Buscopan 10",
+      "Hyoscine Butylbromide"
+    ],
+    "ingredients": [
+      {
+        "name": "HYOSCINE BUTYLBROMIDE",
+        "strength": "10 mg"
+      }
+    ],
+    "strength": "10 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Sanofi India",
+    "category": "Stomach Cramps"
+  },
+  {
+    "id": "in-econorm-sachet-250-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0101",
+    "name": "Econorm Sachet",
+    "generic": "Saccharomyces boulardii",
+    "aliases": [
+      "Econorm",
+      "Econorm Sachet",
+      "Saccharomyces boulardii"
+    ],
+    "ingredients": [
+      {
+        "name": "SACCHAROMYCES BOULARDII",
+        "strength": "250 mg"
+      }
+    ],
+    "strength": "250 mg",
+    "form": "SACHET",
+    "route": "ORAL",
+    "manufacturer": "Dr. Reddy's Laboratories",
+    "category": "Diarrhea & Gut"
+  },
+  {
+    "id": "in-enterogermina-2-billion-spores-5ml",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0102",
+    "name": "Enterogermina",
+    "generic": "Bacillus clausii",
+    "aliases": [
+      "Bacillus clausii",
+      "Enterogermina"
+    ],
+    "ingredients": [
+      {
+        "name": "BACILLUS CLAUSII",
+        "strength": "2 Billion spores/5mL"
+      }
+    ],
+    "strength": "2 Billion spores/5mL",
+    "form": "ORAL SUSPENSION",
+    "route": "ORAL",
+    "manufacturer": "Sanofi India",
+    "category": "Diarrhea & Gut"
+  },
+  {
+    "id": "in-eldoper-2-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0103",
+    "name": "Eldoper",
+    "generic": "Loperamide",
+    "aliases": [
+      "Eldoper",
+      "Loperamide"
+    ],
+    "ingredients": [
+      {
+        "name": "LOPERAMIDE",
+        "strength": "2 mg"
+      }
+    ],
+    "strength": "2 mg",
+    "form": "CAPSULE",
+    "route": "ORAL",
+    "manufacturer": "Micro Labs Ltd",
+    "category": "Diarrhea"
+  },
+  {
+    "id": "in-electral-powder-21-8-g",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0104",
+    "name": "Electral Powder",
+    "generic": "Oral Rehydration Salts",
+    "aliases": [
+      "Electral",
+      "Electral Powder",
+      "ORS",
+      "Oral Rehydration Salts"
+    ],
+    "ingredients": [
+      {
+        "name": "ORAL REHYDRATION SALTS",
+        "strength": "21.8 g"
+      }
+    ],
+    "strength": "21.8 g",
+    "form": "POWDER",
+    "route": "ORAL",
+    "manufacturer": "FDC Ltd",
+    "category": "Dehydration"
+  },
+  {
+    "id": "in-cremaffin-syrup-1-25-ml-3-75-ml-5ml",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0105",
+    "name": "Cremaffin Syrup",
+    "generic": "Liquid Paraffin + Milk of Magnesia",
+    "aliases": [
+      "Cremaffin",
+      "Cremaffin Syrup",
+      "Liquid Paraffin + Milk of Magnesia"
+    ],
+    "ingredients": [
+      {
+        "name": "LIQUID PARAFFIN",
+        "strength": "1.25 mL"
+      },
+      {
+        "name": "MILK OF MAGNESIA",
+        "strength": "3.75 mL/5mL"
+      }
+    ],
+    "strength": "1.25 mL + 3.75 mL/5mL",
+    "form": "SYRUP",
+    "route": "ORAL",
+    "manufacturer": "Abbott Healthcare",
+    "category": "Constipation"
+  },
+  {
+    "id": "in-dulcoflex-5-5-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0106",
+    "name": "Dulcoflex 5",
+    "generic": "Bisacodyl",
+    "aliases": [
+      "Bisacodyl",
+      "Dulcoflex",
+      "Dulcoflex 5"
+    ],
+    "ingredients": [
+      {
+        "name": "BISACODYL",
+        "strength": "5 mg"
+      }
+    ],
+    "strength": "5 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Sanofi India",
+    "category": "Constipation"
+  },
+  {
+    "id": "in-looz-syrup-10-g-15ml",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0107",
+    "name": "Looz Syrup",
+    "generic": "Lactulose",
+    "aliases": [
+      "Lactulose",
+      "Looz",
+      "Looz Syrup"
+    ],
+    "ingredients": [
+      {
+        "name": "LACTULOSE",
+        "strength": "10 g/15mL"
+      }
+    ],
+    "strength": "10 g/15mL",
+    "form": "SYRUP",
+    "route": "ORAL",
+    "manufacturer": "Intas Pharmaceuticals",
+    "category": "Constipation"
+  },
+  {
+    "id": "in-liv-52-ds-1-tablet",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0108",
+    "name": "Liv.52 DS",
+    "generic": "Herbal Liver Support",
+    "aliases": [
+      "Herbal Liver Support",
+      "Liv 52",
+      "Liv.52 DS",
+      "Liv52"
+    ],
+    "ingredients": [
+      {
+        "name": "HERBAL LIVER SUPPORT",
+        "strength": "1 tablet"
+      }
+    ],
+    "strength": "1 tablet",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Himalaya Wellness",
+    "category": "Liver & Digestion"
+  },
+  {
+    "id": "in-udiliv-300-300-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0109",
+    "name": "Udiliv 300",
+    "generic": "Ursodeoxycholic Acid",
+    "aliases": [
+      "Udiliv",
+      "Udiliv 300",
+      "Ursodeoxycholic Acid"
+    ],
+    "ingredients": [
+      {
+        "name": "URSODEOXYCHOLIC ACID",
+        "strength": "300 mg"
+      }
+    ],
+    "strength": "300 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Abbott Healthcare",
+    "category": "Liver"
+  },
+  {
+    "id": "in-augmentin-625-duo-500-mg-125-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0110",
+    "name": "Augmentin 625 Duo",
+    "generic": "Amoxicillin + Clavulanic Acid",
+    "aliases": [
+      "Amoxicillin + Clavulanic Acid",
+      "Amoxyclav 625",
+      "Augmentin",
+      "Augmentin 625 Duo"
+    ],
+    "ingredients": [
+      {
+        "name": "AMOXICILLIN",
+        "strength": "500 mg"
+      },
+      {
+        "name": "CLAVULANIC ACID",
+        "strength": "125 mg"
+      }
+    ],
+    "strength": "500 mg + 125 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "GSK Pharmaceuticals",
+    "category": "Antibiotic"
+  },
+  {
+    "id": "in-clavam-625-500-mg-125-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0111",
+    "name": "Clavam 625",
+    "generic": "Amoxicillin + Clavulanic Acid",
+    "aliases": [
+      "Amoxicillin + Clavulanic Acid",
+      "Clavam",
+      "Clavam 625"
+    ],
+    "ingredients": [
+      {
+        "name": "AMOXICILLIN",
+        "strength": "500 mg"
+      },
+      {
+        "name": "CLAVULANIC ACID",
+        "strength": "125 mg"
+      }
+    ],
+    "strength": "500 mg + 125 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Alkem Laboratories",
+    "category": "Antibiotic"
+  },
+  {
+    "id": "in-moxikind-cv-625-500-mg-125-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0112",
+    "name": "Moxikind-CV 625",
+    "generic": "Amoxicillin + Clavulanic Acid",
+    "aliases": [
+      "Amoxicillin + Clavulanic Acid",
+      "Moxikind CV",
+      "Moxikind-CV 625"
+    ],
+    "ingredients": [
+      {
+        "name": "AMOXICILLIN",
+        "strength": "500 mg"
+      },
+      {
+        "name": "CLAVULANIC ACID",
+        "strength": "125 mg"
+      }
+    ],
+    "strength": "500 mg + 125 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Mankind Pharma",
+    "category": "Antibiotic"
+  },
+  {
+    "id": "in-mox-500-500-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0113",
+    "name": "Mox 500",
+    "generic": "Amoxicillin",
+    "aliases": [
+      "Amoxicillin",
+      "Mox",
+      "Mox 500"
+    ],
+    "ingredients": [
+      {
+        "name": "AMOXICILLIN",
+        "strength": "500 mg"
+      }
+    ],
+    "strength": "500 mg",
+    "form": "CAPSULE",
+    "route": "ORAL",
+    "manufacturer": "Sun Pharma",
+    "category": "Antibiotic"
+  },
+  {
+    "id": "in-novamox-500-500-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0114",
+    "name": "Novamox 500",
+    "generic": "Amoxicillin",
+    "aliases": [
+      "Amoxicillin",
+      "Novamox",
+      "Novamox 500"
+    ],
+    "ingredients": [
+      {
+        "name": "AMOXICILLIN",
+        "strength": "500 mg"
+      }
+    ],
+    "strength": "500 mg",
+    "form": "CAPSULE",
+    "route": "ORAL",
+    "manufacturer": "Cipla Ltd",
+    "category": "Antibiotic"
+  },
+  {
+    "id": "in-azithral-500-500-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0115",
+    "name": "Azithral 500",
+    "generic": "Azithromycin",
+    "aliases": [
+      "Azithral",
+      "Azithral 500",
+      "Azithromycin"
+    ],
+    "ingredients": [
+      {
+        "name": "AZITHROMYCIN",
+        "strength": "500 mg"
+      }
+    ],
+    "strength": "500 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Alembic Pharmaceuticals",
+    "category": "Antibiotic"
+  },
+  {
+    "id": "in-azee-500-500-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0116",
+    "name": "Azee 500",
+    "generic": "Azithromycin",
+    "aliases": [
+      "Azee",
+      "Azee 500",
+      "Azithromycin"
+    ],
+    "ingredients": [
+      {
+        "name": "AZITHROMYCIN",
+        "strength": "500 mg"
+      }
+    ],
+    "strength": "500 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Cipla Ltd",
+    "category": "Antibiotic"
+  },
+  {
+    "id": "in-azee-250-250-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0117",
+    "name": "Azee 250",
+    "generic": "Azithromycin",
+    "aliases": [
+      "Azee",
+      "Azee 250",
+      "Azithromycin"
+    ],
+    "ingredients": [
+      {
+        "name": "AZITHROMYCIN",
+        "strength": "250 mg"
+      }
+    ],
+    "strength": "250 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Cipla Ltd",
+    "category": "Antibiotic"
+  },
+  {
+    "id": "in-taxim-o-200-200-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0118",
+    "name": "Taxim-O 200",
+    "generic": "Cefixime",
+    "aliases": [
+      "Cefixime",
+      "Taxim",
+      "Taxim O",
+      "Taxim-O 200"
+    ],
+    "ingredients": [
+      {
+        "name": "CEFIXIME",
+        "strength": "200 mg"
+      }
+    ],
+    "strength": "200 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Alkem Laboratories",
+    "category": "Antibiotic"
+  },
+  {
+    "id": "in-zifi-200-200-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0119",
+    "name": "Zifi 200",
+    "generic": "Cefixime",
+    "aliases": [
+      "Cefixime",
+      "Zifi",
+      "Zifi 200"
+    ],
+    "ingredients": [
+      {
+        "name": "CEFIXIME",
+        "strength": "200 mg"
+      }
+    ],
+    "strength": "200 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "FDC Ltd",
+    "category": "Antibiotic"
+  },
+  {
+    "id": "in-cefakind-500-500-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0120",
+    "name": "Cefakind 500",
+    "generic": "Cefuroxime",
+    "aliases": [
+      "Cefakind",
+      "Cefakind 500",
+      "Cefuroxime"
+    ],
+    "ingredients": [
+      {
+        "name": "CEFUROXIME",
+        "strength": "500 mg"
+      }
+    ],
+    "strength": "500 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Mankind Pharma",
+    "category": "Antibiotic"
+  },
+  {
+    "id": "in-ceftum-500-500-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0121",
+    "name": "Ceftum 500",
+    "generic": "Cefuroxime",
+    "aliases": [
+      "Ceftum",
+      "Ceftum 500",
+      "Cefuroxime"
+    ],
+    "ingredients": [
+      {
+        "name": "CEFUROXIME",
+        "strength": "500 mg"
+      }
+    ],
+    "strength": "500 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "GSK Pharmaceuticals",
+    "category": "Antibiotic"
+  },
+  {
+    "id": "in-ciplox-500-500-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0122",
+    "name": "Ciplox 500",
+    "generic": "Ciprofloxacin",
+    "aliases": [
+      "Ciplox",
+      "Ciplox 500",
+      "Ciprofloxacin"
+    ],
+    "ingredients": [
+      {
+        "name": "CIPROFLOXACIN",
+        "strength": "500 mg"
+      }
+    ],
+    "strength": "500 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Cipla Ltd",
+    "category": "Antibiotic"
+  },
+  {
+    "id": "in-oflox-200-200-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0123",
+    "name": "Oflox 200",
+    "generic": "Ofloxacin",
+    "aliases": [
+      "Oflox",
+      "Oflox 200",
+      "Ofloxacin"
+    ],
+    "ingredients": [
+      {
+        "name": "OFLOXACIN",
+        "strength": "200 mg"
+      }
+    ],
+    "strength": "200 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Cipla Ltd",
+    "category": "Antibiotic"
+  },
+  {
+    "id": "in-oflox-oz-200-mg-500-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0124",
+    "name": "Oflox OZ",
+    "generic": "Ofloxacin + Ornidazole",
+    "aliases": [
+      "Oflox OZ",
+      "Ofloxacin + Ornidazole"
+    ],
+    "ingredients": [
+      {
+        "name": "OFLOXACIN",
+        "strength": "200 mg"
+      },
+      {
+        "name": "ORNIDAZOLE",
+        "strength": "500 mg"
+      }
+    ],
+    "strength": "200 mg + 500 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Cipla Ltd",
+    "category": "Antibiotic"
+  },
+  {
+    "id": "in-norflox-tz-400-mg-600-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0125",
+    "name": "Norflox TZ",
+    "generic": "Norfloxacin + Tinidazole",
+    "aliases": [
+      "Norflox",
+      "Norflox TZ",
+      "Norfloxacin + Tinidazole"
+    ],
+    "ingredients": [
+      {
+        "name": "NORFLOXACIN",
+        "strength": "400 mg"
+      },
+      {
+        "name": "TINIDAZOLE",
+        "strength": "600 mg"
+      }
+    ],
+    "strength": "400 mg + 600 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Cipla Ltd",
+    "category": "Antibiotic"
+  },
+  {
+    "id": "in-metrogyl-400-400-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0126",
+    "name": "Metrogyl 400",
+    "generic": "Metronidazole",
+    "aliases": [
+      "Metrogyl",
+      "Metrogyl 400",
+      "Metronidazole"
+    ],
+    "ingredients": [
+      {
+        "name": "METRONIDAZOLE",
+        "strength": "400 mg"
+      }
+    ],
+    "strength": "400 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "JB Chemicals",
+    "category": "Antibiotic"
+  },
+  {
+    "id": "in-flagyl-400-400-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0127",
+    "name": "Flagyl 400",
+    "generic": "Metronidazole",
+    "aliases": [
+      "Flagyl",
+      "Flagyl 400",
+      "Metronidazole"
+    ],
+    "ingredients": [
+      {
+        "name": "METRONIDAZOLE",
+        "strength": "400 mg"
+      }
+    ],
+    "strength": "400 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Abbott Healthcare",
+    "category": "Antibiotic"
+  },
+  {
+    "id": "in-doxy-1-l-dr-forte-100-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0128",
+    "name": "Doxy-1 L-DR Forte",
+    "generic": "Doxycycline + Lactobacillus",
+    "aliases": [
+      "Doxy-1 L-DR Forte",
+      "Doxycycline",
+      "Doxycycline + Lactobacillus"
+    ],
+    "ingredients": [
+      {
+        "name": "DOXYCYCLINE",
+        "strength": "100 mg"
+      },
+      {
+        "name": "LACTOBACILLUS",
+        "strength": ""
+      }
+    ],
+    "strength": "100 mg",
+    "form": "CAPSULE",
+    "route": "ORAL",
+    "manufacturer": "USV Ltd",
+    "category": "Antibiotic"
+  },
+  {
+    "id": "in-dalacin-c-300-300-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0129",
+    "name": "Dalacin C 300",
+    "generic": "Clindamycin",
+    "aliases": [
+      "Clindamycin",
+      "Dalacin",
+      "Dalacin C 300"
+    ],
+    "ingredients": [
+      {
+        "name": "CLINDAMYCIN",
+        "strength": "300 mg"
+      }
+    ],
+    "strength": "300 mg",
+    "form": "CAPSULE",
+    "route": "ORAL",
+    "manufacturer": "Pfizer India",
+    "category": "Antibiotic"
+  },
+  {
+    "id": "in-niftas-100-100-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0130",
+    "name": "Niftas 100",
+    "generic": "Nitrofurantoin",
+    "aliases": [
+      "Niftas",
+      "Niftas 100",
+      "Nitrofurantoin"
+    ],
+    "ingredients": [
+      {
+        "name": "NITROFURANTOIN",
+        "strength": "100 mg"
+      }
+    ],
+    "strength": "100 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Intas Pharmaceuticals",
+    "category": "UTI Antibiotic"
+  },
+  {
+    "id": "in-zovirax-400-400-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0131",
+    "name": "Zovirax 400",
+    "generic": "Acyclovir",
+    "aliases": [
+      "Acyclovir",
+      "Zovirax",
+      "Zovirax 400"
+    ],
+    "ingredients": [
+      {
+        "name": "ACYCLOVIR",
+        "strength": "400 mg"
+      }
+    ],
+    "strength": "400 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "GSK Pharmaceuticals",
+    "category": "Antiviral"
+  },
+  {
+    "id": "in-forcan-150-150-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0132",
+    "name": "Forcan 150",
+    "generic": "Fluconazole",
+    "aliases": [
+      "Fluconazole",
+      "Forcan",
+      "Forcan 150"
+    ],
+    "ingredients": [
+      {
+        "name": "FLUCONAZOLE",
+        "strength": "150 mg"
+      }
+    ],
+    "strength": "150 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Cipla Ltd",
+    "category": "Antifungal"
+  },
+  {
+    "id": "in-candiforce-200-200-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0133",
+    "name": "Candiforce 200",
+    "generic": "Itraconazole",
+    "aliases": [
+      "Candiforce",
+      "Candiforce 200",
+      "Itraconazole"
+    ],
+    "ingredients": [
+      {
+        "name": "ITRACONAZOLE",
+        "strength": "200 mg"
+      }
+    ],
+    "strength": "200 mg",
+    "form": "CAPSULE",
+    "route": "ORAL",
+    "manufacturer": "Mankind Pharma",
+    "category": "Antifungal"
+  },
+  {
+    "id": "in-candid-dusting-powder-1",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0134",
+    "name": "Candid Dusting Powder",
+    "generic": "Clotrimazole",
+    "aliases": [
+      "Candid",
+      "Candid Dusting Powder",
+      "Clotrimazole"
+    ],
+    "ingredients": [
+      {
+        "name": "CLOTRIMAZOLE",
+        "strength": "1%"
+      }
+    ],
+    "strength": "1%",
+    "form": "POWDER",
+    "route": "TOPICAL",
+    "manufacturer": "Glenmark Pharmaceuticals",
+    "category": "Antifungal"
+  },
+  {
+    "id": "in-candid-b-cream-1-0-025",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0135",
+    "name": "Candid-B Cream",
+    "generic": "Clotrimazole + Beclometasone",
+    "aliases": [
+      "Candid B",
+      "Candid-B Cream",
+      "Clotrimazole + Beclometasone"
+    ],
+    "ingredients": [
+      {
+        "name": "CLOTRIMAZOLE",
+        "strength": "1%"
+      },
+      {
+        "name": "BECLOMETASONE",
+        "strength": "0.025%"
+      }
+    ],
+    "strength": "1% + 0.025%",
+    "form": "CREAM",
+    "route": "TOPICAL",
+    "manufacturer": "Glenmark Pharmaceuticals",
+    "category": "Skin"
+  },
+  {
+    "id": "in-zentel-400-400-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0136",
+    "name": "Zentel 400",
+    "generic": "Albendazole",
+    "aliases": [
+      "Albendazole",
+      "Zentel",
+      "Zentel 400"
+    ],
+    "ingredients": [
+      {
+        "name": "ALBENDAZOLE",
+        "strength": "400 mg"
+      }
+    ],
+    "strength": "400 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "GSK Pharmaceuticals",
+    "category": "Deworming"
+  },
+  {
+    "id": "in-glycomet-500-500-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0137",
+    "name": "Glycomet 500",
+    "generic": "Metformin",
+    "aliases": [
+      "Glycomet",
+      "Glycomet 500",
+      "Metformin"
+    ],
+    "ingredients": [
+      {
+        "name": "METFORMIN",
+        "strength": "500 mg"
+      }
+    ],
+    "strength": "500 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "USV Ltd",
+    "category": "Diabetes"
+  },
+  {
+    "id": "in-glycomet-850-850-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0138",
+    "name": "Glycomet 850",
+    "generic": "Metformin",
+    "aliases": [
+      "Glycomet",
+      "Glycomet 850",
+      "Metformin"
+    ],
+    "ingredients": [
+      {
+        "name": "METFORMIN",
+        "strength": "850 mg"
+      }
+    ],
+    "strength": "850 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "USV Ltd",
+    "category": "Diabetes"
+  },
+  {
+    "id": "in-glycomet-gp-1-1-mg-500-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0139",
+    "name": "Glycomet GP 1",
+    "generic": "Glimepiride + Metformin",
+    "aliases": [
+      "Glimepiride + Metformin",
+      "Glycomet GP 1",
+      "Glycomet GP1"
+    ],
+    "ingredients": [
+      {
+        "name": "GLIMEPIRIDE",
+        "strength": "1 mg"
+      },
+      {
+        "name": "METFORMIN",
+        "strength": "500 mg"
+      }
+    ],
+    "strength": "1 mg + 500 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "USV Ltd",
+    "category": "Diabetes"
+  },
+  {
+    "id": "in-glycomet-gp-2-2-mg-500-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0140",
+    "name": "Glycomet GP 2",
+    "generic": "Glimepiride + Metformin",
+    "aliases": [
+      "Glimepiride + Metformin",
+      "Glycomet GP 2",
+      "Glycomet GP2"
+    ],
+    "ingredients": [
+      {
+        "name": "GLIMEPIRIDE",
+        "strength": "2 mg"
+      },
+      {
+        "name": "METFORMIN",
+        "strength": "500 mg"
+      }
+    ],
+    "strength": "2 mg + 500 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "USV Ltd",
+    "category": "Diabetes"
+  },
+  {
+    "id": "in-glimestar-m1-1-mg-500-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0141",
+    "name": "Glimestar M1",
+    "generic": "Glimepiride + Metformin",
+    "aliases": [
+      "Glimepiride + Metformin",
+      "Glimestar",
+      "Glimestar M1"
+    ],
+    "ingredients": [
+      {
+        "name": "GLIMEPIRIDE",
+        "strength": "1 mg"
+      },
+      {
+        "name": "METFORMIN",
+        "strength": "500 mg"
+      }
+    ],
+    "strength": "1 mg + 500 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Mankind Pharma",
+    "category": "Diabetes"
+  },
+  {
+    "id": "in-amaryl-1-1-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0142",
+    "name": "Amaryl 1",
+    "generic": "Glimepiride",
+    "aliases": [
+      "Amaryl",
+      "Amaryl 1",
+      "Glimepiride"
+    ],
+    "ingredients": [
+      {
+        "name": "GLIMEPIRIDE",
+        "strength": "1 mg"
+      }
+    ],
+    "strength": "1 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Sanofi India",
+    "category": "Diabetes"
+  },
+  {
+    "id": "in-amaryl-2-2-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0143",
+    "name": "Amaryl 2",
+    "generic": "Glimepiride",
+    "aliases": [
+      "Amaryl",
+      "Amaryl 2",
+      "Glimepiride"
+    ],
+    "ingredients": [
+      {
+        "name": "GLIMEPIRIDE",
+        "strength": "2 mg"
+      }
+    ],
+    "strength": "2 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Sanofi India",
+    "category": "Diabetes"
+  },
+  {
+    "id": "in-janumet-50-500-50-mg-500-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0144",
+    "name": "Janumet 50/500",
+    "generic": "Sitagliptin + Metformin",
+    "aliases": [
+      "Janumet",
+      "Janumet 50/500",
+      "Sitagliptin + Metformin"
+    ],
+    "ingredients": [
+      {
+        "name": "SITAGLIPTIN",
+        "strength": "50 mg"
+      },
+      {
+        "name": "METFORMIN",
+        "strength": "500 mg"
+      }
+    ],
+    "strength": "50 mg + 500 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "MSD Pharmaceuticals",
+    "category": "Diabetes"
+  },
+  {
+    "id": "in-istamet-50-500-50-mg-500-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0145",
+    "name": "Istamet 50/500",
+    "generic": "Sitagliptin + Metformin",
+    "aliases": [
+      "Istamet",
+      "Istamet 50/500",
+      "Sitagliptin + Metformin"
+    ],
+    "ingredients": [
+      {
+        "name": "SITAGLIPTIN",
+        "strength": "50 mg"
+      },
+      {
+        "name": "METFORMIN",
+        "strength": "500 mg"
+      }
+    ],
+    "strength": "50 mg + 500 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Sun Pharma",
+    "category": "Diabetes"
+  },
+  {
+    "id": "in-jalra-m-50-500-50-mg-500-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0146",
+    "name": "Jalra M 50/500",
+    "generic": "Vildagliptin + Metformin",
+    "aliases": [
+      "Jalra M",
+      "Jalra M 50/500",
+      "Vildagliptin + Metformin"
+    ],
+    "ingredients": [
+      {
+        "name": "VILDAGLIPTIN",
+        "strength": "50 mg"
+      },
+      {
+        "name": "METFORMIN",
+        "strength": "500 mg"
+      }
+    ],
+    "strength": "50 mg + 500 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "USV Ltd",
+    "category": "Diabetes"
+  },
+  {
+    "id": "in-forxiga-10-10-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0147",
+    "name": "Forxiga 10",
+    "generic": "Dapagliflozin",
+    "aliases": [
+      "Dapagliflozin",
+      "Forxiga",
+      "Forxiga 10"
+    ],
+    "ingredients": [
+      {
+        "name": "DAPAGLIFLOZIN",
+        "strength": "10 mg"
+      }
+    ],
+    "strength": "10 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "AstraZeneca India",
+    "category": "Diabetes"
+  },
+  {
+    "id": "in-jardiance-10-10-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0148",
+    "name": "Jardiance 10",
+    "generic": "Empagliflozin",
+    "aliases": [
+      "Empagliflozin",
+      "Jardiance",
+      "Jardiance 10"
+    ],
+    "ingredients": [
+      {
+        "name": "EMPAGLIFLOZIN",
+        "strength": "10 mg"
+      }
+    ],
+    "strength": "10 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Boehringer Ingelheim",
+    "category": "Diabetes"
+  },
+  {
+    "id": "in-thyronorm-25-25-mcg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0149",
+    "name": "Thyronorm 25",
+    "generic": "Levothyroxine",
+    "aliases": [
+      "Levothyroxine",
+      "Thyronorm",
+      "Thyronorm 25"
+    ],
+    "ingredients": [
+      {
+        "name": "LEVOTHYROXINE",
+        "strength": "25 mcg"
+      }
+    ],
+    "strength": "25 mcg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Abbott Healthcare",
+    "category": "Thyroid"
+  },
+  {
+    "id": "in-thyronorm-50-50-mcg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0150",
+    "name": "Thyronorm 50",
+    "generic": "Levothyroxine",
+    "aliases": [
+      "Levothyroxine",
+      "Thyronorm",
+      "Thyronorm 50"
+    ],
+    "ingredients": [
+      {
+        "name": "LEVOTHYROXINE",
+        "strength": "50 mcg"
+      }
+    ],
+    "strength": "50 mcg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Abbott Healthcare",
+    "category": "Thyroid"
+  },
+  {
+    "id": "in-thyronorm-75-75-mcg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0151",
+    "name": "Thyronorm 75",
+    "generic": "Levothyroxine",
+    "aliases": [
+      "Levothyroxine",
+      "Thyronorm",
+      "Thyronorm 75"
+    ],
+    "ingredients": [
+      {
+        "name": "LEVOTHYROXINE",
+        "strength": "75 mcg"
+      }
+    ],
+    "strength": "75 mcg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Abbott Healthcare",
+    "category": "Thyroid"
+  },
+  {
+    "id": "in-thyronorm-100-100-mcg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0152",
+    "name": "Thyronorm 100",
+    "generic": "Levothyroxine",
+    "aliases": [
+      "Levothyroxine",
+      "Thyronorm",
+      "Thyronorm 100"
+    ],
+    "ingredients": [
+      {
+        "name": "LEVOTHYROXINE",
+        "strength": "100 mcg"
+      }
+    ],
+    "strength": "100 mcg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Abbott Healthcare",
+    "category": "Thyroid"
+  },
+  {
+    "id": "in-eltroxin-50-50-mcg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0153",
+    "name": "Eltroxin 50",
+    "generic": "Levothyroxine",
+    "aliases": [
+      "Eltroxin",
+      "Eltroxin 50",
+      "Levothyroxine"
+    ],
+    "ingredients": [
+      {
+        "name": "LEVOTHYROXINE",
+        "strength": "50 mcg"
+      }
+    ],
+    "strength": "50 mcg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "GSK Pharmaceuticals",
+    "category": "Thyroid"
+  },
+  {
+    "id": "in-eltroxin-100-100-mcg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0154",
+    "name": "Eltroxin 100",
+    "generic": "Levothyroxine",
+    "aliases": [
+      "Eltroxin",
+      "Eltroxin 100",
+      "Levothyroxine"
+    ],
+    "ingredients": [
+      {
+        "name": "LEVOTHYROXINE",
+        "strength": "100 mcg"
+      }
+    ],
+    "strength": "100 mcg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "GSK Pharmaceuticals",
+    "category": "Thyroid"
+  },
+  {
+    "id": "in-telma-40-40-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0155",
+    "name": "Telma 40",
+    "generic": "Telmisartan",
+    "aliases": [
+      "Telma",
+      "Telma 40",
+      "Telmisartan"
+    ],
+    "ingredients": [
+      {
+        "name": "TELMISARTAN",
+        "strength": "40 mg"
+      }
+    ],
+    "strength": "40 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Glenmark Pharmaceuticals",
+    "category": "Blood Pressure"
+  },
+  {
+    "id": "in-telma-20-20-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0156",
+    "name": "Telma 20",
+    "generic": "Telmisartan",
+    "aliases": [
+      "Telma",
+      "Telma 20",
+      "Telmisartan"
+    ],
+    "ingredients": [
+      {
+        "name": "TELMISARTAN",
+        "strength": "20 mg"
+      }
+    ],
+    "strength": "20 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Glenmark Pharmaceuticals",
+    "category": "Blood Pressure"
+  },
+  {
+    "id": "in-telma-h-40-mg-12-5-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0157",
+    "name": "Telma-H",
+    "generic": "Telmisartan + Hydrochlorothiazide",
+    "aliases": [
+      "Telma H",
+      "Telma-H",
+      "Telmisartan + Hydrochlorothiazide"
+    ],
+    "ingredients": [
+      {
+        "name": "TELMISARTAN",
+        "strength": "40 mg"
+      },
+      {
+        "name": "HYDROCHLOROTHIAZIDE",
+        "strength": "12.5 mg"
+      }
+    ],
+    "strength": "40 mg + 12.5 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Glenmark Pharmaceuticals",
+    "category": "Blood Pressure"
+  },
+  {
+    "id": "in-telma-am-40-mg-5-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0158",
+    "name": "Telma-AM",
+    "generic": "Telmisartan + Amlodipine",
+    "aliases": [
+      "Telma AM",
+      "Telma-AM",
+      "Telmisartan + Amlodipine"
+    ],
+    "ingredients": [
+      {
+        "name": "TELMISARTAN",
+        "strength": "40 mg"
+      },
+      {
+        "name": "AMLODIPINE",
+        "strength": "5 mg"
+      }
+    ],
+    "strength": "40 mg + 5 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Glenmark Pharmaceuticals",
+    "category": "Blood Pressure"
+  },
+  {
+    "id": "in-telvas-40-40-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0159",
+    "name": "Telvas 40",
+    "generic": "Telmisartan",
+    "aliases": [
+      "Telmisartan",
+      "Telvas",
+      "Telvas 40"
+    ],
+    "ingredients": [
+      {
+        "name": "TELMISARTAN",
+        "strength": "40 mg"
+      }
+    ],
+    "strength": "40 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Aristo Pharmaceuticals",
+    "category": "Blood Pressure"
+  },
+  {
+    "id": "in-amlokind-5-5-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0160",
+    "name": "Amlokind 5",
+    "generic": "Amlodipine",
+    "aliases": [
+      "Amlodipine",
+      "Amlokind",
+      "Amlokind 5"
+    ],
+    "ingredients": [
+      {
+        "name": "AMLODIPINE",
+        "strength": "5 mg"
+      }
+    ],
+    "strength": "5 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Mankind Pharma",
+    "category": "Blood Pressure"
+  },
+  {
+    "id": "in-stamlo-5-5-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0161",
+    "name": "Stamlo 5",
+    "generic": "Amlodipine",
+    "aliases": [
+      "Amlodipine",
+      "Stamlo",
+      "Stamlo 5"
+    ],
+    "ingredients": [
+      {
+        "name": "AMLODIPINE",
+        "strength": "5 mg"
+      }
+    ],
+    "strength": "5 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Dr. Reddy's Laboratories",
+    "category": "Blood Pressure"
+  },
+  {
+    "id": "in-amlong-5-5-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0162",
+    "name": "Amlong 5",
+    "generic": "Amlodipine",
+    "aliases": [
+      "Amlodipine",
+      "Amlong",
+      "Amlong 5"
+    ],
+    "ingredients": [
+      {
+        "name": "AMLODIPINE",
+        "strength": "5 mg"
+      }
+    ],
+    "strength": "5 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Micro Labs Ltd",
+    "category": "Blood Pressure"
+  },
+  {
+    "id": "in-olmezest-20-20-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0163",
+    "name": "Olmezest 20",
+    "generic": "Olmesartan",
+    "aliases": [
+      "Olmesartan",
+      "Olmezest",
+      "Olmezest 20"
+    ],
+    "ingredients": [
+      {
+        "name": "OLMESARTAN",
+        "strength": "20 mg"
+      }
+    ],
+    "strength": "20 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Sun Pharma",
+    "category": "Blood Pressure"
+  },
+  {
+    "id": "in-losar-50-50-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0164",
+    "name": "Losar 50",
+    "generic": "Losartan",
+    "aliases": [
+      "Losar",
+      "Losar 50",
+      "Losartan"
+    ],
+    "ingredients": [
+      {
+        "name": "LOSARTAN",
+        "strength": "50 mg"
+      }
+    ],
+    "strength": "50 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Unichem Laboratories",
+    "category": "Blood Pressure"
+  },
+  {
+    "id": "in-concor-5-5-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0165",
+    "name": "Concor 5",
+    "generic": "Bisoprolol",
+    "aliases": [
+      "Bisoprolol",
+      "Concor",
+      "Concor 5"
+    ],
+    "ingredients": [
+      {
+        "name": "BISOPROLOL",
+        "strength": "5 mg"
+      }
+    ],
+    "strength": "5 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Merck India",
+    "category": "Heart & BP"
+  },
+  {
+    "id": "in-metolar-xr-25-25-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0166",
+    "name": "Metolar XR 25",
+    "generic": "Metoprolol",
+    "aliases": [
+      "Metolar",
+      "Metolar XR 25",
+      "Metoprolol"
+    ],
+    "ingredients": [
+      {
+        "name": "METOPROLOL",
+        "strength": "25 mg"
+      }
+    ],
+    "strength": "25 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Cipla Ltd",
+    "category": "Heart & BP"
+  },
+  {
+    "id": "in-metolar-xr-50-50-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0167",
+    "name": "Metolar XR 50",
+    "generic": "Metoprolol",
+    "aliases": [
+      "Metolar",
+      "Metolar XR 50",
+      "Metoprolol"
+    ],
+    "ingredients": [
+      {
+        "name": "METOPROLOL",
+        "strength": "50 mg"
+      }
+    ],
+    "strength": "50 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Cipla Ltd",
+    "category": "Heart & BP"
+  },
+  {
+    "id": "in-arkamin-100-mcg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0168",
+    "name": "Arkamin",
+    "generic": "Clonidine",
+    "aliases": [
+      "Arkamin",
+      "Clonidine"
+    ],
+    "ingredients": [
+      {
+        "name": "CLONIDINE",
+        "strength": "100 mcg"
+      }
+    ],
+    "strength": "100 mcg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Torrent Pharmaceuticals",
+    "category": "Blood Pressure"
+  },
+  {
+    "id": "in-lasix-40-40-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0169",
+    "name": "Lasix 40",
+    "generic": "Furosemide",
+    "aliases": [
+      "Frusemide",
+      "Furosemide",
+      "Lasix",
+      "Lasix 40"
+    ],
+    "ingredients": [
+      {
+        "name": "FUROSEMIDE",
+        "strength": "40 mg"
+      }
+    ],
+    "strength": "40 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Sanofi India",
+    "category": "Diuretic"
+  },
+  {
+    "id": "in-ecosprin-75-75-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0170",
+    "name": "Ecosprin 75",
+    "generic": "Aspirin",
+    "aliases": [
+      "Aspirin",
+      "Ecosprin",
+      "Ecosprin 75"
+    ],
+    "ingredients": [
+      {
+        "name": "ASPIRIN",
+        "strength": "75 mg"
+      }
+    ],
+    "strength": "75 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "USV Ltd",
+    "category": "Heart"
+  },
+  {
+    "id": "in-ecosprin-150-150-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0171",
+    "name": "Ecosprin 150",
+    "generic": "Aspirin",
+    "aliases": [
+      "Aspirin",
+      "Ecosprin",
+      "Ecosprin 150"
+    ],
+    "ingredients": [
+      {
+        "name": "ASPIRIN",
+        "strength": "150 mg"
+      }
+    ],
+    "strength": "150 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "USV Ltd",
+    "category": "Heart"
+  },
+  {
+    "id": "in-ecosprin-av-75-75-mg-10-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0172",
+    "name": "Ecosprin AV 75",
+    "generic": "Aspirin + Atorvastatin",
+    "aliases": [
+      "Aspirin + Atorvastatin",
+      "Ecosprin AV",
+      "Ecosprin AV 75"
+    ],
+    "ingredients": [
+      {
+        "name": "ASPIRIN",
+        "strength": "75 mg"
+      },
+      {
+        "name": "ATORVASTATIN",
+        "strength": "10 mg"
+      }
+    ],
+    "strength": "75 mg + 10 mg",
+    "form": "CAPSULE",
+    "route": "ORAL",
+    "manufacturer": "USV Ltd",
+    "category": "Heart & Cholesterol"
+  },
+  {
+    "id": "in-clopitab-75-75-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0173",
+    "name": "Clopitab 75",
+    "generic": "Clopidogrel",
+    "aliases": [
+      "Clopidogrel",
+      "Clopitab",
+      "Clopitab 75"
+    ],
+    "ingredients": [
+      {
+        "name": "CLOPIDOGREL",
+        "strength": "75 mg"
+      }
+    ],
+    "strength": "75 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Lupin Ltd",
+    "category": "Heart"
+  },
+  {
+    "id": "in-atorva-10-10-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0174",
+    "name": "Atorva 10",
+    "generic": "Atorvastatin",
+    "aliases": [
+      "Atorva",
+      "Atorva 10",
+      "Atorvastatin"
+    ],
+    "ingredients": [
+      {
+        "name": "ATORVASTATIN",
+        "strength": "10 mg"
+      }
+    ],
+    "strength": "10 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Zydus Lifesciences",
+    "category": "Cholesterol"
+  },
+  {
+    "id": "in-atorva-20-20-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0175",
+    "name": "Atorva 20",
+    "generic": "Atorvastatin",
+    "aliases": [
+      "Atorva",
+      "Atorva 20",
+      "Atorvastatin"
+    ],
+    "ingredients": [
+      {
+        "name": "ATORVASTATIN",
+        "strength": "20 mg"
+      }
+    ],
+    "strength": "20 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Zydus Lifesciences",
+    "category": "Cholesterol"
+  },
+  {
+    "id": "in-tonact-10-10-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0176",
+    "name": "Tonact 10",
+    "generic": "Atorvastatin",
+    "aliases": [
+      "Atorvastatin",
+      "Tonact",
+      "Tonact 10"
+    ],
+    "ingredients": [
+      {
+        "name": "ATORVASTATIN",
+        "strength": "10 mg"
+      }
+    ],
+    "strength": "10 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Lupin Ltd",
+    "category": "Cholesterol"
+  },
+  {
+    "id": "in-rosuvas-10-10-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0177",
+    "name": "Rosuvas 10",
+    "generic": "Rosuvastatin",
+    "aliases": [
+      "Rosuvas",
+      "Rosuvas 10",
+      "Rosuvastatin"
+    ],
+    "ingredients": [
+      {
+        "name": "ROSUVASTATIN",
+        "strength": "10 mg"
+      }
+    ],
+    "strength": "10 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Sun Pharma",
+    "category": "Cholesterol"
+  },
+  {
+    "id": "in-rozavel-10-10-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0178",
+    "name": "Rozavel 10",
+    "generic": "Rosuvastatin",
+    "aliases": [
+      "Rosuvastatin",
+      "Rozavel",
+      "Rozavel 10"
+    ],
+    "ingredients": [
+      {
+        "name": "ROSUVASTATIN",
+        "strength": "10 mg"
+      }
+    ],
+    "strength": "10 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Sun Pharma",
+    "category": "Cholesterol"
+  },
+  {
+    "id": "in-shelcal-500-500-mg-250-iu",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0179",
+    "name": "Shelcal 500",
+    "generic": "Calcium + Vitamin D3",
+    "aliases": [
+      "Calcium + Vitamin D3",
+      "Shelcal",
+      "Shelcal 500"
+    ],
+    "ingredients": [
+      {
+        "name": "CALCIUM",
+        "strength": "500 mg"
+      },
+      {
+        "name": "VITAMIN D3",
+        "strength": "250 IU"
+      }
+    ],
+    "strength": "500 mg + 250 IU",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Torrent Pharmaceuticals",
+    "category": "Vitamins & Bones"
+  },
+  {
+    "id": "in-shelcal-hd-500-mg-500-iu",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0180",
+    "name": "Shelcal HD",
+    "generic": "Calcium + Vitamin D3",
+    "aliases": [
+      "Calcium + Vitamin D3",
+      "Shelcal HD"
+    ],
+    "ingredients": [
+      {
+        "name": "CALCIUM",
+        "strength": "500 mg"
+      },
+      {
+        "name": "VITAMIN D3",
+        "strength": "500 IU"
+      }
+    ],
+    "strength": "500 mg + 500 IU",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Torrent Pharmaceuticals",
+    "category": "Vitamins & Bones"
+  },
+  {
+    "id": "in-gemcal-0-25-mcg-500-mg-7-5-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0181",
+    "name": "Gemcal",
+    "generic": "Calcitriol + Calcium + Zinc",
+    "aliases": [
+      "Calcitriol + Calcium + Zinc",
+      "Gemcal"
+    ],
+    "ingredients": [
+      {
+        "name": "CALCITRIOL",
+        "strength": "0.25 mcg"
+      },
+      {
+        "name": "CALCIUM",
+        "strength": "500 mg"
+      },
+      {
+        "name": "ZINC",
+        "strength": "7.5 mg"
+      }
+    ],
+    "strength": "0.25 mcg + 500 mg + 7.5 mg",
+    "form": "CAPSULE",
+    "route": "ORAL",
+    "manufacturer": "Alkem Laboratories",
+    "category": "Vitamins & Bones"
+  },
+  {
+    "id": "in-becosules-1-capsule",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0182",
+    "name": "Becosules",
+    "generic": "Vitamin B-Complex + Vitamin C",
+    "aliases": [
+      "Becosules",
+      "Vitamin B-Complex + Vitamin C"
+    ],
+    "ingredients": [
+      {
+        "name": "VITAMIN B-COMPLEX",
+        "strength": "1 capsule"
+      },
+      {
+        "name": "VITAMIN C",
+        "strength": ""
+      }
+    ],
+    "strength": "1 capsule",
+    "form": "CAPSULE",
+    "route": "ORAL",
+    "manufacturer": "Pfizer India",
+    "category": "Vitamins"
+  },
+  {
+    "id": "in-becosules-z-1-capsule",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0183",
+    "name": "Becosules Z",
+    "generic": "Vitamin B-Complex + Vitamin C + Zinc",
+    "aliases": [
+      "Becosules Z",
+      "Vitamin B-Complex + Vitamin C + Zinc"
+    ],
+    "ingredients": [
+      {
+        "name": "VITAMIN B-COMPLEX",
+        "strength": "1 capsule"
+      },
+      {
+        "name": "VITAMIN C",
+        "strength": ""
+      },
+      {
+        "name": "ZINC",
+        "strength": ""
+      }
+    ],
+    "strength": "1 capsule",
+    "form": "CAPSULE",
+    "route": "ORAL",
+    "manufacturer": "Pfizer India",
+    "category": "Vitamins"
+  },
+  {
+    "id": "in-zincovit-1-tablet",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0184",
+    "name": "Zincovit",
+    "generic": "Multivitamin + Multimineral + Grape Seed",
+    "aliases": [
+      "Multivitamin + Multimineral + Grape Seed",
+      "Zincovit"
+    ],
+    "ingredients": [
+      {
+        "name": "MULTIVITAMIN",
+        "strength": "1 tablet"
+      },
+      {
+        "name": "MULTIMINERAL",
+        "strength": ""
+      },
+      {
+        "name": "GRAPE SEED",
+        "strength": ""
+      }
+    ],
+    "strength": "1 tablet",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Apex Laboratories",
+    "category": "Vitamins"
+  },
+  {
+    "id": "in-neurobion-forte-1-tablet",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0185",
+    "name": "Neurobion Forte",
+    "generic": "Vitamin B1 + B6 + B12",
+    "aliases": [
+      "Neurobion",
+      "Neurobion Forte",
+      "Vitamin B1 + B6 + B12"
+    ],
+    "ingredients": [
+      {
+        "name": "VITAMIN B1",
+        "strength": "1 tablet"
+      },
+      {
+        "name": "B6",
+        "strength": ""
+      },
+      {
+        "name": "B12",
+        "strength": ""
+      }
+    ],
+    "strength": "1 tablet",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Procter & Gamble Health",
+    "category": "Nerves & Vitamins"
+  },
+  {
+    "id": "in-supradyn-daily-1-tablet",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0186",
+    "name": "Supradyn Daily",
+    "generic": "Multivitamin + Multimineral",
+    "aliases": [
+      "Multivitamin + Multimineral",
+      "Supradyn",
+      "Supradyn Daily"
+    ],
+    "ingredients": [
+      {
+        "name": "MULTIVITAMIN",
+        "strength": "1 tablet"
+      },
+      {
+        "name": "MULTIMINERAL",
+        "strength": ""
+      }
+    ],
+    "strength": "1 tablet",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Bayer India",
+    "category": "Vitamins"
+  },
+  {
+    "id": "in-revital-h-1-capsule",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0187",
+    "name": "Revital H",
+    "generic": "Multivitamin + Ginseng + Minerals",
+    "aliases": [
+      "Multivitamin + Ginseng + Minerals",
+      "Revital",
+      "Revital H"
+    ],
+    "ingredients": [
+      {
+        "name": "MULTIVITAMIN",
+        "strength": "1 capsule"
+      },
+      {
+        "name": "GINSENG",
+        "strength": ""
+      },
+      {
+        "name": "MINERALS",
+        "strength": ""
+      }
+    ],
+    "strength": "1 capsule",
+    "form": "CAPSULE",
+    "route": "ORAL",
+    "manufacturer": "Sun Pharma",
+    "category": "Vitamins"
+  },
+  {
+    "id": "in-evion-400-400-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0188",
+    "name": "Evion 400",
+    "generic": "Vitamin E",
+    "aliases": [
+      "Evion",
+      "Evion 400",
+      "Vitamin E"
+    ],
+    "ingredients": [
+      {
+        "name": "VITAMIN E",
+        "strength": "400 mg"
+      }
+    ],
+    "strength": "400 mg",
+    "form": "CAPSULE",
+    "route": "ORAL",
+    "manufacturer": "Procter & Gamble Health",
+    "category": "Vitamins"
+  },
+  {
+    "id": "in-limcee-500-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0189",
+    "name": "Limcee",
+    "generic": "Vitamin C",
+    "aliases": [
+      "Limcee",
+      "Vitamin C"
+    ],
+    "ingredients": [
+      {
+        "name": "VITAMIN C",
+        "strength": "500 mg"
+      }
+    ],
+    "strength": "500 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Abbott Healthcare",
+    "category": "Vitamins"
+  },
+  {
+    "id": "in-celin-500-500-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0190",
+    "name": "Celin 500",
+    "generic": "Vitamin C",
+    "aliases": [
+      "Celin",
+      "Celin 500",
+      "Vitamin C"
+    ],
+    "ingredients": [
+      {
+        "name": "VITAMIN C",
+        "strength": "500 mg"
+      }
+    ],
+    "strength": "500 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Koye Pharmaceuticals",
+    "category": "Vitamins"
+  },
+  {
+    "id": "in-uprise-d3-60k-60000-iu",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0191",
+    "name": "Uprise-D3 60K",
+    "generic": "Cholecalciferol",
+    "aliases": [
+      "Cholecalciferol",
+      "Uprise D3",
+      "Uprise-D3 60K",
+      "Vitamin D3"
+    ],
+    "ingredients": [
+      {
+        "name": "CHOLECALCIFEROL",
+        "strength": "60000 IU"
+      }
+    ],
+    "strength": "60000 IU",
+    "form": "CAPSULE",
+    "route": "ORAL",
+    "manufacturer": "Alkem Laboratories",
+    "category": "Vitamin D"
+  },
+  {
+    "id": "in-calcirol-sachet-60000-iu",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0192",
+    "name": "Calcirol Sachet",
+    "generic": "Cholecalciferol",
+    "aliases": [
+      "Calcirol",
+      "Calcirol Sachet",
+      "Cholecalciferol"
+    ],
+    "ingredients": [
+      {
+        "name": "CHOLECALCIFEROL",
+        "strength": "60000 IU"
+      }
+    ],
+    "strength": "60000 IU",
+    "form": "SACHET",
+    "route": "ORAL",
+    "manufacturer": "Cadila Pharmaceuticals",
+    "category": "Vitamin D"
+  },
+  {
+    "id": "in-orofer-xt-100-mg-1-5-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0193",
+    "name": "Orofer XT",
+    "generic": "Ferrous Ascorbate + Folic Acid",
+    "aliases": [
+      "Ferrous Ascorbate + Folic Acid",
+      "Orofer XT"
+    ],
+    "ingredients": [
+      {
+        "name": "FERROUS ASCORBATE",
+        "strength": "100 mg"
+      },
+      {
+        "name": "FOLIC ACID",
+        "strength": "1.5 mg"
+      }
+    ],
+    "strength": "100 mg + 1.5 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Emcure Pharmaceuticals",
+    "category": "Iron"
+  },
+  {
+    "id": "in-autrin-1-capsule",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0194",
+    "name": "Autrin",
+    "generic": "Iron + Folic Acid + Vitamin B12",
+    "aliases": [
+      "Autrin",
+      "Iron + Folic Acid + Vitamin B12"
+    ],
+    "ingredients": [
+      {
+        "name": "IRON",
+        "strength": "1 capsule"
+      },
+      {
+        "name": "FOLIC ACID",
+        "strength": ""
+      },
+      {
+        "name": "VITAMIN B12",
+        "strength": ""
+      }
+    ],
+    "strength": "1 capsule",
+    "form": "CAPSULE",
+    "route": "ORAL",
+    "manufacturer": "Pfizer India",
+    "category": "Iron"
+  },
+  {
+    "id": "in-folvite-5-5-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0195",
+    "name": "Folvite 5",
+    "generic": "Folic Acid",
+    "aliases": [
+      "Folic Acid",
+      "Folvite",
+      "Folvite 5"
+    ],
+    "ingredients": [
+      {
+        "name": "FOLIC ACID",
+        "strength": "5 mg"
+      }
+    ],
+    "strength": "5 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Pfizer India",
+    "category": "Vitamins"
+  },
+  {
+    "id": "in-dexorange-syrup-15-ml",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0196",
+    "name": "Dexorange Syrup",
+    "generic": "Ferric Ammonium Citrate + B12 + Folic Acid",
+    "aliases": [
+      "Dexorange",
+      "Dexorange Syrup",
+      "Ferric Ammonium Citrate + B12 + Folic Acid"
+    ],
+    "ingredients": [
+      {
+        "name": "FERRIC AMMONIUM CITRATE",
+        "strength": "15 mL"
+      },
+      {
+        "name": "B12",
+        "strength": ""
+      },
+      {
+        "name": "FOLIC ACID",
+        "strength": ""
+      }
+    ],
+    "strength": "15 mL",
+    "form": "SYRUP",
+    "route": "ORAL",
+    "manufacturer": "Franco-Indian",
+    "category": "Iron"
+  },
+  {
+    "id": "in-betadine-ointment-5",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0197",
+    "name": "Betadine Ointment",
+    "generic": "Povidone Iodine",
+    "aliases": [
+      "Betadine",
+      "Betadine Ointment",
+      "Povidone Iodine"
+    ],
+    "ingredients": [
+      {
+        "name": "POVIDONE IODINE",
+        "strength": "5%"
+      }
+    ],
+    "strength": "5%",
+    "form": "OINTMENT",
+    "route": "TOPICAL",
+    "manufacturer": "Win-Medicare",
+    "category": "First Aid"
+  },
+  {
+    "id": "in-soframycin-cream-1",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0198",
+    "name": "Soframycin Cream",
+    "generic": "Framycetin",
+    "aliases": [
+      "Framycetin",
+      "Soframycin",
+      "Soframycin Cream"
+    ],
+    "ingredients": [
+      {
+        "name": "FRAMYCETIN",
+        "strength": "1%"
+      }
+    ],
+    "strength": "1%",
+    "form": "CREAM",
+    "route": "TOPICAL",
+    "manufacturer": "Encube Ethicals",
+    "category": "First Aid"
+  },
+  {
+    "id": "in-t-bact-ointment-2",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0199",
+    "name": "T-Bact Ointment",
+    "generic": "Mupirocin",
+    "aliases": [
+      "Mupirocin",
+      "T Bact",
+      "T-Bact Ointment"
+    ],
+    "ingredients": [
+      {
+        "name": "MUPIROCIN",
+        "strength": "2%"
+      }
+    ],
+    "strength": "2%",
+    "form": "OINTMENT",
+    "route": "TOPICAL",
+    "manufacturer": "GSK Pharmaceuticals",
+    "category": "Antibiotic Cream"
+  },
+  {
+    "id": "in-neosporin-ointment-10-g",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0200",
+    "name": "Neosporin Ointment",
+    "generic": "Neomycin + Polymyxin B + Bacitracin",
+    "aliases": [
+      "Neomycin + Polymyxin B + Bacitracin",
+      "Neosporin",
+      "Neosporin Ointment"
+    ],
+    "ingredients": [
+      {
+        "name": "NEOMYCIN",
+        "strength": "10 g"
+      },
+      {
+        "name": "POLYMYXIN B",
+        "strength": ""
+      },
+      {
+        "name": "BACITRACIN",
+        "strength": ""
+      }
+    ],
+    "strength": "10 g",
+    "form": "OINTMENT",
+    "route": "TOPICAL",
+    "manufacturer": "GSK Pharmaceuticals",
+    "category": "First Aid"
+  },
+  {
+    "id": "in-burnol-cream-20-g",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0201",
+    "name": "Burnol Cream",
+    "generic": "Aminacrine + Cetrimide",
+    "aliases": [
+      "Aminacrine + Cetrimide",
+      "Burnol",
+      "Burnol Cream"
+    ],
+    "ingredients": [
+      {
+        "name": "AMINACRINE",
+        "strength": "20 g"
+      },
+      {
+        "name": "CETRIMIDE",
+        "strength": ""
+      }
+    ],
+    "strength": "20 g",
+    "form": "CREAM",
+    "route": "TOPICAL",
+    "manufacturer": "Morepen Laboratories",
+    "category": "Burns & First Aid"
+  },
+  {
+    "id": "in-volini-gel-30-g",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0202",
+    "name": "Volini Gel",
+    "generic": "Diclofenac + Methyl Salicylate + Menthol",
+    "aliases": [
+      "Diclofenac + Methyl Salicylate + Menthol",
+      "Volini",
+      "Volini Gel"
+    ],
+    "ingredients": [
+      {
+        "name": "DICLOFENAC",
+        "strength": "30 g"
+      },
+      {
+        "name": "METHYL SALICYLATE",
+        "strength": ""
+      },
+      {
+        "name": "MENTHOL",
+        "strength": ""
+      }
+    ],
+    "strength": "30 g",
+    "form": "GEL",
+    "route": "TOPICAL",
+    "manufacturer": "Sun Pharma",
+    "category": "Pain Relief Gel"
+  },
+  {
+    "id": "in-moov-cream-30-g",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0203",
+    "name": "Moov Cream",
+    "generic": "Diclofenac / Wintergreen Herbal Formula",
+    "aliases": [
+      "Diclofenac / Wintergreen Herbal Formula",
+      "Moov",
+      "Moov Cream"
+    ],
+    "ingredients": [
+      {
+        "name": "DICLOFENAC / WINTERGREEN HERBAL FORMULA",
+        "strength": "30 g"
+      }
+    ],
+    "strength": "30 g",
+    "form": "CREAM",
+    "route": "TOPICAL",
+    "manufacturer": "Reckitt Benckiser",
+    "category": "Pain Relief"
+  },
+  {
+    "id": "in-omnigel-30-g",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0204",
+    "name": "Omnigel",
+    "generic": "Diclofenac + Linseed Oil + Menthol",
+    "aliases": [
+      "Diclofenac + Linseed Oil + Menthol",
+      "Omnigel"
+    ],
+    "ingredients": [
+      {
+        "name": "DICLOFENAC",
+        "strength": "30 g"
+      },
+      {
+        "name": "LINSEED OIL",
+        "strength": ""
+      },
+      {
+        "name": "MENTHOL",
+        "strength": ""
+      }
+    ],
+    "strength": "30 g",
+    "form": "GEL",
+    "route": "TOPICAL",
+    "manufacturer": "Cipla Ltd",
+    "category": "Pain Relief Gel"
+  },
+  {
+    "id": "in-quadriderm-rf-cream-10-g",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0205",
+    "name": "Quadriderm RF Cream",
+    "generic": "Beclometasone + Clotrimazole + Neomycin",
+    "aliases": [
+      "Beclometasone + Clotrimazole + Neomycin",
+      "Quadriderm",
+      "Quadriderm RF Cream"
+    ],
+    "ingredients": [
+      {
+        "name": "BECLOMETASONE",
+        "strength": "10 g"
+      },
+      {
+        "name": "CLOTRIMAZOLE",
+        "strength": ""
+      },
+      {
+        "name": "NEOMYCIN",
+        "strength": ""
+      }
+    ],
+    "strength": "10 g",
+    "form": "CREAM",
+    "route": "TOPICAL",
+    "manufacturer": "Fulford India",
+    "category": "Skin"
+  },
+  {
+    "id": "in-calamine-lotion-100-ml",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0206",
+    "name": "Calamine Lotion",
+    "generic": "Calamine + Zinc Oxide",
+    "aliases": [
+      "Calamine",
+      "Calamine + Zinc Oxide",
+      "Calamine Lotion",
+      "Lacto Calamine"
+    ],
+    "ingredients": [
+      {
+        "name": "CALAMINE",
+        "strength": "100 mL"
+      },
+      {
+        "name": "ZINC OXIDE",
+        "strength": ""
+      }
+    ],
+    "strength": "100 mL",
+    "form": "LOTION",
+    "route": "TOPICAL",
+    "manufacturer": "Lacto Calamine",
+    "category": "Skin & Itching"
+  },
+  {
+    "id": "in-refresh-tears-eye-drops-0-5",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0207",
+    "name": "Refresh Tears Eye Drops",
+    "generic": "Carboxymethylcellulose",
+    "aliases": [
+      "Carboxymethylcellulose",
+      "Refresh Tears",
+      "Refresh Tears Eye Drops"
+    ],
+    "ingredients": [
+      {
+        "name": "CARBOXYMETHYLCELLULOSE",
+        "strength": "0.5%"
+      }
+    ],
+    "strength": "0.5%",
+    "form": "EYE DROPS",
+    "route": "OPHTHALMIC",
+    "manufacturer": "Allergan India",
+    "category": "Eye Care"
+  },
+  {
+    "id": "in-moxicip-eye-drops-0-5",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0208",
+    "name": "Moxicip Eye Drops",
+    "generic": "Moxifloxacin",
+    "aliases": [
+      "Moxicip",
+      "Moxicip Eye Drops",
+      "Moxifloxacin"
+    ],
+    "ingredients": [
+      {
+        "name": "MOXIFLOXACIN",
+        "strength": "0.5%"
+      }
+    ],
+    "strength": "0.5%",
+    "form": "EYE DROPS",
+    "route": "OPHTHALMIC",
+    "manufacturer": "Cipla Ltd",
+    "category": "Eye Infection"
+  },
+  {
+    "id": "in-ciplox-eye-ear-drops-0-3",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0209",
+    "name": "Ciplox Eye/Ear Drops",
+    "generic": "Ciprofloxacin",
+    "aliases": [
+      "Ciplox Eye/Ear Drops",
+      "Ciplox drops",
+      "Ciprofloxacin"
+    ],
+    "ingredients": [
+      {
+        "name": "CIPROFLOXACIN",
+        "strength": "0.3%"
+      }
+    ],
+    "strength": "0.3%",
+    "form": "EYE DROPS",
+    "route": "OPHTHALMIC",
+    "manufacturer": "Cipla Ltd",
+    "category": "Eye & Ear"
+  },
+  {
+    "id": "in-oticlear-ear-drops-10-ml",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0210",
+    "name": "Oticlear Ear Drops",
+    "generic": "Paradichlorobenzene + Benzocaine",
+    "aliases": [
+      "Ear drops",
+      "Oticlear Ear Drops",
+      "Paradichlorobenzene + Benzocaine"
+    ],
+    "ingredients": [
+      {
+        "name": "PARADICHLOROBENZENE",
+        "strength": "10 mL"
+      },
+      {
+        "name": "BENZOCAINE",
+        "strength": ""
+      }
+    ],
+    "strength": "10 mL",
+    "form": "EAR DROPS",
+    "route": "OTIC",
+    "manufacturer": "Cipla Ltd",
+    "category": "Ear Care"
+  },
+  {
+    "id": "in-wysolone-10-10-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0211",
+    "name": "Wysolone 10",
+    "generic": "Prednisolone",
+    "aliases": [
+      "Prednisolone",
+      "Wysolone",
+      "Wysolone 10"
+    ],
+    "ingredients": [
+      {
+        "name": "PREDNISOLONE",
+        "strength": "10 mg"
+      }
+    ],
+    "strength": "10 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Pfizer India",
+    "category": "Steroid"
+  },
+  {
+    "id": "in-wysolone-20-20-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0212",
+    "name": "Wysolone 20",
+    "generic": "Prednisolone",
+    "aliases": [
+      "Prednisolone",
+      "Wysolone",
+      "Wysolone 20"
+    ],
+    "ingredients": [
+      {
+        "name": "PREDNISOLONE",
+        "strength": "20 mg"
+      }
+    ],
+    "strength": "20 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Pfizer India",
+    "category": "Steroid"
+  },
+  {
+    "id": "in-omnacortil-10-10-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0213",
+    "name": "Omnacortil 10",
+    "generic": "Prednisolone",
+    "aliases": [
+      "Omnacortil",
+      "Omnacortil 10",
+      "Prednisolone"
+    ],
+    "ingredients": [
+      {
+        "name": "PREDNISOLONE",
+        "strength": "10 mg"
+      }
+    ],
+    "strength": "10 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Macleods Pharmaceuticals",
+    "category": "Steroid"
+  },
+  {
+    "id": "in-vertin-16-16-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0214",
+    "name": "Vertin 16",
+    "generic": "Betahistine",
+    "aliases": [
+      "Betahistine",
+      "Vertin",
+      "Vertin 16"
+    ],
+    "ingredients": [
+      {
+        "name": "BETAHISTINE",
+        "strength": "16 mg"
+      }
+    ],
+    "strength": "16 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Abbott Healthcare",
+    "category": "Vertigo"
+  },
+  {
+    "id": "in-stugeron-25-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0215",
+    "name": "Stugeron",
+    "generic": "Cinnarizine",
+    "aliases": [
+      "Cinnarizine",
+      "Stugeron"
+    ],
+    "ingredients": [
+      {
+        "name": "CINNARIZINE",
+        "strength": "25 mg"
+      }
+    ],
+    "strength": "25 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Janssen India",
+    "category": "Motion Sickness"
+  },
+  {
+    "id": "in-pregaba-m-75-75-mg-750-mcg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0216",
+    "name": "Pregaba-M 75",
+    "generic": "Pregabalin + Methylcobalamin",
+    "aliases": [
+      "Pregaba M",
+      "Pregaba-M 75",
+      "Pregabalin + Methylcobalamin"
+    ],
+    "ingredients": [
+      {
+        "name": "PREGABALIN",
+        "strength": "75 mg"
+      },
+      {
+        "name": "METHYLCOBALAMIN",
+        "strength": "750 mcg"
+      }
+    ],
+    "strength": "75 mg + 750 mcg",
+    "form": "CAPSULE",
+    "route": "ORAL",
+    "manufacturer": "Unichem Laboratories",
+    "category": "Nerve Pain"
+  },
+  {
+    "id": "in-gabapin-nt-400-mg-10-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0217",
+    "name": "Gabapin NT",
+    "generic": "Gabapentin + Nortriptyline",
+    "aliases": [
+      "Gabapentin + Nortriptyline",
+      "Gabapin",
+      "Gabapin NT"
+    ],
+    "ingredients": [
+      {
+        "name": "GABAPENTIN",
+        "strength": "400 mg"
+      },
+      {
+        "name": "NORTRIPTYLINE",
+        "strength": "10 mg"
+      }
+    ],
+    "strength": "400 mg + 10 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Intas Pharmaceuticals",
+    "category": "Nerve Pain"
+  },
+  {
+    "id": "in-zyloric-100-100-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0218",
+    "name": "Zyloric 100",
+    "generic": "Allopurinol",
+    "aliases": [
+      "Allopurinol",
+      "Zyloric",
+      "Zyloric 100"
+    ],
+    "ingredients": [
+      {
+        "name": "ALLOPURINOL",
+        "strength": "100 mg"
+      }
+    ],
+    "strength": "100 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "GSK Pharmaceuticals",
+    "category": "Gout"
+  },
+  {
+    "id": "in-febuxostat-40-fabget-40-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0219",
+    "name": "Febuxostat 40 (Fabget)",
+    "generic": "Febuxostat",
+    "aliases": [
+      "Febuget",
+      "Febuxostat",
+      "Febuxostat 40 (Fabget)"
+    ],
+    "ingredients": [
+      {
+        "name": "FEBUXOSTAT",
+        "strength": "40 mg"
+      }
+    ],
+    "strength": "40 mg",
+    "form": "TABLET",
+    "route": "ORAL",
+    "manufacturer": "Sun Pharma",
+    "category": "Gout"
+  },
+  {
+    "id": "in-urimax-0-4-0-4-mg",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0220",
+    "name": "Urimax 0.4",
+    "generic": "Tamsulosin",
+    "aliases": [
+      "Tamsulosin",
+      "Urimax",
+      "Urimax 0.4"
+    ],
+    "ingredients": [
+      {
+        "name": "TAMSULOSIN",
+        "strength": "0.4 mg"
+      }
+    ],
+    "strength": "0.4 mg",
+    "form": "CAPSULE",
+    "route": "ORAL",
+    "manufacturer": "Cipla Ltd",
+    "category": "Urology"
+  },
+  {
+    "id": "in-alkalizer-citralka-1-4-g-5ml",
+    "source": "India Catalog",
+    "country": "India",
+    "externalId": "IN-0221",
+    "name": "Alkalizer (Citralka)",
+    "generic": "Disodium Hydrogen Citrate",
+    "aliases": [
+      "Alkalizer (Citralka)",
+      "Citralka",
+      "Disodium Hydrogen Citrate"
+    ],
+    "ingredients": [
+      {
+        "name": "DISODIUM HYDROGEN CITRATE",
+        "strength": "1.4 g/5mL"
+      }
+    ],
+    "strength": "1.4 g/5mL",
+    "form": "SYRUP",
+    "route": "ORAL",
+    "manufacturer": "Pfizer India",
+    "category": "Urinary Care"
+  }
+]

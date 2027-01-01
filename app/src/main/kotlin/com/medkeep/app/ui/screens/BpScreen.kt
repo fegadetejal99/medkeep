@@ -63,6 +63,8 @@ import com.medkeep.app.notifications.SmartEventReminderScheduler
 import com.medkeep.app.model.FamilyMember
 import com.medkeep.app.pdf.ExportEngine
 import com.medkeep.app.ui.components.EmptyStateCard
+import com.medkeep.app.ui.components.FormSectionCard
+import com.medkeep.app.ui.components.FullScreenFormDialog
 import com.medkeep.app.ui.components.MedIcons
 import com.medkeep.app.ui.dialogs.ConfirmDeleteDialog
 import com.medkeep.app.ui.theme.AmberBg
@@ -590,112 +592,116 @@ private fun BpEntryDialog(
         } else null
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (initial == null) "Log Blood Pressure" else "Edit Blood Pressure") },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        sys, { sys = it.filter(Char::isDigit).take(3); error = null },
-                        label = { Text("Systolic *") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true, modifier = Modifier.weight(1f)
-                    )
-                    OutlinedTextField(
-                        dia, { dia = it.filter(Char::isDigit).take(3); error = null },
-                        label = { Text("Diastolic *") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true, modifier = Modifier.weight(1f)
-                    )
-                }
-                previewCategory?.let { cat ->
-                    val (bg, fg) = bpColors(cat)
-                    val isElevatedAlert = cat.contains("Stage 2", true) || cat.equals("Crisis", true)
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Surface(shape = RoundedCornerShape(999.dp), color = bg) {
-                            Text(
-                                "Category: $cat",
-                                color = fg,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
-                            )
-                        }
-                        if (isElevatedAlert) {
-                            val localCtx = androidx.compose.ui.platform.LocalContext.current
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = RedBg,
-                                border = BorderStroke(1.dp, RedAlert.copy(alpha = 0.25f))
+    val fieldShape = RoundedCornerShape(12.dp)
+    val fieldColors = com.medkeep.app.ui.components.stylishFieldColors()
+
+    FullScreenFormDialog(
+        title = if (initial == null) "Log Blood Pressure" else "Edit Blood Pressure",
+        subtitle = "Auto-classified by clinical risk zones",
+        onDismiss = onDismiss,
+        saveLabel = "Save Reading",
+        errorMessage = error,
+        onSave = {
+            val s = sys.toIntOrNull()
+            val d = dia.toIntOrNull()
+            if (s == null || d == null || s !in 40..300 || d !in 20..200 || s <= d) {
+                error = "Enter valid values (systolic must be greater than diastolic)."
+                return@FullScreenFormDialog
+            }
+            onSave(s, d, pulse.toIntOrNull(), ctx, notes)
+        }
+    ) {
+        FormSectionCard(title = "Reading", icon = MedIcons.Clock) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    sys, { sys = it.filter(Char::isDigit).take(3); error = null },
+                    label = { Text("Systolic *") },
+                    placeholder = { Text("120") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true, shape = fieldShape, colors = fieldColors, modifier = Modifier.weight(1f)
+                )
+                OutlinedTextField(
+                    dia, { dia = it.filter(Char::isDigit).take(3); error = null },
+                    label = { Text("Diastolic *") },
+                    placeholder = { Text("80") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true, shape = fieldShape, colors = fieldColors, modifier = Modifier.weight(1f)
+                )
+                OutlinedTextField(
+                    pulse, { pulse = it.filter(Char::isDigit).take(3) },
+                    label = { Text("Pulse") },
+                    placeholder = { Text("72") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true, shape = fieldShape, colors = fieldColors, modifier = Modifier.weight(0.9f)
+                )
+            }
+            previewCategory?.let { cat ->
+                val (bg, fg) = bpColors(cat)
+                val isElevatedAlert = cat.contains("Stage 2", true) || cat.equals("Crisis", true)
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Surface(shape = RoundedCornerShape(999.dp), color = bg) {
+                        Text(
+                            "Category: $cat",
+                            color = fg,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                        )
+                    }
+                    if (isElevatedAlert) {
+                        val localCtx = androidx.compose.ui.platform.LocalContext.current
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = RedBg,
+                            border = BorderStroke(1.dp, RedAlert.copy(alpha = 0.25f))
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
+                                Text(
+                                    text = if (cat.equals("Crisis", true)) "Very high reading — rest & seek care if unwell." else "High reading — consider rechecking calmly.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = RedAlert,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TextButton(
+                                    onClick = {
+                                        SmartEventReminderScheduler.scheduleBpRecheckIn15Minutes(localCtx, "BP Check")
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
                                 ) {
-                                    Text(
-                                        text = if (cat.equals("Crisis", true)) "Very high reading — rest & seek care if unwell." else "High reading — consider rechecking calmly.",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = RedAlert,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    TextButton(
-                                        onClick = {
-                                            SmartEventReminderScheduler.scheduleBpRecheckIn15Minutes(localCtx, "BP Check")
-                                        },
-                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
-                                    ) {
-                                        Text("Recheck 15m", color = RedAlert, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                                    }
+                                    Text("Recheck 15m", color = RedAlert, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                                 }
                             }
                         }
                     }
                 }
-                OutlinedTextField(
-                    pulse, { pulse = it.filter(Char::isDigit).take(3) },
-                    label = { Text("Pulse bpm (optional)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true, modifier = Modifier.fillMaxWidth()
-                )
-                Text("Measurement Context", style = MaterialTheme.typography.labelSmall, color = SlateMuted)
-                Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    BpContext.entries.forEach { item ->
-                        FilterChip(
-                            selected = ctx == item,
-                            onClick = { ctx = item },
-                            shape = RoundedCornerShape(999.dp),
-                            label = { Text(item.label, maxLines = 1, softWrap = false) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = TealContainer,
-                                selectedLabelColor = TealDark
-                            )
-                        )
-                    }
-                }
-                OutlinedTextField(
-                    notes, { notes = it },
-                    label = { Text("Notes (optional)") },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                if (error != null) Text(error!!, color = RedAlert, style = MaterialTheme.typography.bodySmall)
             }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-        confirmButton = {
-            Button(onClick = {
-                val s = sys.toIntOrNull()
-                val d = dia.toIntOrNull()
-                if (s == null || d == null || s !in 40..300 || d !in 20..200 || s <= d) {
-                    error = "Enter valid values (systolic must be greater than diastolic)."
-                    return@Button
-                }
-                onSave(s, d, pulse.toIntOrNull(), ctx, notes)
-            }) { Text("Save", maxLines = 1, softWrap = false) }
         }
-    )
+        FormSectionCard(title = "Context & Notes", icon = MedIcons.Edit) {
+            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                BpContext.entries.forEach { item ->
+                    FilterChip(
+                        selected = ctx == item,
+                        onClick = { ctx = item },
+                        shape = RoundedCornerShape(999.dp),
+                        label = { Text(item.label, maxLines = 1, softWrap = false) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = TealContainer,
+                            selectedLabelColor = TealDark
+                        )
+                    )
+                }
+            }
+            OutlinedTextField(
+                notes, { notes = it },
+                label = { Text("Notes (optional)") },
+                placeholder = { Text("After rest, symptoms, arm used...") },
+                shape = fieldShape, colors = fieldColors,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
 }

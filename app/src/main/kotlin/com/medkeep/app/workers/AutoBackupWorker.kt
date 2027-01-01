@@ -56,6 +56,46 @@ object AutoBackupStore {
             .putLong(KEY_LAST, System.currentTimeMillis())
             .apply()
     }
+
+    fun deleteAllBackupsInFolder(context: Context): Int {
+        val uriStr = folderUri(context) ?: return 0
+        val resolver = context.contentResolver
+        var deleted = 0
+        runCatching {
+            val treeUri = Uri.parse(uriStr)
+            val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(
+                treeUri,
+                DocumentsContract.getTreeDocumentId(treeUri)
+            )
+            val toDelete = mutableListOf<Uri>()
+            resolver.query(
+                childrenUri,
+                arrayOf(
+                    DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                    DocumentsContract.Document.COLUMN_DISPLAY_NAME
+                ),
+                null,
+                null,
+                null
+            )?.use { cursor ->
+                while (cursor.moveToNext()) {
+                    val docId = cursor.getString(0) ?: continue
+                    val name = cursor.getString(1) ?: continue
+                    if (name.startsWith("medkeep-backup-") && name.endsWith(".json")) {
+                        toDelete.add(DocumentsContract.buildDocumentUriUsingTree(treeUri, docId))
+                    }
+                }
+            }
+            toDelete.forEach { docUri ->
+                if (runCatching { DocumentsContract.deleteDocument(resolver, docUri) }.getOrDefault(false)) {
+                    deleted++
+                }
+            }
+        }
+        setFolderUri(context, null)
+        setFrequency(context, AutoBackupFrequency.OFF)
+        return deleted
+    }
 }
 
 class AutoBackupWorker(

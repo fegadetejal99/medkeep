@@ -252,35 +252,57 @@ fun HistoryScreen(snapshot: MedKeepSnapshot, members: List<FamilyMember>, curren
 private fun HistoryCard(row: HistoryRow) {
     val med = row.medicine
     val status = med.courseStatus()
-    Surface(Modifier.fillMaxWidth().padding(horizontal=16.dp),color=SurfaceCard,
-        shape=RoundedCornerShape(18.dp),border=BorderStroke(1.dp,BorderSubtle)) {
-        Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.size(40.dp).background(TealSoft,CircleShape),contentAlignment=Alignment.Center) {
-                    Icon(MedIcons.Pill,contentDescription=null,tint=TealPrimary,modifier=Modifier.size(21.dp))
+    var expanded by remember(med.id) { mutableStateOf(false) }
+    Surface(
+        onClick = { expanded = !expanded },
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+        color = SurfaceCard,
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(1.dp, BorderSubtle)
+    ) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = listOf(med.name, med.strength).filter(String::isNotBlank).joinToString(" "),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = SlateInk,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = row.lastDose?.let { formatDisplayDate(it) } ?: med.startDateIso.takeIf(String::isNotBlank)?.let { formatDisplayDate(it) }.orEmpty(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SlateMuted
+                )
+            }
+            Text(
+                text = listOf(med.form, med.strength, if (status == "Active") "Active" else status).filter(String::isNotBlank).joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall,
+                color = SlateSecondary
+            )
+            if (med.symptoms.isNotBlank()) {
+                Text(
+                    text = med.symptoms.split("|").filter(String::isNotBlank).joinToString(" · "),
+                    color = TealDark,
+                    style = MaterialTheme.typography.labelMedium
+                )
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("Taken by: ${row.member}", style = MaterialTheme.typography.bodySmall, color = SlateMuted)
+                Text(if (expanded) "Hide" else "Details ›", style = MaterialTheme.typography.labelMedium, color = TealDark)
+            }
+            if (expanded) {
+                HorizontalDivider(color = BorderSubtle)
+                listOf("Reason" to med.purpose, "Diagnosis" to med.diagnosis, "Notes" to med.notes).forEach { (label, value) ->
+                    if (value.isNotBlank()) Text("$label · $value", color = SlateInk, style = MaterialTheme.typography.bodySmall)
                 }
-                Column(Modifier.weight(1f)) {
-                    Text(med.name,style=MaterialTheme.typography.titleMedium,color=SlateInk)
-                    Text(listOf(med.strength,med.form).filter(String::isNotBlank).joinToString(" · "),
-                        style=MaterialTheme.typography.bodyMedium,color=SlateSecondary)
+                row.prescription?.let {
+                    Text(
+                        listOf("Prescription", it.doctorName, formatDisplayDate(it.dateIso), it.notes)
+                            .filter(String::isNotBlank).joinToString(" · "),
+                        color = SlateSecondary,
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 }
-                if (status=="Active") InfoChip(status,GreenBg,GreenOk) else InfoChip(status,SurfaceMuted,SlateSecondary)
-            }
-            Text(listOf(row.member,med.origin,med.startDateIso.takeIf(String::isNotBlank)?.let { "Started ${formatDisplayDate(it)}" }.orEmpty())
-                .filter(String::isNotBlank).joinToString(" · "),style=MaterialTheme.typography.bodySmall,color=SlateSecondary)
-            if (med.symptoms.isNotBlank()) Text(med.symptoms.replace("|"," · "),color=TealDark,style=MaterialTheme.typography.labelLarge)
-            listOf("Reason" to med.purpose,"Diagnosis" to med.diagnosis,"Notes" to med.notes).forEach { (label,value) ->
-                if (value.isNotBlank()) Text("$label · $value",color=SlateInk,style=MaterialTheme.typography.bodyMedium)
-            }
-            row.prescription?.let {
-                Text(listOf("Prescription",it.doctorName,formatDisplayDate(it.dateIso),it.notes)
-                    .filter(String::isNotBlank).joinToString(" · "),color=SlateSecondary,style=MaterialTheme.typography.bodyMedium)
-            }
-            HorizontalDivider(color=BorderSubtle)
-            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                Icon(MedIcons.Clock,contentDescription=null,tint=TealPrimary,modifier=Modifier.size(16.dp))
-                Text(row.lastDose?.let { "Last dose logged · ${formatDisplayDate(it)}" } ?: "No dose logged",
-                    style=MaterialTheme.typography.labelLarge,color=SlateSecondary)
             }
         }
     }

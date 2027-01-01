@@ -10,6 +10,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import com.medkeep.app.data.UiPreferences
 import com.medkeep.app.notifications.MedicineNotificationHelper
 import com.medkeep.app.notifications.ReminderScheduler
 import com.medkeep.app.workers.TemporaryMedicineExpiryWorker
@@ -25,13 +29,18 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        ReminderScheduler.scheduleAll(this)
-        MedicineNotificationHelper.ensureChannels(this)
-        TemporaryMedicineExpiryWorker.scheduleDaily(this)
         handleNotificationIntent(intent)
         enableEdgeToEdge()
+        UiPreferences.init(this)
+        lifecycleScope.launch(Dispatchers.IO) {
+            ReminderScheduler.scheduleAll(this@MainActivity)
+            MedicineNotificationHelper.ensureChannels(this@MainActivity)
+            TemporaryMedicineExpiryWorker.scheduleDaily(this@MainActivity)
+        }
+        com.medkeep.app.data.IndianMedicineDb.warmUpAsync(this)
         setContent {
-            MedKeepTheme {
+            val compactTheme by UiPreferences.compactTheme.collectAsStateWithLifecycle()
+            MedKeepTheme(compact = compactTheme) {
                 val state by viewModel.uiState.collectAsStateWithLifecycle()
                 val nonce by openPendingSheetNonce
                 val intentMemberId by pendingMemberIdFromIntent

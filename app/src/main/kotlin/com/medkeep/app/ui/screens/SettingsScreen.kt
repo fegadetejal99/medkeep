@@ -34,6 +34,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.medkeep.app.BuildConfig
+import com.medkeep.app.data.UiPreferences
 import com.medkeep.app.data.cloud.SupabaseConfigStore
 import com.medkeep.app.security.LocalVaultKeyStore
 import com.medkeep.app.ui.components.MedIcons
@@ -57,6 +59,7 @@ import com.medkeep.app.ui.dialogs.RemindersDialog
 import com.medkeep.app.ui.theme.BorderSubtle
 import com.medkeep.app.ui.theme.GreenBg
 import com.medkeep.app.ui.theme.GreenOk
+import com.medkeep.app.ui.theme.LocalDimens
 import com.medkeep.app.ui.theme.RedAlert
 import com.medkeep.app.ui.theme.RedBg
 import com.medkeep.app.ui.theme.SlateInk
@@ -84,11 +87,13 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     var cloudPaused by remember { mutableStateOf(LocalVaultKeyStore.isCloudSyncPaused(context)) }
+    val compactTheme by UiPreferences.compactTheme.collectAsState()
     val cloudCfg = remember(cloudPaused) { SupabaseConfigStore.load(context) }
 
     var showReminders by remember { mutableStateOf(false) }
     var showBackup by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
+    var showDeleteBackupsConfirm by remember { mutableStateOf(false) }
     var autoBackupUri by remember { mutableStateOf(com.medkeep.app.workers.AutoBackupStore.folderUri(context)) }
     var autoBackupFreq by remember { mutableStateOf(com.medkeep.app.workers.AutoBackupStore.frequency(context)) }
     val autoBackupFolderLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
@@ -122,6 +127,7 @@ fun SettingsScreen(
         }
     }
 
+    val dimens = LocalDimens.current
     Scaffold(
         containerColor = SurfaceCanvas,
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -150,8 +156,8 @@ fun SettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+            contentPadding = PaddingValues(horizontal = dimens.screenPadH, vertical = dimens.screenPadV),
+            verticalArrangement = Arrangement.spacedBy(dimens.sectionGap)
         ) {
             // Section 1: Reminders & Local Backup
             item {
@@ -202,20 +208,72 @@ fun SettingsScreen(
                         iconBg = Color(0xFFE0F2FE),
                         iconTint = Color(0xFF0369A1),
                         title = "Backup & Restore",
-                        subtitle = "Save or restore an offline JSON backup file",
+                        subtitle = "Save/restore offline JSON • Android asks to keep data on uninstall",
                         onClick = { showBackup = true }
                     )
+                    if (autoBackupUri != null) {
+                        GroupDivider()
+                        SettingsRow(
+                            icon = MedIcons.Trash,
+                            iconBg = RedBg,
+                            iconTint = RedAlert,
+                            title = "Delete local auto-backups",
+                            subtitle = "Remove saved backup files from your backup folder",
+                            titleColor = RedAlert,
+                            onClick = { showDeleteBackupsConfirm = true }
+                        )
+                    }
                 }
             }
 
-            // Section 2: Cloud & Family Sync
+            // Section 2: Appearance
+            item {
+                SettingsGroup(title = "APPEARANCE") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(role = Role.Switch) {
+                                val next = !compactTheme
+                                UiPreferences.setCompactTheme(context, next)
+                                onMessage(if (next) "Compact theme enabled" else "Standard theme restored")
+                            }
+                            .padding(horizontal = dimens.cardPadH, vertical = dimens.cardPadV),
+                        horizontalArrangement = Arrangement.spacedBy(dimens.rowGap),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RowIcon(
+                            icon = MedIcons.Edit,
+                            bg = if (compactTheme) TealSoft else Color(0xFFF1F5F9),
+                            tint = if (compactTheme) TealDark else SlateMuted
+                        )
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("Compact theme", style = MaterialTheme.typography.titleSmall, color = SlateInk)
+                            Text(
+                                text = if (compactTheme) "On — showing more content per screen" else "Tighter spacing, cards, and forms across the app",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = SlateMuted
+                            )
+                        }
+                        Switch(
+                            checked = compactTheme,
+                            onCheckedChange = { enabled ->
+                                UiPreferences.setCompactTheme(context, enabled)
+                                onMessage(if (enabled) "Compact theme enabled" else "Standard theme restored")
+                            },
+                            colors = SwitchDefaults.colors(checkedTrackColor = TealPrimary)
+                        )
+                    }
+                }
+            }
+
+            // Section 3: Cloud & Family Sync
             item {
                 SettingsGroup(title = "STORAGE & CLOUD SYNC") {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            .padding(horizontal = dimens.cardPadH, vertical = dimens.cardPadV),
+                        horizontalArrangement = Arrangement.spacedBy(dimens.rowGap),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         RowIcon(
@@ -309,6 +367,34 @@ fun SettingsScreen(
         )
     }
 
+    if (showDeleteBackupsConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDeleteBackupsConfirm = false },
+            title = { Text("Delete local auto-backups?") },
+            text = {
+                Text(
+                    "This deletes all MedKeep JSON backups inside your selected backup folder. Your current app records will remain on this device.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SlateMuted
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteBackupsConfirm = false
+                        val count = com.medkeep.app.workers.AutoBackupStore.deleteAllBackupsInFolder(context)
+                        autoBackupUri = null
+                        autoBackupFreq = com.medkeep.app.workers.AutoBackupFrequency.OFF
+                        onMessage(if (count > 0) "Deleted $count backup file(s)" else "Auto-backup folder cleared")
+                    }
+                ) { Text("Delete", color = RedAlert) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteBackupsConfirm = false }) { Text("Cancel") }
+            }
+        )
+    }
+
     if (showAbout) {
         AlertDialog(
             onDismissRequest = { showAbout = false },
@@ -337,17 +423,18 @@ private fun SettingsGroup(
     title: String,
     content: @Composable () -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val dimens = LocalDimens.current
+    Column(verticalArrangement = Arrangement.spacedBy(dimens.itemGap / 2)) {
         Text(
             text = title,
-            fontSize = 11.sp,
+            fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = 0.8.sp,
             color = SlateMuted,
             modifier = Modifier.padding(horizontal = 6.dp)
         )
         Surface(
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(dimens.cardRadius),
             color = SurfaceCard,
             border = BorderStroke(1.dp, BorderSubtle),
             shadowElevation = 0.5.dp,
@@ -370,12 +457,13 @@ private fun SettingsRow(
     enabled: Boolean = true,
     onClick: () -> Unit
 ) {
+    val dimens = LocalDimens.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+            .padding(horizontal = dimens.cardPadH, vertical = dimens.cardPadV),
+        horizontalArrangement = Arrangement.spacedBy(dimens.rowGap),
         verticalAlignment = Alignment.CenterVertically
     ) {
         RowIcon(icon = icon, bg = iconBg, tint = iconTint)
@@ -416,9 +504,10 @@ private fun SettingsRow(
 
 @Composable
 private fun RowIcon(icon: ImageVector, bg: Color, tint: Color) {
+    val dimens = LocalDimens.current
     Box(
         modifier = Modifier
-            .size(38.dp)
+            .size(dimens.iconBox)
             .clip(CircleShape)
             .background(bg),
         contentAlignment = Alignment.Center
@@ -427,15 +516,16 @@ private fun RowIcon(icon: ImageVector, bg: Color, tint: Color) {
             imageVector = icon,
             contentDescription = null,
             tint = tint,
-            modifier = Modifier.size(19.dp)
+            modifier = Modifier.size(dimens.iconSize)
         )
     }
 }
 
 @Composable
 private fun GroupDivider() {
+    val dimens = LocalDimens.current
     HorizontalDivider(
         color = BorderSubtle,
-        modifier = Modifier.padding(start = 68.dp, end = 16.dp)
+        modifier = Modifier.padding(start = dimens.dividerStart, end = dimens.cardPadH)
     )
 }

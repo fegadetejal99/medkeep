@@ -61,3 +61,14 @@ val Typography = Typography(
         letterSpacing = 0.7.sp
     )
 )
+
+val CompactTypography = Typography(
+    headlineSmall = Typography.headlineSmall.copy(fontSize = 21.sp, lineHeight = 25.sp),
+    titleLarge = Typography.titleLarge.copy(fontSize = 17.sp, lineHeight = 21.sp),
+    titleMedium = Typography.titleMedium.copy(fontSize = 15.sp, lineHeight = 19.sp),
+    titleSmall = Typography.titleSmall.copy(fontSize = 13.sp, lineHeight = 17.sp),
+    bodyMedium = Typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
+    bodySmall = Typography.bodySmall.copy(fontSize = 11.5.sp, lineHeight = 14.sp),
+    labelMedium = Typography.labelMedium.copy(fontSize = 11.5.sp, lineHeight = 14.sp),
+    labelSmall = Typography.labelSmall.copy(fontSize = 9.5.sp, lineHeight = 12.sp)
+)

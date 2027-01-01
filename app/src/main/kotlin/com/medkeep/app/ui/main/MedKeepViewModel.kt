@@ -41,68 +41,19 @@ data class MedKeepUiState(
     val activeCaregiverId: Long? = null,
     val selectedTab: AppTab = AppTab.TODAY,
     val recordFilter: RecordFilter = RecordFilter.PRESCRIPTIONS,
-    val toastMessage: String? = null
-) {
-    val activeCaregiver: Caregiver?
-        get() = snapshot.caregivers.firstOrNull { it.id == activeCaregiverId } ?: snapshot.caregivers.firstOrNull()
-
-    val visibleMembers: List<FamilyMember>
-        get() = MedKeepRules.visibleMembersFor(activeCaregiver, snapshot.members)
-
-    val activeMember: FamilyMember?
-        get() {
-            val pool = visibleMembers
-            return pool.firstOrNull { it.id == selectedMemberId } ?: pool.firstOrNull()
-        }
-
-    val memberMedicines: List<Medicine>
-        get() {
-            val id = activeMember?.id ?: return emptyList()
-            return snapshot.medicines.filter { it.memberId == id }
-        }
-
-    val memberTodayLogs: List<DoseLog>
-        get() {
-            val id = activeMember?.id ?: return emptyList()
-            return snapshot.todayLogs.filter { it.memberId == id }
-        }
-
-    val memberRecentLogs: List<DoseLog>
-        get() {
-            val id = activeMember?.id ?: return emptyList()
-            return snapshot.recentLogs.filter { it.memberId == id }
-        }
-
-    val memberAllLogs: List<DoseLog>
-        get() {
-            val id = activeMember?.id ?: return emptyList()
-            return snapshot.allLogs.filter { it.memberId == id }
-        }
-
-    val memberStockTransactions: List<StockTransaction>
-        get() {
-            val id = activeMember?.id ?: return emptyList()
-            return snapshot.stockTransactions.filter { it.memberId == id }
-        }
-
-    val memberPrescriptions: List<Prescription>
-        get() {
-            val id = activeMember?.id ?: return emptyList()
-            return snapshot.prescriptions.filter { it.memberId == id }
-        }
-
-    val memberLabReports: List<LabReport>
-        get() {
-            val id = activeMember?.id ?: return emptyList()
-            return snapshot.labReports.filter { it.memberId == id }
-        }
-
-    val memberVaccinations: List<Vaccination>
-        get() {
-            val id = activeMember?.id ?: return emptyList()
-            return snapshot.vaccinations.filter { it.memberId == id }
-        }
-}
+    val toastMessage: String? = null,
+    val activeCaregiver: Caregiver? = null,
+    val visibleMembers: List<FamilyMember> = emptyList(),
+    val activeMember: FamilyMember? = null,
+    val memberMedicines: List<Medicine> = emptyList(),
+    val memberTodayLogs: List<DoseLog> = emptyList(),
+    val memberRecentLogs: List<DoseLog> = emptyList(),
+    val memberAllLogs: List<DoseLog> = emptyList(),
+    val memberStockTransactions: List<StockTransaction> = emptyList(),
+    val memberPrescriptions: List<Prescription> = emptyList(),
+    val memberLabReports: List<LabReport> = emptyList(),
+    val memberVaccinations: List<Vaccination> = emptyList()
+)
 
 class MedKeepViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -124,13 +75,25 @@ class MedKeepViewModel(application: Application) : AndroidViewModel(application)
             memberId != null && visible.any { it.id == memberId } -> memberId
             else -> visible.first().id
         }
+        val resolvedMember = visible.firstOrNull { it.id == resolvedMemberId }
         MedKeepUiState(
             snapshot = snapshot,
             selectedMemberId = resolvedMemberId,
             activeCaregiverId = resolvedCg?.id,
             selectedTab = tab,
             recordFilter = recFilter,
-            toastMessage = toast
+            toastMessage = toast,
+            activeCaregiver = resolvedCg,
+            visibleMembers = visible,
+            activeMember = resolvedMember,
+            memberMedicines = if (resolvedMemberId == null) emptyList() else snapshot.medicines.filter { it.memberId == resolvedMemberId },
+            memberTodayLogs = if (resolvedMemberId == null) emptyList() else snapshot.todayLogs.filter { it.memberId == resolvedMemberId },
+            memberRecentLogs = if (resolvedMemberId == null) emptyList() else snapshot.recentLogs.filter { it.memberId == resolvedMemberId },
+            memberAllLogs = if (resolvedMemberId == null) emptyList() else snapshot.allLogs.filter { it.memberId == resolvedMemberId },
+            memberStockTransactions = if (resolvedMemberId == null) emptyList() else snapshot.stockTransactions.filter { it.memberId == resolvedMemberId },
+            memberPrescriptions = if (resolvedMemberId == null) emptyList() else snapshot.prescriptions.filter { it.memberId == resolvedMemberId },
+            memberLabReports = if (resolvedMemberId == null) emptyList() else snapshot.labReports.filter { it.memberId == resolvedMemberId },
+            memberVaccinations = if (resolvedMemberId == null) emptyList() else snapshot.vaccinations.filter { it.memberId == resolvedMemberId }
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MedKeepUiState())
 

@@ -1,0 +1,85 @@
+{
+  "app": "MedKeep",
+  "package": "com.medkeep.app",
+  "version": "1.3.2",
+  "versionCode": 6,
+  "automated_commands": {
+    "unit_tests_and_build": "./gradlew testDebugUnitTest assembleDebug --console=plain",
+    "lint": "./gradlew lintDebug --console=plain",
+    "expected_apk_glob": "app/build/outputs/apk/debug/MedKeep-v*-debug.apk",
+    "expected_unit_test_classes": [
+      "com.medkeep.app.domain.PriorMedicineRecallEngineTest",
+      "com.medkeep.app.notifications.SmartEventReminderPlannerTest",
+      "com.medkeep.app.scanner.BpLcdReaderTest",
+      "com.medkeep.app.scanner.IncomingDocumentRouterTest"
+    ]
+  },
+  "required_labels": {
+    "bottom_nav": ["Today", "Meds", "Records", "Emergency"],
+    "meds_actions": ["Medicine history", "Scan prescription", "Export"],
+    "meds_filters": ["List", "Active", "Archived", "Low Stock", "Paused", "Upcoming", "Completed"],
+    "meds_overflow": ["Edit", "Stop & archive", "Delete"],
+    "history_screen": [
+      "Medicine history",
+      "Back to medicines",
+      "Filters",
+      "Family",
+      "Find by symptoms",
+      "Previously recorded medicines"
+    ],
+    "settings_screen": [
+      "Dose Reminders & Alarms",
+      "Auto Backup Folder",
+      "Backup & Restore",
+      "Cloud backup & sync",
+      "Family workspace"
+    ],
+    "reminders_screen": [
+      "Dose Reminders",
+      "Daily Dose Reminders",
+      "DOSE SCHEDULE",
+      "SNOOZE DURATION",
+      "LOCK-SCREEN PRIVACY"
+    ],
+    "emergency_screen": ["MEDICAL ID CARD", "Doctor Visit PDF", "Share Summary", "Quick Contacts", "Call"]
+  },
+  "forbidden_ui_regressions": [
+    "Offline-Only Mode",
+    "1 tablets",
+    "All 1 doses",
+    "File attached"
+  ],
+  "bp_categories": {
+    "115/74": "Normal",
+    "126/78": "Elevated",
+    "134/84": "High (Stage 1)",
+    "150/95": "High (Stage 2)",
+    "185/122": "Crisis"
+  },
+  "symptom_recall_expectations": {
+    "zero_schema_migration": true,
+    "allergy_conflict_behavior": "keep_visible_with_red_warning",
+    "allergy_warning_prefix": "Recorded allergy match:",
+    "default_scope": "selected_member_only",
+    "optional_family_scope_chip": "Family"
+  },
+  "pdf_reports": {
+    "blood_pressure": {
+      "title": "Blood pressure report",
+      "must_include": ["Average BP", "Overall Status", "Systolic Range", "Average Pulse", "Reading distribution", "Blood pressure trend", "Reading history"],
+      "trend_zones": ["<120", "120-129", "130-139", "140+"]
+    },
+    "medicine_inventory": {
+      "title": "Medicine inventory",
+      "must_include": ["Total", "Active", "Low Stock", "Past / Paused"]
+    },
+    "adherence_and_stock": {
+      "title": "Adherence & stock",
+      "must_include": ["Adherence", "Taken", "Scheduled", "Missed", "Stock & dose movements"]
+    },
+    "doctor_visit_summary": {
+      "title": "Doctor visit summary",
+      "must_include": ["Blood Group", "Age", "Active Meds", "Records", "Primary Doctor", "Emergency Contact", "Active medications", "Prescriptions", "Lab reports", "Vaccinations"]
+    }
+  }
+}

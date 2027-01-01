@@ -108,14 +108,14 @@ fun TodayScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 104.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 116.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // Hero Wellness Card with Circular Progress Ring
         item {
             Card(
-                shape = RoundedCornerShape(24.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+                shape = RoundedCornerShape(22.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Box(
@@ -139,13 +139,13 @@ fun TodayScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(20.dp),
+                            .padding(horizontal = 18.dp, vertical = 16.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(
                             modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
                             Surface(
                                 shape = RoundedCornerShape(999.dp),
@@ -155,7 +155,7 @@ fun TodayScreen(
                                     text = MedKeepRules.formatDisplayDate(todayIso),
                                     color = Color.White,
                                     style = MaterialTheme.typography.labelMedium,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
                                 )
                             }
                             Text(
@@ -169,13 +169,7 @@ fun TodayScreen(
                                 color = Color.White,
                                 style = MaterialTheme.typography.headlineSmall
                             )
-                            Text(
-                                text = member.name,
-                                color = Color(0xFFCCFBF1),
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                            Spacer(Modifier.height(2.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 HeroMiniPill("${activeMeds.size} active")
                                 if (lowStockMeds.isNotEmpty()) {
                                     HeroMiniPill("${lowStockMeds.size} low stock", Color(0xFFFDE68A).copy(alpha = 0.28f))
@@ -202,49 +196,49 @@ fun TodayScreen(
             }
         }
 
-        // Persistent Pending Medicines Shortcut Banner
-        if (pendingSummary != null && pendingSummary.totalScheduled > 0) {
+        // Compact Pending Status Bar (hidden when all doses are already done to keep Today calm & clean)
+        if (pendingSummary != null && pendingSummary.pendingCount > 0) {
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (pendingSummary.pendingCount > 0) TealSoft else GreenBg
-                    ),
-                    border = BorderStroke(
-                        1.dp,
-                        if (pendingSummary.pendingCount > 0) TealPrimary.copy(alpha = 0.25f) else GreenBorder
-                    )
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = TealSoft),
+                    border = BorderStroke(1.dp, TealPrimary.copy(alpha = 0.25f))
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                             Text(
-                                text = if (pendingSummary.pendingCount > 0) {
-                                    "${pendingSummary.pendingCount} pending • ${pendingSummary.overdueCount} overdue"
-                                } else {
-                                    "All ${pendingSummary.totalScheduled} doses completed today"
-                                },
+                                text = "${pendingSummary.pendingCount} pending • ${pendingSummary.overdueCount} overdue",
                                 style = MaterialTheme.typography.titleSmall,
-                                color = if (pendingSummary.pendingCount > 0) TealDark else GreenOk
+                                color = TealDark
                             )
                             Text(
-                                text = "${pendingSummary.completedCount} of ${pendingSummary.totalScheduled} completed",
+                                text = "${pendingSummary.completedCount} of ${pendingSummary.totalScheduled} logged today",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = SlateMuted
                             )
                         }
                         OutlinedButton(
                             onClick = onOpenPendingSheet,
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, TealPrimary.copy(alpha = 0.35f)),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                            modifier = Modifier.height(34.dp)
                         ) {
-                            Text(if (pendingSummary.pendingCount > 0) "Pending List" else "Review", maxLines = 1, softWrap = false)
+                            Text(
+                                text = "Pending List",
+                                color = TealDark,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false
+                            )
                         }
                     }
                 }
@@ -370,12 +364,40 @@ fun TodayScreen(
             scheduledSlots.forEach { slot ->
                 val medsInSlot = activeMeds.filter { slot in it.slots }
                 if (medsInSlot.isNotEmpty()) {
+                    val pendingInSlot = medsInSlot.filter { med ->
+                        todayLogs.none { it.medicineId == med.id && it.slot == slot }
+                    }
                     item(key = "hdr_${slot.name}") {
-                        SectionTitle(
-                            text = slot.label,
-                            trailing = slot.timeHint,
-                            modifier = Modifier.padding(top = 4.dp)
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            SectionTitle(
+                                text = slot.label,
+                                trailing = slot.timeHint,
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (pendingInSlot.size >= 2) {
+                                Spacer(Modifier.width(8.dp))
+                                Surface(
+                                    onClick = { pendingInSlot.forEach { onTakeDose(it, slot) } },
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = TealSoft,
+                                    border = BorderStroke(1.dp, TealPrimary.copy(alpha = 0.35f))
+                                ) {
+                                    Text(
+                                        text = "Take all (${pendingInSlot.size})",
+                                        color = TealDark,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
+                        }
                     }
                     items(medsInSlot, key = { "${slot.name}_${it.id}" }) { med ->
                         val log = todayLogs.firstOrNull { it.medicineId == med.id && it.slot == slot }
@@ -430,7 +452,7 @@ private fun HeroMiniPill(text: String, bg: Color = Color.White.copy(alpha = 0.16
 
 @Composable
 private fun ProgressRing(progress: Float, centerText: String, subText: String) {
-    Box(modifier = Modifier.size(86.dp), contentAlignment = Alignment.Center) {
+    Box(modifier = Modifier.size(76.dp), contentAlignment = Alignment.Center) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val stroke = 8.dp.toPx()
             val inset = stroke / 2f
@@ -475,14 +497,14 @@ private fun ProgressRing(progress: Float, centerText: String, subText: String) {
 private fun AdherenceStripCard(days: List<AdherenceDay>, adherencePercent: Int) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = SurfaceCard),
         border = BorderStroke(1.dp, BorderSubtle),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -496,10 +518,10 @@ private fun AdherenceStripCard(days: List<AdherenceDay>, adherencePercent: Int) 
                     border = BorderStroke(0.8.dp, if (adherencePercent >= 80) GreenBorder else BorderSubtle)
                 ) {
                     Text(
-                        text = "$adherencePercent% adherence",
+                        text = "$adherencePercent%",
                         style = MaterialTheme.typography.labelMedium,
                         color = if (adherencePercent >= 80) GreenOk else SlateMuted,
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 2.dp)
                     )
                 }
             }
@@ -516,12 +538,12 @@ private fun AdherenceStripCard(days: List<AdherenceDay>, adherencePercent: Int) 
                     }
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(34.dp)
-                                .clip(RoundedCornerShape(11.dp))
+                                .size(32.dp)
+                                .clip(RoundedCornerShape(10.dp))
                                 .background(bg),
                             contentAlignment = Alignment.Center
                         ) {
@@ -530,7 +552,7 @@ private fun AdherenceStripCard(days: List<AdherenceDay>, adherencePercent: Int) 
                                     imageVector = MedIcons.Check,
                                     contentDescription = "Complete",
                                     tint = Color.White,
-                                    modifier = Modifier.size(17.dp)
+                                    modifier = Modifier.size(16.dp)
                                 )
                             } else {
                                 Text(
@@ -542,7 +564,7 @@ private fun AdherenceStripCard(days: List<AdherenceDay>, adherencePercent: Int) 
                             }
                         }
                         Text(
-                            text = if (isToday) "Now" else day.label,
+                            text = if (isToday) "Today" else day.label,
                             fontSize = 10.sp,
                             fontWeight = if (isToday) FontWeight.Bold else FontWeight.Medium,
                             color = if (isToday) TealDark else SlateMuted
@@ -608,10 +630,16 @@ private fun DoseCard(
                     style = MaterialTheme.typography.titleSmall,
                     color = SlateInk
                 )
+                val doseStr = MedKeepRules.formatAmount(medicine.doseAmount)
+                val unitStr = if (medicine.doseAmount == 1.0 && medicine.unit.endsWith("s", ignoreCase = true) && medicine.unit.length > 2) {
+                    medicine.unit.dropLast(1)
+                } else {
+                    medicine.unit
+                }
                 Text(
                     text = buildString {
-                        append("${MedKeepRules.formatAmount(medicine.doseAmount)} ${medicine.unit}")
-                        if (medicine.instructions.isNotBlank()) append("  |  ${medicine.instructions}")
+                        append("$doseStr $unitStr")
+                        if (medicine.instructions.isNotBlank()) append("  •  ${medicine.instructions}")
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = SlateMuted

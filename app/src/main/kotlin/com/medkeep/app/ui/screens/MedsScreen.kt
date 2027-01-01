@@ -8,7 +8,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Surface
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -118,23 +122,94 @@ fun MedsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Row(Modifier.horizontalScroll(rememberScrollState())) {
-                androidx.compose.material3.TextButton(onClick=onHistory) { Text("Medicine history") }
-                TextButton(onClick=onScanPrescription) { Text("Scan prescription") }
-                listOf("PDF","CSV").forEach { type ->
-                    TextButton(enabled=filtered.isNotEmpty(),onClick={
-                        scope.launch {
-                            val pdf = type=="PDF"
-                            runCatching {
-                                val file = withContext(Dispatchers.IO) {
-                                    if (pdf) ExportEngine.exportMedicinesPdf(context,member.name,filtered)
-                                    else ExportEngine.exportMedicinesCsv(context,member.name,filtered)
+            var exportMenuOpen by remember { mutableStateOf(false) }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(bottom = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    onClick = onHistory,
+                    shape = RoundedCornerShape(999.dp),
+                    color = SurfaceCard,
+                    border = BorderStroke(1.dp, BorderSubtle)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Icon(MedIcons.Clock, contentDescription = null, tint = TealPrimary, modifier = Modifier.size(15.dp))
+                        Spacer(Modifier.width(5.dp))
+                        Text("Medicine history", style = MaterialTheme.typography.labelMedium, color = SlateInk, maxLines = 1, softWrap = false)
+                    }
+                }
+                Surface(
+                    onClick = onScanPrescription,
+                    shape = RoundedCornerShape(999.dp),
+                    color = TealSoft,
+                    border = BorderStroke(1.dp, TealPrimary.copy(alpha = 0.25f))
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Icon(MedIcons.Plus, contentDescription = null, tint = TealDark, modifier = Modifier.size(15.dp))
+                        Spacer(Modifier.width(5.dp))
+                        Text("Scan prescription", style = MaterialTheme.typography.labelMedium, color = TealDark, maxLines = 1, softWrap = false)
+                    }
+                }
+                Box {
+                    val enabled = filtered.isNotEmpty()
+                    Surface(
+                        onClick = { if (enabled) exportMenuOpen = true },
+                        enabled = enabled,
+                        shape = RoundedCornerShape(999.dp),
+                        color = if (enabled) SurfaceCard else SurfaceMuted,
+                        border = BorderStroke(1.dp, BorderSubtle)
+                    ) {
+                        Text(
+                            text = "Export",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (enabled) SlateInk else SlateMuted,
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                        )
+                    }
+                    DropdownMenu(expanded = exportMenuOpen, onDismissRequest = { exportMenuOpen = false }) {
+                        listOf("PDF", "CSV").forEach { type ->
+                            DropdownMenuItem(
+                                text = { Text("Export $type") },
+                                onClick = {
+                                    exportMenuOpen = false
+                                    scope.launch {
+                                        val pdf = type == "PDF"
+                                        runCatching {
+                                            val file = withContext(Dispatchers.IO) {
+                                                if (pdf) ExportEngine.exportMedicinesPdf(context, member.name, filtered)
+                                                else ExportEngine.exportMedicinesCsv(context, member.name, filtered)
+                                            }
+                                            context.startActivity(
+                                                DocumentStorage.createShareFileIntent(
+                                                    context,
+                                                    file,
+                                                    if (pdf) "application/pdf" else "text/csv",
+                                                    "Share medicine list"
+                                                )
+                                            )
+                                        }.onFailure {
+                                            android.widget.Toast.makeText(context, "Export unavailable", android.widget.Toast.LENGTH_SHORT).show()
+                                        }
+                                    }
                                 }
-                                context.startActivity(DocumentStorage.createShareFileIntent(context,file,
-                                    if (pdf) "application/pdf" else "text/csv","Share medicine list"))
-                            }.onFailure { android.widget.Toast.makeText(context,"Export unavailable",android.widget.Toast.LENGTH_SHORT).show() }
+                            )
                         }
-                    }) { Text("Export $type") }
+                    }
                 }
             }
             SearchField(
@@ -216,8 +291,14 @@ fun MedsScreen(
                                     style = MaterialTheme.typography.titleMedium,
                                     color = SlateInk
                                 )
+                                val doseText = MedKeepRules.formatAmount(med.doseAmount)
+                                val displayUnit = if (med.doseAmount == 1.0 && med.unit.endsWith("s", ignoreCase = true) && med.unit.length > 2) {
+                                    med.unit.dropLast(1)
+                                } else {
+                                    med.unit
+                                }
                                 Text(
-                                    text = "${med.form}  |  ${MedKeepRules.formatAmount(med.doseAmount)} ${med.unit} per dose",
+                                    text = "${med.form}  •  $doseText $displayUnit per dose",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = SlateMuted
                                 )
@@ -228,10 +309,7 @@ fun MedsScreen(
                                     onClick = { expanded = true },
                                     modifier = Modifier.semantics { contentDescription = "More options for ${med.name} ${med.strength}".trim() }
                                 ) {
-                                    androidx.compose.foundation.Canvas(Modifier.size(20.dp)) {
-                                        for (i in -1..1) drawCircle(SlateMuted, 1.8.dp.toPx(),
-                                            center.copy(y = center.y + i * 6.dp.toPx()))
-                                    }
+                                    Icon(MedIcons.MoreVert, contentDescription = null, tint = SlateMuted, modifier = Modifier.size(20.dp))
                                 }
                                 DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                                     val archived = med.archivedOn.isNotBlank()
@@ -268,9 +346,26 @@ fun MedsScreen(
                                 color = SlateMuted
                             )
                         }
-                        if (med.completedOn.isNotBlank()) Text("Completed ${med.completedOn}")
-                        else if (med.endDateIso.isNotBlank()) Text("Last day · ${med.endDateIso}")
-                        if (med.archivedOn.isNotBlank()) Text("Archived ${med.archivedOn}")
+                        if (med.completedOn.isNotBlank()) {
+                            Text(
+                                text = "Completed ${MedKeepRules.formatDisplayDate(med.completedOn)}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = SlateMuted
+                            )
+                        } else if (med.endDateIso.isNotBlank()) {
+                            Text(
+                                text = "Last day · ${MedKeepRules.formatDisplayDate(med.endDateIso)}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = SlateMuted
+                            )
+                        }
+                        if (med.archivedOn.isNotBlank()) {
+                            Text(
+                                text = "Archived ${MedKeepRules.formatDisplayDate(med.archivedOn)}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = SlateMuted
+                            )
+                        }
                         if (med.notes.isNotBlank()) {
                             Text(text = med.notes, style = MaterialTheme.typography.bodySmall, color = SlateInk)
                         }

@@ -315,7 +315,18 @@ class MedKeepViewModel(application: Application) : AndroidViewModel(application)
 
     fun savePrescription(item: Prescription) = viewModelScope.launch {
         repo.savePrescription(item)
-        toastMessage.value = "Saved prescription"
+        com.medkeep.app.notifications.SmartEventReminderScheduler.scheduleForPrescription(getApplication(), item)
+        toastMessage.value = if (item.followUpDateIso.isNotBlank()) "Saved prescription & follow-up alert" else "Saved prescription"
+    }
+
+    fun savePrescriptionWithMedicines(item: Prescription, linkedMedicines: List<Medicine>) = viewModelScope.launch {
+        repo.savePrescriptionAndMedicinesAtomically(
+            prescription = item,
+            medicines = linkedMedicines,
+            actorName = uiState.value.activeCaregiver?.name.orEmpty()
+        )
+        com.medkeep.app.notifications.SmartEventReminderScheduler.scheduleForPrescription(getApplication(), item)
+        toastMessage.value = "Saved prescription & ${linkedMedicines.size} medicine(s)"
     }
 
     fun deletePrescription(item: Prescription) = viewModelScope.launch {
@@ -335,7 +346,8 @@ class MedKeepViewModel(application: Application) : AndroidViewModel(application)
 
     fun saveVaccination(item: Vaccination) = viewModelScope.launch {
         repo.saveVaccination(item)
-        toastMessage.value = "Saved vaccination"
+        com.medkeep.app.notifications.SmartEventReminderScheduler.scheduleForVaccination(getApplication(), item)
+        toastMessage.value = if (item.nextDueDateIso.isNotBlank()) "Saved vaccination & due-date alert" else "Saved vaccination"
     }
 
     fun deleteVaccination(item: Vaccination) = viewModelScope.launch {

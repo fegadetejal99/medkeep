@@ -59,6 +59,7 @@ import com.medkeep.app.data.local.BpReadingEntity
 import com.medkeep.app.data.local.MedKeepRoomDatabase
 import com.medkeep.app.domain.BpAnalyzer
 import com.medkeep.app.model.BpContext
+import com.medkeep.app.notifications.SmartEventReminderScheduler
 import com.medkeep.app.model.FamilyMember
 import com.medkeep.app.pdf.ExportEngine
 import com.medkeep.app.ui.components.EmptyStateCard
@@ -483,6 +484,25 @@ private fun BpTrendChart(readings: List<BpReadingEntity>) {
                     val span = (maxVal - minVal).toFloat().coerceAtLeast(20f)
                     val dash = PathEffect.dashPathEffect(floatArrayOf(8f, 8f), 0f)
 
+                    // Clinical BP risk-zone bands (matches the redesigned BP PDF)
+                    val zoneTop = { hi: Int -> (padY + plotH - ((hi - minVal) / span) * plotH).coerceIn(padY, padY + plotH) }
+                    val zoneBot = { lo: Int -> (padY + plotH - ((lo - minVal) / span) * plotH).coerceIn(padY, padY + plotH) }
+                    fun drawZone(lo: Int, hi: Int, color: Color) {
+                        val t = zoneTop(hi)
+                        val b = zoneBot(lo)
+                        if (b > t) {
+                            drawRect(
+                                color = color,
+                                topLeft = Offset(0f, t),
+                                size = androidx.compose.ui.geometry.Size(size.width, b - t)
+                            )
+                        }
+                    }
+                    drawZone(minVal, 120, Color(0x28A7F3D0)) // Green: Normal
+                    drawZone(120, 130, Color(0x30FDE68A))    // Amber: Elevated
+                    drawZone(130, 140, Color(0x30FED7AA))    // Orange: Stage 1
+                    drawZone(140, maxVal, Color(0x28FECACA)) // Red: Stage 2+
+
                     // Subtle reference lines for 120 and 80 mmHg
                     listOf(120, 80).forEach { ref ->
                         if (ref in minVal..maxVal) {
@@ -521,10 +541,10 @@ private fun BpTrendChart(readings: List<BpReadingEntity>) {
                     drawPath(diaPath, color = SlateMuted, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 LegendDot(TealPrimary, "Systolic")
                 LegendDot(SlateMuted, "Diastolic")
-                Text("Dashed: 120/80", fontSize = 10.sp, color = SlateMuted)
+                Text("Zones: <120 · 120–129 · 130–139 · 140+", fontSize = 10.sp, color = SlateMuted)
             }
         }
     }
@@ -547,7 +567,18 @@ private fun BpEntryDialog(
     var sys by remember { mutableStateOf(initial?.systolic?.toString().orEmpty()) }
     var dia by remember { mutableStateOf(initial?.diastolic?.toString().orEmpty()) }
     var pulse by remember { mutableStateOf(initial?.pulse?.toString().orEmpty()) }
-    var ctx by remember { mutableStateOf(initial?.context ?: BpContext.RESTING) }
+    var ctx by remember {
+        mutableStateOf(
+            initial?.context ?: run {
+                val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+                when {
+                    hour < 12 -> BpContext.MORNING
+                    hour >= 17 -> BpContext.EVENING
+                    else -> BpContext.RESTING
+                }
+            }
+        )
+    }
     var notes by remember { mutableStateOf(initial?.notes.orEmpty()) }
     var error by remember { mutableStateOf<String?>(null) }
 
@@ -583,14 +614,46 @@ private fun BpEntryDialog(
                 }
                 previewCategory?.let { cat ->
                     val (bg, fg) = bpColors(cat)
-                    Surface(shape = RoundedCornerShape(999.dp), color = bg) {
-                        Text(
-                            "Category: $cat",
-                            color = fg,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
-                        )
+                    val isElevatedAlert = cat.contains("Stage 2", true) || cat.equals("Crisis", true)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Surface(shape = RoundedCornerShape(999.dp), color = bg) {
+                            Text(
+                                "Category: $cat",
+                                color = fg,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                            )
+                        }
+                        if (isElevatedAlert) {
+                            val localCtx = androidx.compose.ui.platform.LocalContext.current
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = RedBg,
+                                border = BorderStroke(1.dp, RedAlert.copy(alpha = 0.25f))
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = if (cat.equals("Crisis", true)) "Very high reading — rest & seek care if unwell." else "High reading — consider rechecking calmly.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = RedAlert,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    TextButton(
+                                        onClick = {
+                                            SmartEventReminderScheduler.scheduleBpRecheckIn15Minutes(localCtx, "BP Check")
+                                        },
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                                    ) {
+                                        Text("Recheck 15m", color = RedAlert, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
                 OutlinedTextField(

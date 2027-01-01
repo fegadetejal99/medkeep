@@ -130,6 +130,7 @@ fun MedKeepApp(
     onSnoozeDose: (Medicine, DoseSlot) -> Unit = { _, _ -> },
     onUndoDose: (DoseLog, String) -> Unit,
     onSavePrescription: (Prescription) -> Unit,
+    onSavePrescriptionWithMedicines: (Prescription, List<Medicine>) -> Unit = { rx, _ -> onSavePrescription(rx) },
     onSaveScannedPrescription: (FamilyMember, List<ScannedSourcePage>, ExtractedPrescriptionDraft, Boolean) -> Unit,
     onDeletePrescription: (Prescription) -> Unit,
     onSaveLabReport: (LabReport) -> Unit,
@@ -151,7 +152,7 @@ fun MedKeepApp(
     var archiving by remember { mutableStateOf<Medicine?>(null) }
     var completing by remember { mutableStateOf<Medicine?>(null) }
     var scan by remember { mutableStateOf(false) }
-    var history by remember { mutableStateOf(false) }
+    var history by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var showMedicineDialog by remember { mutableStateOf(false) }
     var refillTarget by remember { mutableStateOf<Medicine?>(null) }
     var editingPrescription by remember { mutableStateOf<Prescription?>(null) }
@@ -250,7 +251,11 @@ fun MedKeepApp(
         }
     }
 
-    if (scan && activeMember != null) {
+    if (history && activeMember != null) {
+        com.medkeep.app.ui.screens.HistoryScreen(state.snapshot, state.visibleMembers, activeMember.id) {
+            history = false
+        }
+    } else if (scan && activeMember != null) {
         BackHandler { scan = false }
         PrescriptionScanScreen(activeMember,state.memberMedicines,{scan=false}) { pages,draft,create ->
             scan=false
@@ -672,9 +677,6 @@ fun MedKeepApp(
         )
     }
 
-    if (history && activeMember != null) {
-        com.medkeep.app.ui.dialogs.HistoryDialog(state.snapshot,state.visibleMembers,activeMember.id) { history=false }
-    }
     if (showMedicineDialog && activeMember != null) {
         MedicineDialog(
             memberId = activeMember.id,
@@ -708,6 +710,10 @@ fun MedKeepApp(
             onSave = {
                 showPrescriptionDialog = false
                 onSavePrescription(it)
+            },
+            onSaveWithMedicines = { rx, meds ->
+                showPrescriptionDialog = false
+                onSavePrescriptionWithMedicines(rx, meds)
             }
         )
     }

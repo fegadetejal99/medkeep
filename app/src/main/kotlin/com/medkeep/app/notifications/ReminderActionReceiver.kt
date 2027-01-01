@@ -33,6 +33,16 @@ class ReminderActionReceiver : BroadcastReceiver() {
             Intent.ACTION_TIMEZONE_CHANGED -> {
                 ReminderScheduler.scheduleAll(context)
                 MedicineAlarmScheduler.rescheduleAll(context, db.medKeepDao().getActiveMedicinesForScheduling(todayIso))
+                val localDb = MedKeepDatabase(context)
+                localDb.listPrescriptions().forEach { SmartEventReminderScheduler.scheduleForPrescription(context, it) }
+                localDb.listVaccinations().forEach { SmartEventReminderScheduler.scheduleForVaccination(context, it) }
+            }
+
+            SmartEventReminderScheduler.ACTION_SMART_EVENT -> {
+                val title = intent.getStringExtra(SmartEventReminderScheduler.EXTRA_TITLE) ?: "MedKeep Reminder"
+                val body = intent.getStringExtra(SmartEventReminderScheduler.EXTRA_BODY).orEmpty()
+                val notifId = intent.getIntExtra(SmartEventReminderScheduler.EXTRA_NOTIF_ID, 9001)
+                SmartEventReminderScheduler.showImmediate(context, notifId, title, body)
             }
 
             MedicineAlarmScheduler.ACTION_STOP_ALARM -> Unit

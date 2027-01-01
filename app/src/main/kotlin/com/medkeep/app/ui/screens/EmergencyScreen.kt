@@ -441,6 +441,8 @@ private fun ContactRow(label: String, name: String, phone: String, onCall: () ->
                 colors = ButtonDefaults.buttonColors(containerColor = TealPrimary),
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
             ) {
+                Icon(MedIcons.Phone, contentDescription = null, modifier = Modifier.size(14.dp))
+                Spacer(Modifier.size(5.dp))
                 Text("Call", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
             }
         }

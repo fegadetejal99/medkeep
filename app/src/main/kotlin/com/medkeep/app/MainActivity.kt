@@ -54,6 +54,7 @@ class MainActivity : ComponentActivity() {
                     onSnoozeDose = viewModel::snoozeDose,
                     onUndoDose = viewModel::undoDose,
                     onSavePrescription = viewModel::savePrescription,
+                    onSavePrescriptionWithMedicines = viewModel::savePrescriptionWithMedicines,
                     onSaveScannedPrescription = viewModel::saveScannedPrescription,
                     onDeletePrescription = viewModel::deletePrescription,
                     onSaveLabReport = viewModel::saveLabReport,

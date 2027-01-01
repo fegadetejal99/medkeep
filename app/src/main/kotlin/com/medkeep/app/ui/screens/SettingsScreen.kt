@@ -89,6 +89,38 @@ fun SettingsScreen(
     var showReminders by remember { mutableStateOf(false) }
     var showBackup by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
+    var autoBackupUri by remember { mutableStateOf(com.medkeep.app.workers.AutoBackupStore.folderUri(context)) }
+    var autoBackupFreq by remember { mutableStateOf(com.medkeep.app.workers.AutoBackupStore.frequency(context)) }
+    val autoBackupFolderLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                        android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                )
+            }
+            com.medkeep.app.workers.AutoBackupStore.setFolderUri(context, uri.toString())
+            autoBackupUri = uri.toString()
+            if (autoBackupFreq == com.medkeep.app.workers.AutoBackupFrequency.OFF) {
+                autoBackupFreq = com.medkeep.app.workers.AutoBackupFrequency.WEEKLY
+                com.medkeep.app.workers.AutoBackupStore.setFrequency(context, autoBackupFreq)
+            }
+            onMessage("Auto-backup folder saved (${autoBackupFreq.label})")
+        }
+    }
+    val notificationsEnabled = remember(showReminders) {
+        androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()
+    }
+    val exactAlarmsAllowed = remember(showReminders) {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+            (context.getSystemService(android.content.Context.ALARM_SERVICE) as android.app.AlarmManager).canScheduleExactAlarms()
+        } else {
+            true
+        }
+    }
 
     Scaffold(
         containerColor = SurfaceCanvas,
@@ -98,7 +130,7 @@ fun SettingsScreen(
                 TopAppBar(
                     navigationIcon = {
                         IconButton(onClick = onBack) {
-                            Text("←", fontSize = 22.sp, fontWeight = FontWeight.Medium, color = SlateInk)
+                            Icon(MedIcons.ArrowBack, contentDescription = "Back", tint = SlateInk, modifier = Modifier.size(22.dp))
                         }
                     },
                     title = {
@@ -129,8 +161,40 @@ fun SettingsScreen(
                         iconBg = TealSoft,
                         iconTint = TealDark,
                         title = "Dose Reminders & Alarms",
-                        subtitle = "Morning, afternoon, evening, night alerts & exact alarms",
+                        subtitle = if (notificationsEnabled && exactAlarmsAllowed) {
+                            "Alerts & exact alarms are enabled"
+                        } else {
+                            "Action needed: check notification / exact alarm permission"
+                        },
+                        badgeText = if (notificationsEnabled && exactAlarmsAllowed) "OK" else "Check",
                         onClick = { showReminders = true }
+                    )
+                    GroupDivider()
+                    SettingsRow(
+                        icon = MedIcons.Folder,
+                        iconBg = Color(0xFFE0F2FE),
+                        iconTint = Color(0xFF0369A1),
+                        title = "Auto Backup Folder",
+                        subtitle = when {
+                            autoBackupUri == null -> "Pick a folder to back up automatically (offline)"
+                            autoBackupFreq == com.medkeep.app.workers.AutoBackupFrequency.OFF -> "Folder set • Auto-backup paused"
+                            else -> "Backing up ${autoBackupFreq.label.lowercase()} automatically"
+                        },
+                        badgeText = autoBackupFreq.label.takeIf { autoBackupUri != null && autoBackupFreq != com.medkeep.app.workers.AutoBackupFrequency.OFF },
+                        onClick = {
+                            if (autoBackupUri == null) {
+                                autoBackupFolderLauncher.launch(null)
+                            } else {
+                                val next = when (autoBackupFreq) {
+                                    com.medkeep.app.workers.AutoBackupFrequency.OFF -> com.medkeep.app.workers.AutoBackupFrequency.DAILY
+                                    com.medkeep.app.workers.AutoBackupFrequency.DAILY -> com.medkeep.app.workers.AutoBackupFrequency.WEEKLY
+                                    com.medkeep.app.workers.AutoBackupFrequency.WEEKLY -> com.medkeep.app.workers.AutoBackupFrequency.OFF
+                                }
+                                autoBackupFreq = next
+                                com.medkeep.app.workers.AutoBackupStore.setFrequency(context, next)
+                                onMessage("Auto-backup set to ${next.label}")
+                            }
+                        }
                     )
                     GroupDivider()
                     SettingsRow(
@@ -228,10 +292,11 @@ fun SettingsScreen(
     }
 
     if (showReminders) {
-        RemindersDialog(
-            onDismiss = { showReminders = false },
+        RemindersScreen(
+            onBack = { showReminders = false },
             onMessage = onMessage
         )
+        return
     }
 
     if (showBackup) {
@@ -340,10 +405,11 @@ private fun SettingsRow(
                 )
             }
         }
-        Text(
-            text = "›",
-            fontSize = 22.sp,
-            color = if (enabled) SlateMuted else SlateMuted.copy(alpha = 0.4f)
+        Icon(
+            imageVector = MedIcons.ChevronRight,
+            contentDescription = null,
+            tint = if (enabled) SlateMuted else SlateMuted.copy(alpha = 0.4f),
+            modifier = Modifier.size(18.dp)
         )
     }
 }

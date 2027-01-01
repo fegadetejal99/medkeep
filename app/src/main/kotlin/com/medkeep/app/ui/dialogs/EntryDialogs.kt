@@ -6,6 +6,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -439,7 +440,7 @@ fun RefillDialog(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Current stock: ${MedKeepRules.formatAmount(medicine.stockCount)} ${medicine.unit}", style = MaterialTheme.typography.bodyMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("10", "15", "30").forEach { preset ->
+                    listOf("10", "15", "30", "60").forEach { preset ->
                         FilterChip(selected = amountText == preset, onClick = { amountText = preset }, label = { Text("+$preset") })
                     }
                 }
@@ -463,21 +464,32 @@ fun RefillDialog(
     )
 }
 
+data class PrescriptionMedicineDraft(
+    val name: String = "",
+    val strength: String = "",
+    val instructions: String = ""
+)
+
 @Composable
 fun PrescriptionDialog(
     memberId: Long,
     initial: Prescription?,
     onDismiss: () -> Unit,
-    onSave: (Prescription) -> Unit
+    onSave: (Prescription) -> Unit,
+    onSaveWithMedicines: ((Prescription, List<Medicine>) -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val todayIso = remember { LocalDate.now().toString() }
     var doctor by remember(initial) { mutableStateOf(initial?.doctorName ?: "") }
     var clinic by remember(initial) { mutableStateOf(initial?.clinicName ?: "") }
-    var dateIso by remember(initial) { mutableStateOf(initial?.dateIso ?: LocalDate.now().toString()) }
+    var dateIso by remember(initial) { mutableStateOf(initial?.dateIso ?: todayIso) }
     var diagnosis by remember(initial) { mutableStateOf(initial?.diagnosis ?: "") }
     var notes by remember(initial) { mutableStateOf(initial?.notes ?: "") }
     var attachPath by remember(initial) { mutableStateOf(initial?.attachmentPath ?: "") }
     var attachName by remember(initial) { mutableStateOf(initial?.attachmentName ?: "") }
+    var selectedSymptoms by remember(initial) { mutableStateOf(emptySet<String>()) }
+    var rxMedicines by remember(initial) { mutableStateOf(listOf<PrescriptionMedicineDraft>()) }
+    var addToActive by remember(initial) { mutableStateOf((initial?.dateIso ?: todayIso) >= todayIso) }
     var error by remember { mutableStateOf<String?>(null) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -496,7 +508,7 @@ fun PrescriptionDialog(
         text = {
             Column(
                 modifier = Modifier
-                    .heightIn(max = 420.dp)
+                    .heightIn(max = 460.dp)
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -504,6 +516,104 @@ fun PrescriptionDialog(
                 OutlinedTextField(clinic, { clinic = it }, label = { Text("Clinic / Hospital") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(dateIso, { dateIso = it }, label = { Text("Date (YYYY-MM-DD)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(diagnosis, { diagnosis = it }, label = { Text("Diagnosis / Reason") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+
+                // Multi-select symptom chips so future symptom recall works automatically
+                Text("Symptoms (for future recall)", style = MaterialTheme.typography.labelSmall, color = SlateMuted)
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    com.medkeep.app.domain.MedicineHistory.symptoms.forEach { symptom ->
+                        val selected = symptom in selectedSymptoms
+                        FilterChip(
+                            selected = selected,
+                            onClick = {
+                                selectedSymptoms = if (selected) selectedSymptoms - symptom else selectedSymptoms + symptom
+                            },
+                            label = { Text(symptom, maxLines = 1, softWrap = false) }
+                        )
+                    }
+                }
+
+                // Inline medicines prescribed (links directly to this prescription for recall)
+                if (initial == null && onSaveWithMedicines != null) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Medicines prescribed", style = MaterialTheme.typography.labelSmall, color = SlateMuted)
+                        TextButton(
+                            onClick = { rxMedicines = rxMedicines + PrescriptionMedicineDraft() },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                        ) {
+                            Text("+ Add medicine")
+                        }
+                    }
+                    rxMedicines.forEachIndexed { idx, draft ->
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = TealSoft.copy(alpha = 0.65f),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    OutlinedTextField(
+                                        value = draft.name,
+                                        onValueChange = { v ->
+                                            rxMedicines = rxMedicines.toMutableList().apply { this[idx] = draft.copy(name = v) }
+                                        },
+                                        label = { Text("Medicine name") },
+                                        singleLine = true,
+                                        modifier = Modifier.weight(1.4f)
+                                    )
+                                    OutlinedTextField(
+                                        value = draft.strength,
+                                        onValueChange = { v ->
+                                            rxMedicines = rxMedicines.toMutableList().apply { this[idx] = draft.copy(strength = v) }
+                                        },
+                                        label = { Text("Strength") },
+                                        singleLine = true,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                                Row(horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                    OutlinedTextField(
+                                        value = draft.instructions,
+                                        onValueChange = { v ->
+                                            rxMedicines = rxMedicines.toMutableList().apply { this[idx] = draft.copy(instructions = v) }
+                                        },
+                                        label = { Text("Dose / instructions (optional)") },
+                                        singleLine = true,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    TextButton(onClick = {
+                                        rxMedicines = rxMedicines.toMutableList().apply { removeAt(idx) }
+                                    }) {
+                                        Text("Remove", color = RedAlert, maxLines = 1, softWrap = false)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (rxMedicines.any { it.name.isNotBlank() }) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            androidx.compose.material3.Checkbox(
+                                checked = addToActive,
+                                onCheckedChange = { addToActive = it }
+                            )
+                            Text(
+                                text = "Also track on Today's active schedule",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = SlateInk
+                            )
+                        }
+                    }
+                }
+
                 OutlinedTextField(notes, { notes = it }, label = { Text("Notes") }, modifier = Modifier.fillMaxWidth())
                 OutlinedButton(
                     onClick = { picker.launch(arrayOf("application/pdf", "image/*")) },
@@ -543,19 +653,49 @@ fun PrescriptionDialog(
                     error = "Please enter the doctor name."
                     return@Button
                 }
-                onSave(
-                    (initial ?: Prescription(memberId=memberId, doctorName="", dateIso="")).copy(
-                        id = initial?.id ?: 0,
-                        memberId = memberId,
-                        doctorName = doctor.trim(),
-                        clinicName = clinic.trim(),
-                        dateIso = dateIso.trim().ifBlank { LocalDate.now().toString() },
-                        diagnosis = diagnosis.trim(),
-                        notes = notes.trim(),
-                        attachmentPath = attachPath,
-                        attachmentName = attachName
-                    )
+                val finalDate = dateIso.trim().ifBlank { todayIso }
+                val symptomsCsv = selectedSymptoms.joinToString("|")
+                val combinedDiagnosis = listOf(diagnosis.trim(), selectedSymptoms.joinToString(", "))
+                    .filter { it.isNotBlank() }
+                    .distinct()
+                    .joinToString(" · ")
+                val rx = (initial ?: Prescription(memberId = memberId, doctorName = "", dateIso = "")).copy(
+                    id = initial?.id ?: 0,
+                    memberId = memberId,
+                    doctorName = doctor.trim(),
+                    clinicName = clinic.trim(),
+                    dateIso = finalDate,
+                    diagnosis = combinedDiagnosis,
+                    notes = notes.trim(),
+                    attachmentPath = attachPath,
+                    attachmentName = attachName
                 )
+                val validMeds = rxMedicines.filter { it.name.isNotBlank() }.map { draft ->
+                    Medicine(
+                        memberId = memberId,
+                        name = draft.name.trim(),
+                        strength = draft.strength.trim(),
+                        form = "Tablet",
+                        doseAmount = 1.0,
+                        unit = "tablet",
+                        slots = listOf(DoseSlot.AS_NEEDED),
+                        instructions = draft.instructions.trim(),
+                        stockCount = 0.0,
+                        refillThreshold = 0.0,
+                        prescribedBy = doctor.trim(),
+                        notes = "",
+                        startDateIso = finalDate,
+                        archivedOn = if (addToActive) "" else todayIso,
+                        symptoms = symptomsCsv,
+                        diagnosis = combinedDiagnosis,
+                        origin = "Prescribed"
+                    )
+                }
+                if (initial == null && onSaveWithMedicines != null && validMeds.isNotEmpty()) {
+                    onSaveWithMedicines(rx, validMeds)
+                } else {
+                    onSave(rx)
+                }
             }) { Text("Save") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }

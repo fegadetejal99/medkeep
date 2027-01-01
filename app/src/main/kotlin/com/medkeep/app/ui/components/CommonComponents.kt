@@ -532,21 +532,23 @@ object MedIcons {
 
     val Settings: ImageVector by lazy {
         ImageVector.Builder("Settings", 24.dp, 24.dp, 24f, 24f).apply {
-            path(stroke = SolidColor(Color.Black), strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
-                moveTo(12f, 9f)
-                curveTo(13.66f, 9f, 15f, 10.34f, 15f, 12f)
-                curveTo(15f, 13.66f, 13.66f, 15f, 12f, 15f)
-                curveTo(10.34f, 15f, 9f, 13.66f, 9f, 12f)
-                curveTo(9f, 10.34f, 10.34f, 9f, 12f, 9f)
+            // Crisp gear outline with inner ring
+            path(stroke = SolidColor(Color.Black), strokeLineWidth = 1.9f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+                moveTo(12f, 9.2f)
+                curveTo(13.55f, 9.2f, 14.8f, 10.45f, 14.8f, 12f)
+                curveTo(14.8f, 13.55f, 13.55f, 14.8f, 12f, 14.8f)
+                curveTo(10.45f, 14.8f, 9.2f, 13.55f, 9.2f, 12f)
+                curveTo(9.2f, 10.45f, 10.45f, 9.2f, 12f, 9.2f)
                 close()
-                moveTo(12f, 3f); lineTo(12f, 5.5f)
-                moveTo(12f, 18.5f); lineTo(12f, 21f)
-                moveTo(3f, 12f); lineTo(5.5f, 12f)
-                moveTo(18.5f, 12f); lineTo(21f, 12f)
-                moveTo(5.6f, 5.6f); lineTo(7.4f, 7.4f)
-                moveTo(16.6f, 16.6f); lineTo(18.4f, 18.4f)
-                moveTo(18.4f, 5.6f); lineTo(16.6f, 7.4f)
-                moveTo(7.4f, 16.6f); lineTo(5.6f, 18.4f)
+                moveTo(10.3f, 3.2f); lineTo(13.7f, 3.2f); lineTo(14.2f, 5.5f)
+                lineTo(16.2f, 6.4f); lineTo(18.2f, 5.0f); lineTo(20.6f, 7.4f); lineTo(19.2f, 9.4f)
+                lineTo(20.1f, 11.4f); lineTo(22.4f, 11.9f); lineTo(22.4f, 12.1f)
+                lineTo(20.1f, 12.6f); lineTo(19.2f, 14.6f); lineTo(20.6f, 16.6f); lineTo(18.2f, 19.0f)
+                lineTo(16.2f, 17.6f); lineTo(14.2f, 18.5f); lineTo(13.7f, 20.8f); lineTo(10.3f, 20.8f)
+                lineTo(9.8f, 18.5f); lineTo(7.8f, 17.6f); lineTo(5.8f, 19.0f); lineTo(3.4f, 16.6f)
+                lineTo(4.8f, 14.6f); lineTo(3.9f, 12.6f); lineTo(1.6f, 12.1f); lineTo(1.6f, 11.9f)
+                lineTo(3.9f, 11.4f); lineTo(4.8f, 9.4f); lineTo(3.4f, 7.4f); lineTo(5.8f, 5.0f)
+                lineTo(7.8f, 6.4f); lineTo(9.8f, 5.5f); close()
             }
         }.build()
     }
@@ -613,6 +615,38 @@ object MedIcons {
                 moveTo(6.5f, 7f); lineTo(7.5f, 20f); lineTo(16.5f, 20f); lineTo(17.5f, 7f)
                 moveTo(10f, 11f); lineTo(10f, 16.5f)
                 moveTo(14f, 11f); lineTo(14f, 16.5f)
+            }
+        }.build()
+    }
+
+    val ArrowBack: ImageVector by lazy {
+        ImageVector.Builder("ArrowBack", 24.dp, 24.dp, 24f, 24f).apply {
+            path(stroke = SolidColor(Color.Black), strokeLineWidth = 2.1f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+                moveTo(19f, 12f); lineTo(5f, 12f)
+                moveTo(11f, 6f); lineTo(5f, 12f); lineTo(11f, 18f)
+            }
+        }.build()
+    }
+
+    val ChevronRight: ImageVector by lazy {
+        ImageVector.Builder("ChevronRight", 24.dp, 24.dp, 24f, 24f).apply {
+            path(stroke = SolidColor(Color.Black), strokeLineWidth = 2.1f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+                moveTo(9f, 6f); lineTo(15f, 12f); lineTo(9f, 18f)
+            }
+        }.build()
+    }
+
+    val MoreVert: ImageVector by lazy {
+        ImageVector.Builder("MoreVert", 24.dp, 24.dp, 24f, 24f).apply {
+            listOf(6f, 12f, 18f).forEach { cy ->
+                path(fill = SolidColor(Color.Black)) {
+                    moveTo(12f, cy - 1.7f)
+                    curveTo(12.94f, cy - 1.7f, 13.7f, cy - 0.94f, 13.7f, cy)
+                    curveTo(13.7f, cy + 0.94f, 12.94f, cy + 1.7f, 12f, cy + 1.7f)
+                    curveTo(11.06f, cy + 1.7f, 10.3f, cy + 0.94f, 10.3f, cy)
+                    curveTo(10.3f, cy - 0.94f, 11.06f, cy - 1.7f, 12f, cy - 1.7f)
+                    close()
+                }
             }
         }.build()
     }

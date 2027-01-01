@@ -1,5 +1,10 @@
 package com.medkeep.app.ui.dialogs
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -319,16 +324,24 @@ fun ProductReview(raw: String, update: (String) -> Unit) {
         TextButton(onClick = { expanded = !expanded }) {
             Text(if (expanded) "Hide product details" else "Review product details")
         }
-        if (expanded) fields.forEach { (field, label) ->
-            OutlinedTextField(
-                ProductIndex.display(item, field),
-                { value ->
-                    val review = item.optJSONObject("review") ?: JSONObject()
-                    update(item.put("review", review.put(field, value)).toString())
-                },
-                label = { Text(label) },
-                modifier = Modifier.fillMaxWidth()
-            )
+        AnimatedVisibility(
+            visible = expanded,
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut()
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                fields.forEach { (field, label) ->
+                    OutlinedTextField(
+                        ProductIndex.display(item, field),
+                        { value ->
+                            val review = item.optJSONObject("review") ?: JSONObject()
+                            update(item.put("review", review.put(field, value)).toString())
+                        },
+                        label = { Text(label) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
         }
     }
 }

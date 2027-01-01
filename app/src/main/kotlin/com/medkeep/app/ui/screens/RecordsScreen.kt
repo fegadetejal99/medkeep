@@ -64,6 +64,7 @@ import com.medkeep.app.ui.dialogs.DocumentPreviewDialog
 import com.medkeep.app.ui.dialogs.DocumentPreviewHelper
 import com.medkeep.app.ui.dialogs.PreviewDocumentRequest
 import com.medkeep.app.ui.theme.BorderSubtle
+import com.medkeep.app.ui.theme.LocalDimens
 import com.medkeep.app.ui.theme.RedAlert
 import com.medkeep.app.ui.theme.SlateInk
 import com.medkeep.app.ui.theme.SlateMuted
@@ -118,10 +119,11 @@ fun RecordsScreen(
         }
     }
 
+    val dimens = LocalDimens.current
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 104.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(start = dimens.screenPadH, end = dimens.screenPadH, top = dimens.screenPadV / 2, bottom = 104.dp),
+        verticalArrangement = Arrangement.spacedBy(dimens.itemGap)
     ) {
         item {
             SearchField(

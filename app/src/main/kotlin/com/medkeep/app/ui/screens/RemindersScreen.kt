@@ -70,6 +70,7 @@ import com.medkeep.app.ui.theme.AmberBg
 import com.medkeep.app.ui.theme.AmberBorder
 import com.medkeep.app.ui.theme.AmberWarning
 import com.medkeep.app.ui.theme.BorderSubtle
+import com.medkeep.app.ui.theme.LocalDimens
 import com.medkeep.app.ui.theme.GreenBg
 import com.medkeep.app.ui.theme.GreenBorder
 import com.medkeep.app.ui.theme.GreenOk
@@ -163,43 +164,50 @@ fun RemindersScreen(
             }
         }
     ) { padding ->
-        LazyColumn(
+        val dimens = LocalDimens.current
+    LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(horizontal = dimens.screenPadH, vertical = dimens.screenPadV),
+            verticalArrangement = Arrangement.spacedBy(dimens.sectionGap)
         ) {
-            // Compact permission health strip
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    PermissionPill(
-                        label = if (notifGranted) "Notifications OK" else "Enable Notifications",
-                        ok = notifGranted,
-                        modifier = Modifier.weight(1f),
-                        onClick = {
-                            if (!notifGranted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                            }
-                        }
-                    )
-                    PermissionPill(
-                        label = if (exactGranted) "Exact Alarms OK" else "Allow Exact Alarms",
-                        ok = exactGranted,
-                        modifier = Modifier.weight(1f),
-                        onClick = {
-                            if (!exactGranted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                                runCatching {
-                                    context.startActivity(
-                                        Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
-                                            data = Uri.parse("package:${context.packageName}")
-                                        }
-                                    )
+            // Show permission strip ONLY when action is needed (hide "OK" banners)
+            if (!notifGranted || !exactGranted) {
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        if (!notifGranted) {
+                            PermissionPill(
+                                label = "Enable Notifications",
+                                ok = false,
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                        notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    }
                                 }
-                            }
+                            )
                         }
-                    )
+                        if (!exactGranted) {
+                            PermissionPill(
+                                label = "Allow Exact Alarms",
+                                ok = false,
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                        runCatching {
+                                            context.startActivity(
+                                                Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                                                    data = Uri.parse("package:${context.packageName}")
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+                            )
+                        }
+                    }
                 }
             }
 

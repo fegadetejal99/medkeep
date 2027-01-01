@@ -1,6 +1,12 @@
 package com.medkeep.app.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -103,6 +109,7 @@ fun HistoryScreen(
     }
     LaunchedEffect(selected,query,symptom,source,from,to,filtersOpen,recallSymptoms) { list.scrollToItem(0) }
 
+    val dimens = LocalDimens.current
     Scaffold(
         containerColor = SurfaceCanvas,
         topBar = {
@@ -126,10 +133,10 @@ fun HistoryScreen(
             state=list,
             modifier=Modifier.fillMaxSize().padding(padding).imePadding(),
             contentPadding=PaddingValues(bottom=24.dp),
-            verticalArrangement=Arrangement.spacedBy(12.dp)
+            verticalArrangement=Arrangement.spacedBy(dimens.itemGap)
         ) {
             item {
-                Column(Modifier.fillMaxWidth().background(SurfaceCard).padding(horizontal=16.dp,vertical=8.dp),
+                Column(Modifier.fillMaxWidth().background(SurfaceCard).padding(horizontal=dimens.screenPadH,vertical=8.dp),
                     verticalArrangement=Arrangement.spacedBy(6.dp)) {
                     SearchField(query,{query=it},"Search medicines or symptoms")
                     Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
@@ -157,23 +164,29 @@ fun HistoryScreen(
                             )
                         }
                     }
-                    if (filtersOpen) {
-                        HorizontalDivider(color=BorderSubtle)
-                        Text("Symptoms",style=MaterialTheme.typography.titleSmall,color=SlateInk)
-                        Choices(listOf("Any symptom")+MedicineHistory.symptoms,listOf(symptom)) { symptom=it }
-                        Text("Source",style=MaterialTheme.typography.titleSmall,color=SlateInk)
-                        Choices(listOf("Any source","Prescribed","Self-reported"),listOf(source)) { source=it }
-                        Text("Date range",style=MaterialTheme.typography.titleSmall,color=SlateInk)
-                        Text("Use YYYY-MM-DD",style=MaterialTheme.typography.bodySmall,color=SlateSecondary)
-                        Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                            OutlinedTextField(from,{from=it},Modifier.weight(1f),label={Text("From")},singleLine=true)
-                            OutlinedTextField(to,{to=it},Modifier.weight(1f),label={Text("To")},singleLine=true)
-                        }
-                        if (!valid) Text("Check the dates and enter the earlier date first.",color=RedAlert)
-                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
-                            TextButton(onClick={reset()}) { Text("Reset filters") }
-                            Button(enabled=valid,onClick={focus.clearFocus();filtersOpen=false}) {
-                                Text("Show results (${rows.size})")
+                    AnimatedVisibility(
+                        visible = filtersOpen,
+                        enter = expandVertically() + fadeIn(),
+                        exit = shrinkVertically() + fadeOut()
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            HorizontalDivider(color=BorderSubtle)
+                            Text("Symptoms",style=MaterialTheme.typography.titleSmall,color=SlateInk)
+                            Choices(listOf("Any symptom")+MedicineHistory.symptoms,listOf(symptom)) { symptom=it }
+                            Text("Source",style=MaterialTheme.typography.titleSmall,color=SlateInk)
+                            Choices(listOf("Any source","Prescribed","Self-reported"),listOf(source)) { source=it }
+                            Text("Date range",style=MaterialTheme.typography.titleSmall,color=SlateInk)
+                            Text("Use YYYY-MM-DD",style=MaterialTheme.typography.bodySmall,color=SlateSecondary)
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                OutlinedTextField(from,{from=it},Modifier.weight(1f),label={Text("From")},singleLine=true)
+                                OutlinedTextField(to,{to=it},Modifier.weight(1f),label={Text("To")},singleLine=true)
+                            }
+                            if (!valid) Text("Check the dates and enter the earlier date first.",color=RedAlert)
+                            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
+                                TextButton(onClick={reset()}) { Text("Reset filters") }
+                                Button(enabled=valid,onClick={focus.clearFocus();filtersOpen=false}) {
+                                    Text("Show results (${rows.size})")
+                                }
                             }
                         }
                     }
@@ -259,14 +272,15 @@ private fun HistoryCard(row: HistoryRow, onRestartMedicine: ((Medicine) -> Unit)
     val med = row.medicine
     val status = med.courseStatus()
     var expanded by remember(med.id) { mutableStateOf(false) }
+    val dimens = LocalDimens.current
     Surface(
         onClick = { expanded = !expanded },
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = dimens.screenPadH).animateContentSize(),
         color = SurfaceCard,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(dimens.cardRadius),
         border = BorderStroke(1.dp, BorderSubtle)
     ) {
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Column(Modifier.padding(horizontal = dimens.cardPadH, vertical = dimens.cardPadV), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = listOf(med.name, med.strength).filter(String::isNotBlank).joinToString(" "),
@@ -296,26 +310,32 @@ private fun HistoryCard(row: HistoryRow, onRestartMedicine: ((Medicine) -> Unit)
                 Text("Taken by: ${row.member}", style = MaterialTheme.typography.bodySmall, color = SlateMuted)
                 Text(if (expanded) "Hide" else "Details ›", style = MaterialTheme.typography.labelMedium, color = TealDark)
             }
-            if (expanded) {
-                HorizontalDivider(color = BorderSubtle)
-                listOf("Reason" to med.purpose, "Diagnosis" to med.diagnosis, "Notes" to med.notes).forEach { (label, value) ->
-                    if (value.isNotBlank()) Text("$label · $value", color = SlateInk, style = MaterialTheme.typography.bodySmall)
-                }
-                row.prescription?.let {
-                    Text(
-                        listOf("Prescription", it.doctorName, formatDisplayDate(it.dateIso), it.notes)
-                            .filter(String::isNotBlank).joinToString(" · "),
-                        color = SlateSecondary,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-                if (onRestartMedicine != null) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        TextButton(
-                            onClick = { onRestartMedicine(med) },
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
-                        ) {
-                            Text("Start again", color = TealDark, style = MaterialTheme.typography.labelLarge)
+            AnimatedVisibility(
+                visible = expanded,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut()
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    HorizontalDivider(color = BorderSubtle)
+                    listOf("Reason" to med.purpose, "Diagnosis" to med.diagnosis, "Notes" to med.notes).forEach { (label, value) ->
+                        if (value.isNotBlank()) Text("$label · $value", color = SlateInk, style = MaterialTheme.typography.bodySmall)
+                    }
+                    row.prescription?.let {
+                        Text(
+                            listOf("Prescription", it.doctorName, formatDisplayDate(it.dateIso), it.notes)
+                                .filter(String::isNotBlank).joinToString(" · "),
+                            color = SlateSecondary,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    if (onRestartMedicine != null) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                            TextButton(
+                                onClick = { onRestartMedicine(med) },
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
+                            ) {
+                                Text("Start again", color = TealDark, style = MaterialTheme.typography.labelLarge)
+                            }
                         }
                     }
                 }

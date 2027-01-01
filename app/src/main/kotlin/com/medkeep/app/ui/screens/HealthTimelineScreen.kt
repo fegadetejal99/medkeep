@@ -47,6 +47,7 @@ import com.medkeep.app.domain.TimelineCategory
 import com.medkeep.app.model.FamilyMember
 import com.medkeep.app.ui.components.MedIcons
 import com.medkeep.app.ui.theme.BorderSubtle
+import com.medkeep.app.ui.theme.LocalDimens
 import com.medkeep.app.ui.theme.SlateInk
 import com.medkeep.app.ui.theme.SlateMuted
 import com.medkeep.app.ui.theme.SurfaceCanvas
@@ -119,10 +120,11 @@ fun HealthTimelineScreen(
             }
         }
     ) { padding ->
-        LazyColumn(
+        val dimens = LocalDimens.current
+    LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            contentPadding = PaddingValues(horizontal = dimens.screenPadH, vertical = dimens.screenPadV),
+            verticalArrangement = Arrangement.spacedBy(dimens.itemGap)
         ) {
             if (events.isEmpty()) {
                 item {

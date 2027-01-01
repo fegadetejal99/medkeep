@@ -1,5 +1,11 @@
 package com.medkeep.app.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -61,6 +67,7 @@ import com.medkeep.app.ui.components.SearchField
 import com.medkeep.app.ui.components.StockBadge
 import com.medkeep.app.ui.components.StockLevelBar
 import com.medkeep.app.ui.theme.BorderSubtle
+import com.medkeep.app.ui.theme.LocalDimens
 import com.medkeep.app.ui.theme.RedAlert
 import com.medkeep.app.ui.theme.SlateInk
 import com.medkeep.app.ui.theme.SlateMuted
@@ -116,10 +123,11 @@ fun MedsScreen(
         }
     }
 
+    val dimens = LocalDimens.current
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 104.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(start = dimens.screenPadH, end = dimens.screenPadH, top = dimens.screenPadV / 2, bottom = 104.dp),
+        verticalArrangement = Arrangement.spacedBy(dimens.itemGap)
     ) {
         item {
             var exportMenuOpen by remember { mutableStateOf(false) }
@@ -284,15 +292,15 @@ fun MedsScreen(
         } else {
             items(filtered, key = { it.id }) { med ->
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
+                    modifier = Modifier.fillMaxWidth().animateContentSize(),
+                    shape = RoundedCornerShape(dimens.cardRadius),
                     colors = CardDefaults.cardColors(containerColor = SurfaceCard),
                     border = BorderStroke(1.dp, BorderSubtle),
                     elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                 ) {
                     Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        modifier = Modifier.padding(horizontal = dimens.cardPadH, vertical = dimens.cardPadV),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -433,7 +441,11 @@ fun MedsScreen(
                                     style = MaterialTheme.typography.labelMedium
                                 )
                             }
-                            if (showInfo) {
+                            AnimatedVisibility(
+                                visible = showInfo,
+                                enter = expandVertically() + fadeIn(),
+                                exit = shrinkVertically() + fadeOut()
+                            ) {
                                 Surface(
                                     shape = RoundedCornerShape(10.dp),
                                     color = SurfaceMuted.copy(alpha = 0.7f),

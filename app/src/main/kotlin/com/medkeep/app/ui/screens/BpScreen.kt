@@ -70,6 +70,7 @@ import com.medkeep.app.ui.dialogs.ConfirmDeleteDialog
 import com.medkeep.app.ui.theme.AmberBg
 import com.medkeep.app.ui.theme.AmberWarning
 import com.medkeep.app.ui.theme.BorderSubtle
+import com.medkeep.app.ui.theme.LocalDimens
 import com.medkeep.app.ui.theme.GreenBg
 import com.medkeep.app.ui.theme.GreenOk
 import com.medkeep.app.ui.theme.RedAlert
@@ -129,10 +130,11 @@ fun BpMonitorSection(
     val stats = remember(filtered) { BpAnalyzer.summarize(filtered) }
     val dateFmt = remember { SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault()) }
 
+    val dimens = LocalDimens.current
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 36.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(start = dimens.screenPadH, end = dimens.screenPadH, top = dimens.screenPadV / 2, bottom = 36.dp),
+        verticalArrangement = Arrangement.spacedBy(dimens.itemGap)
     ) {
         item {
             Row(

@@ -1,5 +1,20 @@
 package com.medkeep.app.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -29,9 +44,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -481,6 +498,11 @@ private fun HeroMiniPill(text: String, bg: Color = Color.White.copy(alpha = 0.16
 
 @Composable
 private fun ProgressRing(progress: Float, centerText: String, subText: String) {
+    val animatedProgress by animateFloatAsState(
+        targetValue = progress.coerceIn(0f, 1f),
+        animationSpec = tween(420),
+        label = "heroProgressRing"
+    )
     Box(modifier = Modifier.size(76.dp), contentAlignment = Alignment.Center) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val stroke = 8.dp.toPx()
@@ -498,7 +520,7 @@ private fun ProgressRing(progress: Float, centerText: String, subText: String) {
             drawArc(
                 color = Color.White,
                 startAngle = -90f,
-                sweepAngle = 360f * progress.coerceIn(0f, 1f),
+                sweepAngle = 360f * animatedProgress,
                 useCenter = false,
                 topLeft = Offset(inset, inset),
                 size = arcSize,
@@ -560,11 +582,12 @@ private fun AdherenceStripCard(days: List<AdherenceDay>, adherencePercent: Int) 
             ) {
                 days.forEach { day ->
                     val isToday = day.label == "Today"
-                    val bg = when {
+                    val targetBg = when {
                         day.isComplete -> GreenAccent
                         day.taken > 0 -> AmberAccent
                         else -> SurfaceMuted
                     }
+                    val bg by animateColorAsState(targetBg, tween(240), label = "adherenceDayBg")
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -623,13 +646,39 @@ private fun DoseCard(
         DoseSlot.AS_NEEDED -> TealSoft to TealDark
     }
 
+    val cardBg by animateColorAsState(
+        targetValue = if (isDone) GreenBg.copy(alpha = 0.6f) else SurfaceCard,
+        animationSpec = tween(260),
+        label = "doseCardBg"
+    )
+    val cardBorder by animateColorAsState(
+        targetValue = if (isDone) GreenBorder else BorderSubtle,
+        animationSpec = tween(260),
+        label = "doseCardBorder"
+    )
+    val iconBoxBg by animateColorAsState(
+        targetValue = if (isDone) GreenAccent.copy(alpha = 0.14f) else slotTint.first,
+        animationSpec = tween(260),
+        label = "doseIconBg"
+    )
+    val iconTint by animateColorAsState(
+        targetValue = if (isDone) GreenOk else slotTint.second,
+        animationSpec = tween(260),
+        label = "doseIconTint"
+    )
+    val iconScale by animateFloatAsState(
+        targetValue = if (isDone) 1f else 0.94f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
+        label = "doseIconScale"
+    )
+
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .animateContentSize(spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)),
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isDone) GreenBg.copy(alpha = 0.6f) else SurfaceCard
-        ),
-        border = BorderStroke(1.dp, if (isDone) GreenBorder else BorderSubtle),
+        colors = CardDefaults.cardColors(containerColor = cardBg),
+        border = BorderStroke(1.dp, cardBorder),
         elevation = CardDefaults.cardElevation(defaultElevation = if (isDone) 0.dp else 1.dp)
     ) {
         Row(
@@ -642,16 +691,19 @@ private fun DoseCard(
             Box(
                 modifier = Modifier
                     .size(44.dp)
+                    .scale(iconScale)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(if (isDone) GreenAccent.copy(alpha = 0.14f) else slotTint.first),
+                    .background(iconBoxBg),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = if (isDone) MedIcons.Check else MedIcons.Pill,
-                    contentDescription = null,
-                    tint = if (isDone) GreenOk else slotTint.second,
-                    modifier = Modifier.size(21.dp)
-                )
+                Crossfade(targetState = isDone, animationSpec = tween(200), label = "doseIconFade") { done ->
+                    Icon(
+                        imageVector = if (done) MedIcons.Check else MedIcons.Pill,
+                        contentDescription = null,
+                        tint = iconTint,
+                        modifier = Modifier.size(21.dp)
+                    )
+                }
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
@@ -673,9 +725,13 @@ private fun DoseCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = SlateMuted
                 )
-                if (takenLog != null && takenLog.takenByName.isNotBlank()) {
+                AnimatedVisibility(
+                    visible = takenLog != null && takenLog.takenByName.isNotBlank(),
+                    enter = expandVertically(tween(220)) + fadeIn(tween(220)),
+                    exit = shrinkVertically(tween(180)) + fadeOut(tween(150))
+                ) {
                     Text(
-                        text = "Logged by ${takenLog.takenByName}",
+                        text = takenLog?.let { "Logged by ${it.takenByName}" }.orEmpty(),
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Medium,
                         color = GreenOk
@@ -683,29 +739,38 @@ private fun DoseCard(
                 }
                 StockBadge(medicine = medicine)
             }
-            if (isDone) {
-                OutlinedButton(
-                    onClick = onUndo,
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, GreenBorder),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
-                ) {
-                    Text("Undo", color = GreenOk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
-                }
-            } else {
-                Button(
-                    onClick = onTake,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = TealPrimary),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 9.dp)
-                ) {
-                    Text(
-                        text = if (allowRepeat && takenLog != null) "Log +" else "Take",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        softWrap = false
-                    )
+            AnimatedContent(
+                targetState = isDone,
+                transitionSpec = {
+                    (fadeIn(tween(200)) + scaleIn(initialScale = 0.92f, animationSpec = tween(200)))
+                        .togetherWith(fadeOut(tween(140)))
+                },
+                label = "doseActionSwap"
+            ) { done ->
+                if (done) {
+                    OutlinedButton(
+                        onClick = onUndo,
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, GreenBorder),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
+                    ) {
+                        Text("Undo", color = GreenOk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+                    }
+                } else {
+                    Button(
+                        onClick = onTake,
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = TealPrimary),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 9.dp)
+                    ) {
+                        Text(
+                            text = if (allowRepeat && takenLog != null) "Log +" else "Take",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
                 }
             }
         }

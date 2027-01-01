@@ -1,5 +1,11 @@
 package com.medkeep.app.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +25,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -45,6 +52,7 @@ import com.medkeep.app.pdf.ExportEngine
 import com.medkeep.app.ui.theme.BorderSubtle
 import com.medkeep.app.ui.theme.GreenBg
 import com.medkeep.app.ui.theme.GreenOk
+import com.medkeep.app.ui.theme.LocalDimens
 import com.medkeep.app.ui.theme.SlateInk
 import com.medkeep.app.ui.theme.SlateMuted
 import com.medkeep.app.ui.theme.SurfaceCard
@@ -102,13 +110,14 @@ fun AdherenceReportSection(
         PendingDoseEvaluator.computeAdherenceStats(medicines, allLogs, fromDate, today)
     }
 
-    val medNameById = remember(medicines) { medicines.associateBy({ it.id }, { it.name }) }
+    val ledgerByMed = remember(ledger) { ledger.groupBy { it.medicineId } }
     val txTimeFmt = remember { SimpleDateFormat("dd MMM, h:mm a", Locale.US) }
 
+    val dimens = LocalDimens.current
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 104.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(start = dimens.screenPadH, end = dimens.screenPadH, top = dimens.screenPadV / 2, bottom = 104.dp),
+        verticalArrangement = Arrangement.spacedBy(dimens.itemGap)
     ) {
         item {
             Row(
@@ -197,7 +206,7 @@ fun AdherenceReportSection(
             }
         }
 
-        // Medicine-Specific History
+        // Medicine-Specific History (with nested collapsible Stock & Dose Ledger)
         if (medicines.isNotEmpty()) {
             item {
                 Text("Medicine-Specific History (${selectedRange.label})", style = MaterialTheme.typography.titleSmall, color = SlateInk)
@@ -206,65 +215,84 @@ fun AdherenceReportSection(
                 val medLogs = allLogs.filter {
                     it.medicineId == med.id && it.dateIso >= fromDate.toString() && it.dateIso <= today.toString()
                 }
+                val medLedger = ledgerByMed[med.id].orEmpty()
+                var expanded by remember(med.id) { mutableStateOf(false) }
+
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    onClick = { if (medLedger.isNotEmpty()) expanded = !expanded },
+                    shape = RoundedCornerShape(dimens.cardRadius),
                     color = SurfaceCard,
                     border = BorderStroke(1.dp, BorderSubtle),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().animateContentSize()
                 ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                    Column(
+                        modifier = Modifier.padding(horizontal = dimens.cardPadH, vertical = dimens.cardPadV),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("${med.name} ${med.strength}".trim(), style = MaterialTheme.typography.titleSmall, color = SlateInk)
-                            Text(
-                                text = "Stock: ${MedKeepRules.formatAmount(med.stockCount)} ${med.unit} • ${med.courseStatus(todayIso)}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = SlateMuted
-                            )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("${med.name} ${med.strength}".trim(), style = MaterialTheme.typography.titleSmall, color = SlateInk)
+                                Text(
+                                    text = "Stock: ${MedKeepRules.formatAmount(med.stockCount)} ${med.unit} • ${med.courseStatus(todayIso)}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = SlateMuted
+                                )
+                            }
+                            Column(
+                                horizontalAlignment = Alignment.End,
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Surface(shape = RoundedCornerShape(999.dp), color = GreenBg) {
+                                    Text(
+                                        text = "${medLogs.size} taken",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = GreenOk,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
+                                }
+                                if (medLedger.isNotEmpty()) {
+                                    Text(
+                                        text = if (expanded) "Hide history" else "History (${medLedger.size}) ›",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = TealDark
+                                    )
+                                }
+                            }
                         }
-                        Surface(shape = RoundedCornerShape(999.dp), color = GreenBg) {
-                            Text(
-                                text = "${medLogs.size} taken",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = GreenOk,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
-                        }
-                    }
-                }
-            }
-        }
 
-        // Stock Transaction History
-        if (ledger.isNotEmpty()) {
-            item {
-                Text("Stock & Dose Ledger (${ledger.size})", style = MaterialTheme.typography.titleSmall, color = SlateInk)
-            }
-            items(ledger, key = { "tx_${it.id}" }) { tx ->
-                val medName = medNameById[tx.medicineId] ?: "Medicine #${tx.medicineId}"
-                val sign = if (tx.deltaAmount >= 0) "+" else ""
-                val actorSuffix = if (tx.actorName.isNotBlank()) " • by ${tx.actorName}" else ""
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = TealSoft.copy(alpha = 0.6f),
-                    border = BorderStroke(1.dp, BorderSubtle),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = "$medName: $sign${MedKeepRules.formatAmount(tx.deltaAmount)} (bal ${MedKeepRules.formatAmount(tx.balanceAfter)})",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = SlateInk
-                        )
-                        Text(
-                            text = "${tx.reason} • ${txTimeFmt.format(Date(tx.createdAtMs))}$actorSuffix",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = SlateMuted
-                        )
+                        AnimatedVisibility(
+                            visible = expanded && medLedger.isNotEmpty(),
+                            enter = expandVertically() + fadeIn(),
+                            exit = shrinkVertically() + fadeOut()
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                HorizontalDivider(color = BorderSubtle)
+                                medLedger.forEachIndexed { idx, tx ->
+                                    val sign = if (tx.deltaAmount >= 0) "+" else ""
+                                    val actorSuffix = if (tx.actorName.isNotBlank()) " • by ${tx.actorName}" else ""
+                                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                        Text(
+                                            text = "$sign${MedKeepRules.formatAmount(tx.deltaAmount)} (bal ${MedKeepRules.formatAmount(tx.balanceAfter)})",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = SlateInk
+                                        )
+                                        Text(
+                                            text = "${tx.reason} • ${txTimeFmt.format(Date(tx.createdAtMs))}$actorSuffix",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = SlateMuted
+                                        )
+                                    }
+                                    if (idx < medLedger.lastIndex) {
+                                        HorizontalDivider(color = BorderSubtle.copy(alpha = 0.6f))
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }

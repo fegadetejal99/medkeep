@@ -1,9 +1,19 @@
 package com.medkeep.app.ui.dialogs
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -205,6 +215,7 @@ fun PendingMedicinesBottomSheet(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PendingMedicineItemCard(
     item: PendingDoseItem,
@@ -228,11 +239,14 @@ private fun PendingMedicineItemCard(
         else -> Triple("Upcoming", TealSoft, TealDark)
     }
 
+    val animatedStatusBg by animateColorAsState(statusBg, tween(220), label = "pendingStatusBg")
+    val animatedStatusFg by animateColorAsState(statusFg, tween(220), label = "pendingStatusFg")
+
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = SurfaceCard,
         border = BorderStroke(1.dp, BorderSubtle),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth().animateContentSize()
     ) {
         Column(
             modifier = Modifier.padding(12.dp),
@@ -265,71 +279,86 @@ private fun PendingMedicineItemCard(
                         )
                     }
                 }
-                Surface(shape = RoundedCornerShape(999.dp), color = statusBg) {
+                Surface(shape = RoundedCornerShape(999.dp), color = animatedStatusBg) {
                     Text(
                         text = statusLabel,
                         style = MaterialTheme.typography.labelSmall,
-                        color = statusFg,
+                        color = animatedStatusFg,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
             }
 
-            if (!isDone) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = onSnooze,
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(10.dp),
-                        contentPadding = PaddingValues(vertical = 6.dp)
+            AnimatedVisibility(
+                visible = !isDone,
+                enter = expandVertically(tween(200)) + fadeIn(tween(200)),
+                exit = shrinkVertically(tween(180)) + fadeOut(tween(140))
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text("Snooze ${snoozeMinutes}m", maxLines = 1, softWrap = false)
-                    }
-                    Button(
-                        onClick = onMarkTaken,
-                        modifier = Modifier.weight(1.3f),
-                        shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = TealPrimary),
-                        contentPadding = PaddingValues(vertical = 6.dp)
-                    ) {
-                        Text("MARK TAKEN", maxLines = 1, softWrap = false)
-                    }
-                }
-                if (item.category == DoseDueCategory.OVERDUE) {
-                    val ctx = androidx.compose.ui.platform.LocalContext.current
-                    val todayIso = remember { java.time.LocalDate.now().toString() }
-                    var savedRes by remember(med.id, item.slot, todayIso) {
-                        mutableStateOf(
-                            com.medkeep.app.data.DoseResolutionStore.get(ctx, med.memberId, med.id, item.slot, todayIso)
-                        )
-                    }
-                    if (savedRes != null) {
-                        Text(
-                            text = "Resolved: ${savedRes!!.resolution.label}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = TealDark
-                        )
-                    } else {
-                        Row(
-                            modifier = Modifier.horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        OutlinedButton(
+                            onClick = onSnooze,
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(vertical = 6.dp)
                         ) {
-                            com.medkeep.app.data.MissedDoseResolution.entries.forEach { res ->
-                                FilterChip(
-                                    selected = false,
-                                    onClick = {
-                                        com.medkeep.app.data.DoseResolutionStore.save(ctx, med.memberId, med.id, item.slot, todayIso, res)
-                                        savedRes = com.medkeep.app.data.DoseResolutionStore.get(ctx, med.memberId, med.id, item.slot, todayIso)
-                                        if (res == com.medkeep.app.data.MissedDoseResolution.TAKEN_LATE) {
-                                            onMarkTaken()
-                                        }
-                                    },
-                                    shape = RoundedCornerShape(999.dp),
-                                    label = { Text(res.label, maxLines = 1, softWrap = false) }
-                                )
+                            Text("Snooze ${snoozeMinutes}m", maxLines = 1, softWrap = false)
+                        }
+                        Button(
+                            onClick = onMarkTaken,
+                            modifier = Modifier.weight(1.3f),
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = TealPrimary),
+                            contentPadding = PaddingValues(vertical = 6.dp)
+                        ) {
+                            Text("MARK TAKEN", maxLines = 1, softWrap = false)
+                        }
+                    }
+                    if (item.category == DoseDueCategory.OVERDUE) {
+                        val ctx = androidx.compose.ui.platform.LocalContext.current
+                        val todayIso = remember { java.time.LocalDate.now().toString() }
+                        var savedRes by remember(med.id, item.slot, todayIso) {
+                            mutableStateOf(
+                                com.medkeep.app.data.DoseResolutionStore.get(ctx, med.memberId, med.id, item.slot, todayIso)
+                            )
+                        }
+                        AnimatedVisibility(
+                            visible = savedRes != null,
+                            enter = fadeIn(tween(180)),
+                            exit = fadeOut(tween(120))
+                        ) {
+                            Text(
+                                text = savedRes?.let { "Resolved: ${it.resolution.label}" }.orEmpty(),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = TealDark
+                            )
+                        }
+                        AnimatedVisibility(
+                            visible = savedRes == null,
+                            enter = fadeIn(tween(180)),
+                            exit = shrinkVertically(tween(150)) + fadeOut(tween(120))
+                        ) {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                com.medkeep.app.data.MissedDoseResolution.entries.forEach { res ->
+                                    FilterChip(
+                                        selected = false,
+                                        onClick = {
+                                            com.medkeep.app.data.DoseResolutionStore.save(ctx, med.memberId, med.id, item.slot, todayIso, res)
+                                            savedRes = com.medkeep.app.data.DoseResolutionStore.get(ctx, med.memberId, med.id, item.slot, todayIso)
+                                            if (res == com.medkeep.app.data.MissedDoseResolution.TAKEN_LATE) {
+                                                onMarkTaken()
+                                            }
+                                        },
+                                        shape = RoundedCornerShape(999.dp),
+                                        label = { Text(res.label, maxLines = 1, softWrap = false) }
+                                    )
+                                }
                             }
                         }
                     }

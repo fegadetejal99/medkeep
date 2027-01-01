@@ -48,6 +48,7 @@ import com.medkeep.app.ui.components.MedIcons
 import com.medkeep.app.ui.components.StockBadge
 import com.medkeep.app.ui.components.VaccineBadge
 import com.medkeep.app.ui.theme.BorderSubtle
+import com.medkeep.app.ui.theme.LocalDimens
 import com.medkeep.app.ui.theme.AmberBg
 import com.medkeep.app.ui.theme.AmberBorder
 import com.medkeep.app.ui.theme.AmberWarning
@@ -108,10 +109,11 @@ fun EmergencyScreen(
         else -> "No known allergies"
     }
 
+    val dimens = LocalDimens.current
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 104.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(start = dimens.screenPadH, end = dimens.screenPadH, top = dimens.screenPadV / 2, bottom = 104.dp),
+        verticalArrangement = Arrangement.spacedBy(dimens.itemGap)
     ) {
         item {
             Card(

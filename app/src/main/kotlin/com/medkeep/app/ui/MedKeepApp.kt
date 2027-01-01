@@ -162,6 +162,8 @@ fun MedKeepApp(
     var editingVax by remember { mutableStateOf<Vaccination?>(null) }
     var showVaxDialog by remember { mutableStateOf(false) }
     var showSettingsDialog by remember { mutableStateOf(false) }
+    var showGlobalSearch by remember { mutableStateOf(false) }
+    var showTimeline by remember { mutableStateOf(false) }
     var showCaregiversDialog by remember { mutableStateOf(false) }
     var showCloudDialog by remember { mutableStateOf(false) }
     var cloudPaused by remember { mutableStateOf(LocalVaultKeyStore.isCloudSyncPaused(context)) }
@@ -251,8 +253,32 @@ fun MedKeepApp(
         }
     }
 
-    if (history && activeMember != null) {
-        com.medkeep.app.ui.screens.HistoryScreen(state.snapshot, state.visibleMembers, activeMember.id) {
+    if (showTimeline && activeMember != null) {
+        BackHandler { showTimeline = false }
+        com.medkeep.app.ui.screens.HealthTimelineScreen(
+            member = activeMember,
+            snapshot = state.snapshot,
+            onBack = { showTimeline = false }
+        )
+    } else if (history && activeMember != null) {
+        com.medkeep.app.ui.screens.HistoryScreen(
+            snapshot = state.snapshot,
+            members = state.visibleMembers,
+            current = activeMember.id,
+            onRestartMedicine = { past ->
+                editingMedicine = past.copy(
+                    id = 0,
+                    memberId = activeMember.id,
+                    startDateIso = java.time.LocalDate.now().toString(),
+                    endDateIso = "",
+                    completedOn = "",
+                    archivedOn = "",
+                    active = true
+                )
+                history = false
+                showMedicineDialog = true
+            }
+        ) {
             history = false
         }
     } else if (scan && activeMember != null) {
@@ -315,6 +341,23 @@ fun MedKeepApp(
                         }
                     },
                     actions = {
+                        Box(
+                            modifier = Modifier
+                                .padding(end = 6.dp)
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(TealSoft),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            IconButton(onClick = { showGlobalSearch = true }) {
+                                Icon(
+                                    imageVector = MedIcons.Search,
+                                    contentDescription = "Search MedKeep",
+                                    tint = TealDark,
+                                    modifier = Modifier.size(19.dp)
+                                )
+                            }
+                        }
                         if (!cloudPaused) {
                             Box(
                                 modifier = Modifier
@@ -555,6 +598,7 @@ fun MedKeepApp(
                             vaccinations = state.memberVaccinations,
                             onFilterChange = onSelectRecordFilter,
                             onAddRecord = { openAddForCurrentTab() },
+                            onOpenTimeline = { showTimeline = true },
                             onOpenAttachment = { path ->
                                 val intent = DocumentStorage.createViewIntent(context, path)
                                 if (intent != null) {
@@ -673,6 +717,20 @@ fun MedKeepApp(
             onSave = {
                 showMemberDialog = false
                 onSaveMember(it)
+            }
+        )
+    }
+
+    if (showGlobalSearch) {
+        com.medkeep.app.ui.dialogs.GlobalSearchDialog(
+            snapshot = state.snapshot,
+            authorizedMembers = state.visibleMembers,
+            onDismiss = { showGlobalSearch = false },
+            onSelectHit = { hit ->
+                showGlobalSearch = false
+                onSelectMember(hit.memberId)
+                onSelectTab(hit.targetTab)
+                hit.recordFilter?.let { onSelectRecordFilter(it) }
             }
         )
     }

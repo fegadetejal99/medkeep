@@ -86,6 +86,7 @@ fun RecordsScreen(
     onFilterChange: (RecordFilter) -> Unit,
     onAddRecord: () -> Unit,
     onScanPrescription: () -> Unit = {},
+    onOpenTimeline: () -> Unit = {},
     onOpenAttachment: (String) -> Unit,
     onEditPrescription: (Prescription) -> Unit,
     onDeletePrescription: (Prescription) -> Unit,
@@ -146,6 +147,16 @@ fun RecordsScreen(
                         )
                     )
                 }
+                FilterChip(
+                    selected = false,
+                    onClick = onOpenTimeline,
+                    shape = RoundedCornerShape(999.dp),
+                    label = { Text("Timeline") },
+                    colors = FilterChipDefaults.filterChipColors(
+                        containerColor = TealSoft,
+                        labelColor = TealDark
+                    )
+                )
             }
         }
 

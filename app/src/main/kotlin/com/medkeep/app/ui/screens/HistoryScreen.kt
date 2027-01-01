@@ -45,7 +45,13 @@ private data class HistoryRow(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HistoryScreen(snapshot: MedKeepSnapshot, members: List<FamilyMember>, current: Long, onBack: () -> Unit) {
+fun HistoryScreen(
+    snapshot: MedKeepSnapshot,
+    members: List<FamilyMember>,
+    current: Long,
+    onRestartMedicine: ((Medicine) -> Unit)? = null,
+    onBack: () -> Unit
+) {
     var query by rememberSaveable { mutableStateOf("") }
     var selected by rememberSaveable(current) { mutableStateOf<Long?>(current) }
     var from by rememberSaveable { mutableStateOf("") }
@@ -242,14 +248,14 @@ fun HistoryScreen(snapshot: MedKeepSnapshot, members: List<FamilyMember>, curren
                         }
                     }
                 }
-                items(rows,key={it.medicine.id}) { row -> HistoryCard(row) }
+                items(rows,key={it.medicine.id}) { row -> HistoryCard(row, onRestartMedicine) }
             }
         }
     }
 }
 
 @Composable
-private fun HistoryCard(row: HistoryRow) {
+private fun HistoryCard(row: HistoryRow, onRestartMedicine: ((Medicine) -> Unit)? = null) {
     val med = row.medicine
     val status = med.courseStatus()
     var expanded by remember(med.id) { mutableStateOf(false) }
@@ -302,6 +308,16 @@ private fun HistoryCard(row: HistoryRow) {
                         color = SlateSecondary,
                         style = MaterialTheme.typography.bodySmall
                     )
+                }
+                if (onRestartMedicine != null) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        TextButton(
+                            onClick = { onRestartMedicine(med) },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
+                        ) {
+                            Text("Start again", color = TealDark, style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
                 }
             }
         }

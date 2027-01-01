@@ -125,6 +125,8 @@ fun Catalog(
             CatalogMatch.Index(listOf(item.optString("name"), item.optString("generic")), item.optString("strength")).rank(key) ?: 4
         }
     }
+    val hasFuzzyTop = remember(matches) { matches.firstOrNull()?.optBoolean("fuzzyMatch", false) == true }
+    val isSymptomQuery = remember(query) { com.medkeep.app.domain.FuzzyMedicineMatcher.isLikelySymptomQuery(query) }
 
     Surface(
         shape = RoundedCornerShape(12.dp),
@@ -137,11 +139,13 @@ fun Catalog(
                 text = when {
                     key.length < 3 -> "Type 3+ letters to search 246k+ Indian & global medicines"
                     message == "Searching online…" && matches.isEmpty() -> "Searching catalog…"
-                    matches.isEmpty() -> "No catalog match found"
+                    isSymptomQuery && matches.isEmpty() -> "Tip: To find past medicines by symptom, open Meds → Medicine history."
+                    matches.isEmpty() -> "No catalog match found — tap '+ Add custom medicine' below"
+                    hasFuzzyTop -> "Did you mean \"${matches.first().optString("name")}\"? · Verify strength & form"
                     else -> "${matches.size} match(es) · ${message.ifBlank { "Tap to autofill" }}"
                 },
                 fontSize = 11.sp,
-                color = SlateMuted,
+                color = if (hasFuzzyTop) TealDark else SlateMuted,
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
             )
             HorizontalDivider(color = BorderSubtle)
@@ -234,13 +238,14 @@ fun Catalog(
                                 )
                             }
                         }
+                        val isFuzzy = item.optBoolean("fuzzyMatch", false)
                         Surface(
                             shape = RoundedCornerShape(999.dp),
-                            color = if (isIndia) GreenBg else SurfaceMuted
+                            color = if (isFuzzy) com.medkeep.app.ui.theme.AmberBg else if (isIndia) GreenBg else SurfaceMuted
                         ) {
                             Text(
-                                text = if (isIndia) "India" else source.ifBlank { "Global" },
-                                color = if (isIndia) GreenOk else SlateMuted,
+                                text = if (isFuzzy) "Close match" else if (isIndia) "India" else source.ifBlank { "Global" },
+                                color = if (isFuzzy) com.medkeep.app.ui.theme.AmberWarning else if (isIndia) GreenOk else SlateMuted,
                                 fontSize = 9.sp,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)

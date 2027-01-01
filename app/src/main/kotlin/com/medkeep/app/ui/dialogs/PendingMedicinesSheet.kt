@@ -298,6 +298,42 @@ private fun PendingMedicineItemCard(
                         Text("MARK TAKEN", maxLines = 1, softWrap = false)
                     }
                 }
+                if (item.category == DoseDueCategory.OVERDUE) {
+                    val ctx = androidx.compose.ui.platform.LocalContext.current
+                    val todayIso = remember { java.time.LocalDate.now().toString() }
+                    var savedRes by remember(med.id, item.slot, todayIso) {
+                        mutableStateOf(
+                            com.medkeep.app.data.DoseResolutionStore.get(ctx, med.memberId, med.id, item.slot, todayIso)
+                        )
+                    }
+                    if (savedRes != null) {
+                        Text(
+                            text = "Resolved: ${savedRes!!.resolution.label}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = TealDark
+                        )
+                    } else {
+                        Row(
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            com.medkeep.app.data.MissedDoseResolution.entries.forEach { res ->
+                                FilterChip(
+                                    selected = false,
+                                    onClick = {
+                                        com.medkeep.app.data.DoseResolutionStore.save(ctx, med.memberId, med.id, item.slot, todayIso, res)
+                                        savedRes = com.medkeep.app.data.DoseResolutionStore.get(ctx, med.memberId, med.id, item.slot, todayIso)
+                                        if (res == com.medkeep.app.data.MissedDoseResolution.TAKEN_LATE) {
+                                            onMarkTaken()
+                                        }
+                                    },
+                                    shape = RoundedCornerShape(999.dp),
+                                    label = { Text(res.label, maxLines = 1, softWrap = false) }
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }

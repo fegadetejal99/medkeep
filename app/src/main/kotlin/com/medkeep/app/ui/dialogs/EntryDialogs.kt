@@ -231,6 +231,11 @@ fun MedicineDialog(
     var prescribedBy by remember(initial) { mutableStateOf(initial?.prescribedBy ?: "") }
     var active by remember(initial) { mutableStateOf(initial?.active ?: true) }
     var notes by remember(initial) { mutableStateOf(initial?.notes ?: "") }
+    val initialInv = remember(initial) { com.medkeep.app.domain.InventoryMetaCodec.read(initial?.productJson.orEmpty()) }
+    var invStrips by remember(initial) { mutableStateOf(if (initialInv.strips > 0) initialInv.strips.toString() else "") }
+    var invPerStrip by remember(initial) { mutableStateOf(if (initialInv.unitsPerStrip > 0) initialInv.unitsPerStrip.toString() else "") }
+    var invBatch by remember(initial) { mutableStateOf(initialInv.batchNumber) }
+    var invExpiry by remember(initial) { mutableStateOf(initialInv.expiryDateIso) }
     var error by remember { mutableStateOf<String?>(null) }
 
     duplicate?.let { record ->
@@ -278,9 +283,20 @@ fun MedicineDialog(
             active = active,
             completedOn = completed,
             archivedOn = initial?.archivedOn.orEmpty(),
-            productJson = com.medkeep.app.data.ProductIndex.decode(product).apply {
-                if (!has("source")) put("source", "Manual")
-            }.toString(),
+            productJson = run {
+                val baseJson = com.medkeep.app.data.ProductIndex.decode(product).apply {
+                    if (!has("source")) put("source", "Manual")
+                }.toString()
+                com.medkeep.app.domain.InventoryMetaCodec.write(
+                    baseJson,
+                    com.medkeep.app.domain.InventoryMeta(
+                        strips = invStrips.toIntOrNull() ?: 0,
+                        unitsPerStrip = invPerStrip.toIntOrNull() ?: 0,
+                        batchNumber = invBatch.trim(),
+                        expiryDateIso = invExpiry.trim()
+                    )
+                )
+            },
             symptoms = symptoms.joinToString("|"),
             purpose = purpose.trim(),
             diagnosis = diagnosis.trim(),
@@ -308,6 +324,9 @@ fun MedicineDialog(
     var showMoreDetails by remember(initial) { mutableStateOf(false) }
     var addingCustomSymptom by remember { mutableStateOf(false) }
     var customSymptomText by remember { mutableStateOf("") }
+    val recentMeds = remember(saved) {
+        saved.sortedByDescending { it.startDateIso }.distinctBy { "${it.name.lowercase()}|${it.strength.lowercase()}" }.take(5)
+    }
     val rememberedSymptoms = remember(existing) {
         (MedicineHistory.symptoms + existing.flatMap { it.symptoms.split("|") })
             .map { it.trim() }
@@ -317,6 +336,19 @@ fun MedicineDialog(
     val fieldColors = com.medkeep.app.ui.components.stylishFieldColors()
     val fieldShape = RoundedCornerShape(12.dp)
     val decodedProduct = remember(product) { com.medkeep.app.data.ProductIndex.decode(product) }
+    val voiceLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val spoken = result.data
+            ?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)
+            ?.firstOrNull()
+            ?.trim()
+        if (!spoken.isNullOrBlank()) {
+            name = spoken
+            searching = true
+            error = null
+        }
+    }
 
     FullScreenFormDialog(
         title = if (initial == null) "Add Medicine" else "Edit Medicine",
@@ -351,6 +383,19 @@ fun MedicineDialog(
                                 contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
                             ) {
                                 Text("×", fontSize = 16.sp, color = SlateMuted)
+                            }
+                        } else {
+                            TextButton(
+                                onClick = {
+                                    val intent = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                                        putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                                        putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Say medicine name")
+                                    }
+                                    runCatching { voiceLauncher.launch(intent) }
+                                },
+                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                            ) {
+                                Text("Mic", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TealDark)
                             }
                         }
                         TextButton(
@@ -405,6 +450,60 @@ fun MedicineDialog(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(doseText, { doseText = it }, label = { Text("Dose qty") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, shape = fieldShape, colors = fieldColors, modifier = Modifier.weight(1f))
                 OutlinedTextField(unit, { unit = it }, label = { Text("Unit") }, placeholder = { Text("tablets / mL") }, singleLine = true, shape = fieldShape, colors = fieldColors, modifier = Modifier.weight(1f))
+            }
+            if (initial == null && name.isBlank() && recentMeds.isNotEmpty()) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    recentMeds.forEach { rec ->
+                        FilterChip(
+                            selected = false,
+                            onClick = {
+                                name = rec.name
+                                strength = rec.strength
+                                form = rec.form
+                                unit = rec.unit
+                                doseText = MedKeepRules.formatAmount(rec.doseAmount)
+                                symptoms = rec.symptoms.split("|").filter(String::isNotBlank)
+                                searching = false
+                            },
+                            shape = RoundedCornerShape(999.dp),
+                            label = { Text("Recent: ${rec.name}", fontSize = 11.sp, maxLines = 1, softWrap = false) }
+                        )
+                    }
+                }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                listOf(
+                    "Once daily" to setOf(DoseSlot.MORNING),
+                    "Twice daily" to setOf(DoseSlot.MORNING, DoseSlot.NIGHT),
+                    "3× daily" to setOf(DoseSlot.MORNING, DoseSlot.AFTERNOON, DoseSlot.NIGHT),
+                    "As needed" to setOf(DoseSlot.AS_NEEDED)
+                ).forEach { (presetLabel, slots) ->
+                    FilterChip(
+                        selected = selectedSlots == slots,
+                        onClick = { selectedSlots = slots },
+                        shape = RoundedCornerShape(999.dp),
+                        label = { Text(presetLabel, fontSize = 11.sp, maxLines = 1, softWrap = false) },
+                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = TealContainer, selectedLabelColor = TealDark)
+                    )
+                }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                listOf("3d" to 2L, "5d" to 4L, "7d" to 6L, "14d" to 13L, "Ongoing" to -1L).forEach { (lbl, offsetDays) ->
+                    FilterChip(
+                        selected = false,
+                        onClick = {
+                            if (offsetDays < 0) {
+                                end = ""
+                            } else {
+                                val baseDate = runCatching { LocalDate.parse(start.trim()) }.getOrElse { LocalDate.now() }
+                                start = baseDate.toString()
+                                end = baseDate.plusDays(offsetDays).toString()
+                            }
+                        },
+                        shape = RoundedCornerShape(999.dp),
+                        label = { Text(lbl, fontSize = 11.sp, maxLines = 1, softWrap = false) }
+                    )
+                }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(start, { start = it }, label = { Text("Start date") }, placeholder = { Text("YYYY-MM-DD") }, singleLine = true, shape = fieldShape, colors = fieldColors, modifier = Modifier.weight(1f))
@@ -525,6 +624,20 @@ fun MedicineDialog(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(stockText, { stockText = it }, label = { Text("Stock left") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, shape = fieldShape, colors = fieldColors, modifier = Modifier.weight(1f))
                 OutlinedTextField(thresholdText, { thresholdText = it }, label = { Text("Refill at (0 = off)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, shape = fieldShape, colors = fieldColors, modifier = Modifier.weight(1f))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(invStrips, { invStrips = it.filter(Char::isDigit).take(3) }, label = { Text("Strips/packs") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, shape = fieldShape, colors = fieldColors, modifier = Modifier.weight(1f))
+                OutlinedTextField(invPerStrip, { invPerStrip = it.filter(Char::isDigit).take(4) }, label = { Text("Units/pack") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, shape = fieldShape, colors = fieldColors, modifier = Modifier.weight(1f))
+                val packTotal = (invStrips.toIntOrNull() ?: 0) * (invPerStrip.toIntOrNull() ?: 0)
+                if (packTotal > 0) {
+                    TextButton(onClick = { stockText = packTotal.toString() }, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)) {
+                        Text("= $packTotal", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TealDark)
+                    }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(invBatch, { invBatch = it }, label = { Text("Batch #") }, singleLine = true, shape = fieldShape, colors = fieldColors, modifier = Modifier.weight(1f))
+                OutlinedTextField(invExpiry, { invExpiry = it }, label = { Text("Expiry (YYYY-MM-DD)") }, singleLine = true, shape = fieldShape, colors = fieldColors, modifier = Modifier.weight(1f))
             }
             if (initial != null) {
                 FilterChip(

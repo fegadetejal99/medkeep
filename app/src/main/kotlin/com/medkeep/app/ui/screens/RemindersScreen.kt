@@ -33,6 +33,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -298,6 +299,58 @@ fun RemindersScreen(
                                 selectedLabelColor = TealDark
                             )
                         )
+                    }
+                }
+            }
+
+            // Reminder sound selector + test button
+            item {
+                Text(
+                    text = "REMINDER SOUND",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = SlateMuted,
+                    letterSpacing = 0.8.sp,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
+            }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        com.medkeep.app.data.ReminderSoundMode.entries.forEach { mode ->
+                            FilterChip(
+                                selected = prefs.soundMode == mode,
+                                onClick = {
+                                    update(prefs.copy(soundMode = mode))
+                                    com.medkeep.app.notifications.MedicineNotificationHelper.ensureChannels(context)
+                                    onMessage("Sound set to ${mode.label}")
+                                },
+                                shape = RoundedCornerShape(999.dp),
+                                label = {
+                                    Text(
+                                        when (mode) {
+                                            com.medkeep.app.data.ReminderSoundMode.CHIME -> "Chime"
+                                            com.medkeep.app.data.ReminderSoundMode.ALARM -> "Alarm"
+                                            com.medkeep.app.data.ReminderSoundMode.VIBRATE_ONLY -> "Vibrate"
+                                        },
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = TealContainer,
+                                    selectedLabelColor = TealDark
+                                )
+                            )
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            com.medkeep.app.notifications.MedicineNotificationHelper.sendTestNotification(context)
+                            onMessage("Test notification sent (${prefs.soundMode.label})")
+                        },
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("Send test notification")
                     }
                 }
             }

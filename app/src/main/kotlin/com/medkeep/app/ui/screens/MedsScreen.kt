@@ -211,6 +211,34 @@ fun MedsScreen(
                         }
                     }
                 }
+                val refillText = remember(member.name, medicines) {
+                    com.medkeep.app.domain.RefillListFormatter.formatForShare(member.name, medicines)
+                }
+                if (refillText.isNotBlank()) {
+                    Surface(
+                        onClick = {
+                            val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(android.content.Intent.EXTRA_TEXT, refillText)
+                            }
+                            runCatching {
+                                context.startActivity(android.content.Intent.createChooser(send, "Share refill list"))
+                            }
+                        },
+                        shape = RoundedCornerShape(999.dp),
+                        color = com.medkeep.app.ui.theme.AmberBg,
+                        border = BorderStroke(1.dp, com.medkeep.app.ui.theme.AmberBorder)
+                    ) {
+                        Text(
+                            text = "Share refill list",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = com.medkeep.app.ui.theme.AmberWarning,
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                        )
+                    }
+                }
             }
             SearchField(
                 value = search,
@@ -337,9 +365,12 @@ fun MedsScreen(
                         }
 
                         if (med.instructions.isNotBlank() || med.prescribedBy.isNotBlank()) {
+                            val plainInstructions = remember(med.instructions) {
+                                com.medkeep.app.domain.PrescriptionDecoder.decodeInstructions(med.instructions)
+                            }
                             Text(
                                 text = listOf(
-                                    med.instructions,
+                                    plainInstructions,
                                     med.prescribedBy.takeIf { it.isNotBlank() }?.let { "By $it" }
                                 ).filterNotNull().filter { it.isNotBlank() }.joinToString("  |  "),
                                 style = MaterialTheme.typography.bodySmall,
@@ -367,11 +398,28 @@ fun MedsScreen(
                             )
                         }
                         val decodedInfo = remember(med.productJson) { com.medkeep.app.data.ProductIndex.decode(med.productJson) }
+                        val invMeta = remember(med.productJson) { com.medkeep.app.domain.InventoryMetaCodec.read(med.productJson) }
+                        val expiryAlert = remember(invMeta.expiryDateIso, today) { com.medkeep.app.domain.InventoryMetaCodec.expiryAlert(invMeta.expiryDateIso, today) }
+                        val supplyDays = remember(med.stockCount, med.doseAmount, med.slots) {
+                            com.medkeep.app.domain.InventoryMetaCodec.estimatedSupplyDays(
+                                med.stockCount,
+                                med.doseAmount,
+                                med.slots.count { it != com.medkeep.app.model.DoseSlot.AS_NEEDED }
+                            )
+                        }
+                        if (expiryAlert != com.medkeep.app.domain.ExpiryAlert.NONE) {
+                            InfoChip(
+                                text = if (expiryAlert == com.medkeep.app.domain.ExpiryAlert.EXPIRED) "Expired ${invMeta.expiryDateIso}" else "Expires ${invMeta.expiryDateIso}",
+                                bg = if (expiryAlert == com.medkeep.app.domain.ExpiryAlert.EXPIRED) com.medkeep.app.ui.theme.RedBg else com.medkeep.app.ui.theme.AmberBg,
+                                fg = if (expiryAlert == com.medkeep.app.domain.ExpiryAlert.EXPIRED) RedAlert else com.medkeep.app.ui.theme.AmberWarning
+                            )
+                        }
                         val genericName = remember(decodedInfo) { com.medkeep.app.data.ProductIndex.display(decodedInfo, "generic") }
                         val manufacturer = remember(decodedInfo) { com.medkeep.app.data.ProductIndex.display(decodedInfo, "manufacturer") }
                         val route = remember(decodedInfo) { com.medkeep.app.data.ProductIndex.display(decodedInfo, "route") }
                         val hasExtraInfo = genericName.isNotBlank() || manufacturer.isNotBlank() || route.isNotBlank() ||
-                            med.symptoms.isNotBlank() || med.purpose.isNotBlank() || med.notes.isNotBlank()
+                            med.symptoms.isNotBlank() || med.purpose.isNotBlank() || med.notes.isNotBlank() ||
+                            invMeta.batchNumber.isNotBlank() || invMeta.expiryDateIso.isNotBlank() || supplyDays != null
                         if (hasExtraInfo) {
                             var showInfo by remember(med.id) { mutableStateOf(false) }
                             TextButton(
@@ -395,6 +443,9 @@ fun MedsScreen(
                                         if (genericName.isNotBlank()) Text("Generic · $genericName", style = MaterialTheme.typography.bodySmall, color = SlateInk)
                                         if (route.isNotBlank()) Text("Route · $route", style = MaterialTheme.typography.bodySmall, color = SlateMuted)
                                         if (manufacturer.isNotBlank()) Text("Manufacturer · $manufacturer", style = MaterialTheme.typography.bodySmall, color = SlateMuted)
+                                        if (supplyDays != null && med.archivedOn.isBlank()) Text("Estimated supply · ~$supplyDays day(s)", style = MaterialTheme.typography.bodySmall, color = SlateInk)
+                                        if (invMeta.batchNumber.isNotBlank()) Text("Batch · ${invMeta.batchNumber}", style = MaterialTheme.typography.bodySmall, color = SlateMuted)
+                                        if (invMeta.expiryDateIso.isNotBlank()) Text("Expiry · ${invMeta.expiryDateIso}", style = MaterialTheme.typography.bodySmall, color = SlateMuted)
                                         if (med.symptoms.isNotBlank()) Text("Taken for · ${med.symptoms.replace("|", ", ")}", style = MaterialTheme.typography.bodySmall, color = TealDark)
                                         if (med.purpose.isNotBlank()) Text("Reason · ${med.purpose}", style = MaterialTheme.typography.bodySmall, color = SlateInk)
                                         if (med.notes.isNotBlank()) Text("Notes · ${med.notes}", style = MaterialTheme.typography.bodySmall, color = SlateInk)

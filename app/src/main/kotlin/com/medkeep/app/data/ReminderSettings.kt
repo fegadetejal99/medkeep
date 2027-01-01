@@ -3,6 +3,17 @@ package com.medkeep.app.data
 import android.content.Context
 import com.medkeep.app.model.DoseSlot
 
+enum class ReminderSoundMode(val label: String) {
+    CHIME("Notification chime"),
+    ALARM("Alarm tone (louder)"),
+    VIBRATE_ONLY("Vibrate only");
+
+    companion object {
+        fun fromStored(value: String?): ReminderSoundMode =
+            entries.firstOrNull { it.name == value } ?: CHIME
+    }
+}
+
 enum class NotificationPrivacyMode(val label: String, val description: String) {
     FULL_DETAILS("Full details", "Show medicine name, strength, dose & instructions"),
     NAMES_ONLY("Medicine names only", "Hide dosage and food instructions"),
@@ -25,7 +36,8 @@ data class ReminderPreferences(
     val globalEnabled: Boolean = true,
     val slots: List<SlotReminderConfig> = defaultSlots(),
     val snoozeMinutes: Int = 10,
-    val privacyMode: NotificationPrivacyMode = NotificationPrivacyMode.FULL_DETAILS
+    val privacyMode: NotificationPrivacyMode = NotificationPrivacyMode.FULL_DETAILS,
+    val soundMode: ReminderSoundMode = ReminderSoundMode.CHIME
 ) {
     fun forSlot(slot: DoseSlot): SlotReminderConfig =
         slots.firstOrNull { it.slot == slot } ?: defaultSlot(slot)
@@ -52,6 +64,7 @@ object ReminderSettingsStore {
     private const val KEY_GLOBAL_ENABLED = "global_enabled"
     private const val KEY_SNOOZE_MINUTES = "snooze_minutes"
     private const val KEY_PRIVACY_MODE = "privacy_mode"
+    private const val KEY_SOUND_MODE = "sound_mode"
     private const val KEY_ACTIVE_CAREGIVER = "active_caregiver_label"
 
     fun load(context: Context): ReminderPreferences {
@@ -59,6 +72,7 @@ object ReminderSettingsStore {
         val global = prefs.getBoolean(KEY_GLOBAL_ENABLED, true)
         val snooze = prefs.getInt(KEY_SNOOZE_MINUTES, 10).coerceIn(5, 60)
         val privacy = NotificationPrivacyMode.fromStored(prefs.getString(KEY_PRIVACY_MODE, null))
+        val sound = ReminderSoundMode.fromStored(prefs.getString(KEY_SOUND_MODE, null))
         val slots = listOf(DoseSlot.MORNING, DoseSlot.AFTERNOON, DoseSlot.EVENING, DoseSlot.NIGHT).map { slot ->
             val def = ReminderPreferences.defaultSlot(slot)
             SlotReminderConfig(
@@ -72,7 +86,8 @@ object ReminderSettingsStore {
             globalEnabled = global,
             slots = slots,
             snoozeMinutes = snooze,
-            privacyMode = privacy
+            privacyMode = privacy,
+            soundMode = sound
         )
     }
 
@@ -81,6 +96,7 @@ object ReminderSettingsStore {
             putBoolean(KEY_GLOBAL_ENABLED, prefsData.globalEnabled)
             putInt(KEY_SNOOZE_MINUTES, prefsData.snoozeMinutes.coerceIn(5, 60))
             putString(KEY_PRIVACY_MODE, prefsData.privacyMode.name)
+            putString(KEY_SOUND_MODE, prefsData.soundMode.name)
             prefsData.slots.forEach { cfg ->
                 putBoolean("${cfg.slot.name}_enabled", cfg.enabled)
                 putInt("${cfg.slot.name}_hour", cfg.hour.coerceIn(0, 23))

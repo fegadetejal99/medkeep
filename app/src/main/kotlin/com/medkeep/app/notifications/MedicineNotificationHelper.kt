@@ -8,6 +8,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioAttributes
+import android.media.RingtoneManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -17,6 +19,7 @@ import com.medkeep.app.R
 import com.medkeep.app.data.MedKeepDatabase
 import com.medkeep.app.data.NotificationPrivacyMode
 import com.medkeep.app.data.ReminderSettingsStore
+import com.medkeep.app.data.ReminderSoundMode
 import com.medkeep.app.data.local.MedicineEntity
 import com.medkeep.app.data.local.PatientEntity
 import com.medkeep.app.domain.MedKeepRules
@@ -33,9 +36,18 @@ data class FormattedNotificationCopy(
 )
 
 object MedicineNotificationHelper {
-    const val CHANNEL_REMINDERS = "medkeep_dose_notifications"
+    private const val LEGACY_CHANNEL_REMINDERS = "medkeep_dose_notifications"
+    const val CHANNEL_CHIME = "medkeep_dose_chime_v2"
+    const val CHANNEL_ALARM = "medkeep_dose_alarm_v2"
+    const val CHANNEL_VIBRATE = "medkeep_dose_vibrate_v2"
     const val EXTRA_OPEN_PENDING_SHEET = "extra_open_pending_sheet"
     const val EXTRA_MEMBER_ID_LONG = "extra_member_id_long"
+
+    fun activeChannelId(context: Context): String = when (ReminderSettingsStore.load(context).soundMode) {
+        ReminderSoundMode.CHIME -> CHANNEL_CHIME
+        ReminderSoundMode.ALARM -> CHANNEL_ALARM
+        ReminderSoundMode.VIBRATE_ONLY -> CHANNEL_VIBRATE
+    }
 
     fun formatCopy(
         privacyMode: NotificationPrivacyMode,
@@ -87,13 +99,72 @@ object MedicineNotificationHelper {
 
     fun ensureChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
+        runCatching { nm.deleteNotificationChannel(LEGACY_CHANNEL_REMINDERS) }
+
+        val pattern = longArrayOf(0, 300, 150, 300)
+        val chimeUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+        val chimeAttrs = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
+
+        val alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+        val alarmAttrs = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ALARM)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
+
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_REMINDERS, "Medicine Dose Reminders", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Scheduled notifications for daily and temporary medicines."
+            NotificationChannel(CHANNEL_CHIME, "Medicine Reminders (Chime)", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "Audible chime notifications for scheduled medicine doses."
+                setSound(chimeUri, chimeAttrs)
                 enableVibration(true)
+                vibrationPattern = pattern
                 lockscreenVisibility = Notification.VISIBILITY_PRIVATE
             }
         )
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_ALARM, "Medicine Reminders (Alarm)", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "Louder alarm-volume alerts for scheduled medicine doses."
+                setSound(alarmUri, alarmAttrs)
+                enableVibration(true)
+                vibrationPattern = pattern
+                lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+            }
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_VIBRATE, "Medicine Reminders (Vibrate)", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "Silent vibrate-only notifications for scheduled medicine doses."
+                setSound(null, null)
+                enableVibration(true)
+                vibrationPattern = pattern
+                lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+            }
+        )
+    }
+
+    fun sendTestNotification(context: Context) {
+        ensureChannels(context)
+        if (!hasNotificationPermission(context)) return
+        val prefs = ReminderSettingsStore.load(context)
+        val channelId = activeChannelId(context)
+        val openApp = PendingIntent.getActivity(
+            context,
+            9991,
+            Intent(context, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notif = NotificationCompat.Builder(context, channelId)
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setContentTitle("MedKeep Test Reminder")
+            .setContentText("Sound mode: ${prefs.soundMode.label}")
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(if (prefs.soundMode == ReminderSoundMode.ALARM) NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_REMINDER)
+            .setAutoCancel(true)
+            .setContentIntent(openApp)
+            .build()
+        post(context, NotificationManagerCompat.from(context), 99991, notif)
     }
 
     private fun post(context: Context, manager: NotificationManagerCompat, id: Int, notification: Notification) {
@@ -135,7 +206,7 @@ object MedicineNotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val publicFallback = NotificationCompat.Builder(context, CHANNEL_REMINDERS)
+        val publicFallback = NotificationCompat.Builder(context, activeChannelId(context))
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle("MedKeep Reminder")
             .setContentText("Scheduled health reminder")
@@ -170,7 +241,7 @@ object MedicineNotificationHelper {
                 context, MedicineAlarmScheduler.ACTION_SNOOZE, medKey, member.id.toString(), slot, dateIso, tag = "SNOOZE"
             )
 
-            val child = NotificationCompat.Builder(context, CHANNEL_REMINDERS)
+            val child = NotificationCompat.Builder(context, activeChannelId(context))
                 .setSmallIcon(R.drawable.ic_launcher_foreground)
                 .setContentTitle(copy.title)
                 .setContentText(copy.body)
@@ -206,7 +277,7 @@ object MedicineNotificationHelper {
         val inbox = NotificationCompat.InboxStyle().setBigContentTitle(summaryCopy.summaryTitle)
         summaryLines.forEach { inbox.addLine(it) }
 
-        val summary = NotificationCompat.Builder(context, CHANNEL_REMINDERS)
+        val summary = NotificationCompat.Builder(context, activeChannelId(context))
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle(summaryCopy.summaryTitle)
             .setContentText(summaryCopy.summaryBody)
@@ -300,13 +371,13 @@ object MedicineNotificationHelper {
             instructions = medicine.instructions,
             pendingCount = pendingLinesForPatient.size.coerceAtLeast(1)
         )
-        val publicFallback = NotificationCompat.Builder(context, CHANNEL_REMINDERS)
+        val publicFallback = NotificationCompat.Builder(context, activeChannelId(context))
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle("MedKeep Reminder")
             .setContentText("Scheduled health reminder")
             .build()
 
-        val child = NotificationCompat.Builder(context, CHANNEL_REMINDERS)
+        val child = NotificationCompat.Builder(context, activeChannelId(context))
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle(copy.title)
             .setContentText(copy.body)
@@ -329,7 +400,7 @@ object MedicineNotificationHelper {
             pendingLinesForPatient.forEach { inbox.addLine(it) }
         }
 
-        val summary = NotificationCompat.Builder(context, CHANNEL_REMINDERS)
+        val summary = NotificationCompat.Builder(context, activeChannelId(context))
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle(copy.summaryTitle)
             .setContentText(copy.summaryBody)

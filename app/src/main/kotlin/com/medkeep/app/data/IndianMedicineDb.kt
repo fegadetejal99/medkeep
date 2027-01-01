@@ -175,6 +175,62 @@ object IndianMedicineDb {
             }
         }
 
+        // 5. Bounded phonetic & fuzzy fallback for everyday misspellings (4+ chars, <5 hits)
+        if (results.size < 5 && norm.length >= 4) {
+            val prefixes = com.medkeep.app.domain.FuzzyMedicineMatcher.candidatePrefixes(norm)
+            val fuzzyPool = mutableListOf<Pair<com.medkeep.app.domain.MatchScore, JSONObject>>()
+            val seenFuzzyIds = HashSet<Int>(seenIds)
+            for (prefix in prefixes) {
+                val pUpper = upperBoundForPrefix(prefix)
+                runCatching {
+                    db.rawQuery(
+                        "$selectCols WHERE name_key >= ? AND name_key < ? LIMIT 60",
+                        arrayOf(prefix, pUpper)
+                    ).use { c ->
+                        while (c.moveToNext()) {
+                            val id = c.getInt(0)
+                            if (!seenFuzzyIds.add(id)) continue
+                            val name = c.getString(1)
+                            val generic = c.getString(2)
+                            val strength = c.getString(3)
+                            val score = com.medkeep.app.domain.FuzzyMedicineMatcher.scoreMatch(norm, name, generic, strength)
+                                ?: continue
+                            val form = c.getString(4)
+                            val mfg = c.getString(5)
+                            val pack = c.getString(6)
+                            val ingArr = JSONArray()
+                            if (generic.isNotBlank()) {
+                                val gParts = generic.split(" + ")
+                                val sParts = strength.split(" + ")
+                                gParts.forEachIndexed { i, g ->
+                                    ingArr.put(JSONObject().put("name", g.trim().uppercase()).put("strength", sParts.getOrNull(i)?.trim().orEmpty()))
+                                }
+                            }
+                            val obj = JSONObject()
+                                .put("id", "in-db-$id")
+                                .put("source", "India Directory")
+                                .put("country", "India")
+                                .put("externalId", "IN-$id")
+                                .put("name", name)
+                                .put("generic", generic)
+                                .put("strength", strength)
+                                .put("form", form)
+                                .put("route", inferRoute(form))
+                                .put("manufacturer", mfg)
+                                .put("packSize", pack)
+                                .put("ingredients", ingArr)
+                                .put("fuzzyMatch", score.fuzzyMatched)
+                            fuzzyPool.add(score to obj)
+                        }
+                    }
+                }
+            }
+            fuzzyPool
+                .sortedWith(compareBy<Pair<com.medkeep.app.domain.MatchScore, JSONObject>> { it.first.tier.rank }.thenByDescending { it.first.score })
+                .take((limit - results.size).coerceAtLeast(0))
+                .forEach { (_, obj) -> results.add(obj) }
+        }
+
         synchronized(queryCache) {
             queryCache[cacheKey] = results
         }

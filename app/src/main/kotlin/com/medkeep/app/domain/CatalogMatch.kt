@@ -5,10 +5,20 @@ object CatalogMatch {
     private val gaps = Regex("(?<=\\d)(?=\\p{L})|(?<=\\p{L})(?=\\d)")
     private val synonyms = listOf(
         "paracetamol" to "acetaminophen",
+        "paracitamol" to "acetaminophen",
         "salbutamol" to "albuterol",
         "frusemide" to "furosemide",
         "lignocaine" to "lidocaine",
         "adrenaline" to "epinephrine",
+        "pantoprazol" to "pantoprazole",
+        "cetrizine" to "cetirizine",
+        "cetrizin" to "cetirizine",
+        "amoxycillin" to "amoxicillin",
+        "amoxycilin" to "amoxicillin",
+        "omiprazole" to "omeprazole",
+        "ibuprufen" to "ibuprofen",
+        "azithromicin" to "azithromycin",
+        "diclofinac" to "diclofenac",
         "ors" to "oral rehydration salts"
     )
     fun key(text: String): String {
@@ -38,17 +48,22 @@ object CatalogMatch {
             if (query in normalized) return 0
             if (normalized.any { it.startsWith(query) }) return 1
             val tokens = query.split(' ')
-            if(tokens.none { term -> words.any { it.startsWith(term) || near(term,it) } }) return null
-            var score=2
-            for(term in tokens) {
-                if (term.firstOrNull()?.isDigit()==true) {
-                    if(term !in words && term !in attributes) return null
-                } else if (words.none { it.startsWith(term) } && attributes.none { it.startsWith(term) }) {
-                    if (words.none { near(term,it) }) return null
-                    score=3
+            if (tokens.all { term ->
+                    if (term.firstOrNull()?.isDigit() == true) term in words || term in attributes
+                    else words.any { it.startsWith(term) || near(term, it) } || attributes.any { it.startsWith(term) }
                 }
+            ) {
+                return if (tokens.all { term -> words.any { it.startsWith(term) } || attributes.any { it.startsWith(term) } || term in words || term in attributes }) 2 else 3
             }
-            return score
+            // Phonetic & Damerau-Levenshtein fallback for everyday misspellings (4+ chars)
+            val missingDigit = tokens.any { it.firstOrNull()?.isDigit() == true && it !in words && it !in attributes }
+            if (query.length >= 4 && !missingDigit) {
+                val bestFuzzy = normalized.mapNotNull { candidate ->
+                    FuzzyMedicineMatcher.scoreMatch(query, candidate, details)
+                }.minByOrNull { it.tier.rank }
+                if (bestFuzzy != null) return (bestFuzzy.tier.rank + 1).coerceAtMost(4)
+            }
+            return null
         }
     }
 

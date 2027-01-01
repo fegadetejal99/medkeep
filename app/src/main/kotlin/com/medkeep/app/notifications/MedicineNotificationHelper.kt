@@ -96,6 +96,15 @@ object MedicineNotificationHelper {
         )
     }
 
+    private fun post(context: Context, manager: NotificationManagerCompat, id: Int, notification: Notification) {
+        if (!hasNotificationPermission(context)) return
+        try {
+            manager.notify(id, notification)
+        } catch (_: SecurityException) {
+            // Permission may be revoked between the check and posting.
+        }
+    }
+
     fun hasNotificationPermission(context: Context): Boolean =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
@@ -178,7 +187,7 @@ object MedicineNotificationHelper {
                 .build()
 
             if (hasNotificationPermission(context)) {
-                nm.notify(notifId, child)
+                post(context, nm, notifId, child)
             }
         }
 
@@ -211,7 +220,7 @@ object MedicineNotificationHelper {
             .build()
 
         if (hasNotificationPermission(context)) {
-            nm.notify(summaryId, summary)
+            post(context, nm, summaryId, summary)
         }
     }
 
@@ -231,7 +240,7 @@ object MedicineNotificationHelper {
 
         val remaining = db.listMedicines().filter { med ->
             med.memberId == memberId &&
-                med.active &&
+                med.current(dateIso) &&
                 slot in med.slots &&
                 med.id !in takenIds &&
                 (med.id to slot) !in activeSnoozes
@@ -328,8 +337,8 @@ object MedicineNotificationHelper {
 
         if (!hasNotificationPermission(context)) return
         val nm = NotificationManagerCompat.from(context)
-        nm.notify(notifId, child)
-        nm.notify(summaryId, summary)
+        post(context, nm, notifId, child)
+        post(context, nm, summaryId, summary)
     }
 
     fun cancelDoseNotification(context: Context, medicineId: String, slot: DoseSlot) {

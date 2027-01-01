@@ -73,7 +73,7 @@ object PrivacyErasureManager {
         runCatching {
             val wm = WorkManager.getInstance(app)
             wm.cancelUniqueWork("medkeep_cloud_sync")
-            wm.cancelUniqueWork("medkeep_temp_med_expiry")
+            wm.cancelUniqueWork("medkeep_temp_medicine_expiry")
         }
 
         // Delete Room & legacy SQLite databases (including WAL/SHM)
@@ -81,25 +81,28 @@ object PrivacyErasureManager {
             val dbFile = app.getDatabasePath(name)
             listOf("", "-wal", "-shm", "-journal").forEach { suffix ->
                 val f = File(dbFile.absolutePath + suffix)
-                if (f.exists()) f.delete()
+                check(!f.exists() || f.delete())
             }
         }
 
         // Delete local documents, exported PDFs/CSVs
         listOf(
             File(app.filesDir, "documents"),
+            File(app.filesDir, "docs"),
             File(app.cacheDir, "exports"),
             File(app.cacheDir, "pdfs")
         ).forEach { dir ->
-            if (dir.exists()) dir.deleteRecursively()
+            check(!dir.exists() || dir.deleteRecursively())
         }
 
         // Cryptographic shred of encryption key + clear preferences
+        app.getSystemService(android.app.NotificationManager::class.java)?.cancelAll()
         LocalVaultKeyStore.shredKey(app)
         listOf(
             "medkeep_supabase_cfg",
             "medkeep_migration",
             "medkeep_reminders",
+            "medkeep_snooze_state",
             "medkeep_vault_prefs"
         ).forEach { pref ->
             app.getSharedPreferences(pref, Context.MODE_PRIVATE).edit().clear().commit()

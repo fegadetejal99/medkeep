@@ -1,0 +1,11 @@
+navigation PASS
+inventory PASS
+Active chips ['Active (3)']
+active_count FAIL
+prescriptions PASS
+Lab Reports PASS
+Vaccines PASS
+BP PASS
+Reports PASS
+emergency PASS
+settings PASS

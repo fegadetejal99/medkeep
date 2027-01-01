@@ -27,7 +27,7 @@ class DoseReminderReceiver : BroadcastReceiver() {
         val todayIso = LocalDate.now().toString()
         val members = db.listMembers().associateBy { it.id }
         val meds = db.listMedicines().filter {
-            it.active &&
+            it.current(todayIso) &&
                 slot in it.slots &&
                 (it.endDateIso.isBlank() || todayIso <= it.endDateIso)
         }

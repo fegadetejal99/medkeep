@@ -90,7 +90,7 @@ fun TodayScreen(
     onAddMedicine: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val activeMeds = medicines.filter { it.active }
+    val activeMeds = medicines.filter { it.current(todayIso) }
     val scheduledSlots = DoseSlot.entries.filter { it != DoseSlot.AS_NEEDED }
     val totalScheduled = activeMeds.sumOf { med -> med.slots.count { it != DoseSlot.AS_NEEDED } }
     val completedScheduled = activeMeds.sumOf { med ->
@@ -101,7 +101,7 @@ fun TodayScreen(
     val lowStockMeds = activeMeds.filter { MedKeepRules.isLowStock(it) }
     val progress = if (totalScheduled > 0) completedScheduled.toFloat() / totalScheduled.toFloat() else 0f
     val todayDate = MedKeepRules.parseDateOrNull(todayIso) ?: LocalDate.now()
-    val adherenceDays = MedKeepRules.computeWeeklyAdherence(activeMeds, recentLogs, todayDate)
+    val adherenceDays = MedKeepRules.computeWeeklyAdherence(medicines, recentLogs, todayDate)
     val totalWeeklySched = adherenceDays.sumOf { it.scheduled }
     val totalWeeklyTaken = adherenceDays.sumOf { it.taken }
     val weeklyPercent = if (totalWeeklySched > 0) ((totalWeeklyTaken * 100.0) / totalWeeklySched).toInt().coerceIn(0, 100) else 0

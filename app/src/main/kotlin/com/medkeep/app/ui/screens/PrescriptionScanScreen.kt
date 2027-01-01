@@ -407,6 +407,17 @@ fun PrescriptionScanScreen(
                                 validationError = "Please verify or remove medicines marked \"Needs verification\"."
                                 return@ReviewStageContent
                             }
+                            if (includedMeds.any { item ->
+                                val amount = item.doseAmount.value.toDoubleOrNull()
+                                amount == null || !amount.isFinite() || amount <= 0 || item.form.value.isBlank() ||
+                                    item.doseUnit.value.isBlank() || item.timeSlots.value.isEmpty() ||
+                                    listOf(item.startDateIso,item.endDateIso).any { d ->
+                                        d.value.isNotBlank() && runCatching { java.time.LocalDate.parse(d.value) }.isFailure
+                                    } || (item.endDateIso.value.isNotBlank() && item.endDateIso.value < item.startDateIso.value)
+                            }) {
+                                validationError = "Review form, dose, unit, schedule and dates for each medicine."
+                                return@ReviewStageContent
+                            }
                             val unresolvedDup = includedMeds.firstOrNull {
                                 it.duplicateMatch != null && it.duplicateResolution == DuplicateResolution.ASK
                             }
@@ -846,8 +857,8 @@ private fun ReviewStageContent(
                             name = blank,
                             strength = blank,
                             form = blank.copy(value = "Tablet"),
-                            doseAmount = blank.copy(value = "1"),
-                            doseUnit = blank.copy(value = "tablets"),
+                            doseAmount = blank,
+                            doseUnit = blank,
                             frequencyText = blank,
                             timeSlots = ExtractedField(listOf(DoseSlot.MORNING), ConfidenceLevel.HIGH, "", VerificationStatus.USER_EDITED),
                             foodInstruction = blank.copy(value = "After food"),

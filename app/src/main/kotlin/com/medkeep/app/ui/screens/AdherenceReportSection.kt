@@ -83,6 +83,12 @@ fun AdherenceReportSection(
     val today = remember(todayIso) { MedKeepRules.parseDateOrNull(todayIso) ?: LocalDate.now() }
     val fromDate = remember(today, selectedRange) { today.minusDays(selectedRange.days) }
 
+    val ledger = remember(stockTransactions,fromDate,today) {
+        stockTransactions.filter { tx ->
+            val day = java.time.Instant.ofEpochMilli(tx.createdAtMs).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+            day in fromDate..today
+        }
+    }
     val dailyStats = remember(medicines, allLogs, today) {
         PendingDoseEvaluator.computeAdherenceStats(medicines, allLogs, today, today)
     }
@@ -164,7 +170,7 @@ fun AdherenceReportSection(
                                 scope.launch {
                                     val file = withContext(Dispatchers.IO) {
                                         ExportEngine.exportAdherenceCsv(
-                                            context, member.name, selectedRange.label, selectedStats, medicines, stockTransactions
+                                            context, member.name, selectedRange.label, selectedStats, medicines, ledger
                                         )
                                     }
                                     context.startActivity(DocumentStorage.createShareFileIntent(context, file, "text/csv", "Share Adherence CSV"))
@@ -177,7 +183,7 @@ fun AdherenceReportSection(
                                 scope.launch {
                                     val file = withContext(Dispatchers.IO) {
                                         ExportEngine.exportAdherencePdf(
-                                            context, member.name, selectedRange.label, selectedStats, medicines, stockTransactions
+                                            context, member.name, selectedRange.label, selectedStats, medicines, ledger
                                         )
                                     }
                                     context.startActivity(DocumentStorage.createShareFileIntent(context, file, "application/pdf", "Share Adherence PDF"))
@@ -214,7 +220,7 @@ fun AdherenceReportSection(
                         Column(modifier = Modifier.weight(1f)) {
                             Text("${med.name} ${med.strength}".trim(), style = MaterialTheme.typography.titleSmall, color = SlateInk)
                             Text(
-                                text = "Stock: ${MedKeepRules.formatAmount(med.stockCount)} ${med.unit} • ${if (med.active) "Active" else "Paused"}",
+                                text = "Stock: ${MedKeepRules.formatAmount(med.stockCount)} ${med.unit} • ${med.courseStatus(todayIso)}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = SlateMuted
                             )
@@ -233,11 +239,11 @@ fun AdherenceReportSection(
         }
 
         // Stock Transaction History
-        if (stockTransactions.isNotEmpty()) {
+        if (ledger.isNotEmpty()) {
             item {
-                Text("Stock & Dose Ledger (${stockTransactions.size})", style = MaterialTheme.typography.titleSmall, color = SlateInk)
+                Text("Stock & Dose Ledger (${ledger.size})", style = MaterialTheme.typography.titleSmall, color = SlateInk)
             }
-            items(stockTransactions.take(25), key = { "tx_${it.id}" }) { tx ->
+            items(ledger, key = { "tx_${it.id}" }) { tx ->
                 val medName = medNameById[tx.medicineId] ?: "Medicine #${tx.medicineId}"
                 val sign = if (tx.deltaAmount >= 0) "+" else ""
                 val actorSuffix = if (tx.actorName.isNotBlank()) " • by ${tx.actorName}" else ""

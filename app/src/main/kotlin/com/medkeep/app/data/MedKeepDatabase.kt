@@ -66,6 +66,13 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
                 start_date_iso TEXT NOT NULL DEFAULT '',
                 end_date_iso TEXT NOT NULL DEFAULT '',
                 source_prescription_id INTEGER,
+                productJson TEXT NOT NULL DEFAULT '',
+                symptoms TEXT NOT NULL DEFAULT '',
+                purpose TEXT NOT NULL DEFAULT '',
+                diagnosis TEXT NOT NULL DEFAULT '',
+                origin TEXT NOT NULL DEFAULT '',
+                completedOn TEXT NOT NULL DEFAULT '',
+
                 FOREIGN KEY(member_id) REFERENCES family_members(id) ON DELETE CASCADE
             )
             """.trimIndent()
@@ -80,6 +87,7 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
                 slot TEXT NOT NULL,
                 dose_amount REAL NOT NULL,
                 taken_at_ms INTEGER NOT NULL,
+                deducted REAL,
                 taken_by_name TEXT NOT NULL DEFAULT '',
                 FOREIGN KEY(medicine_id) REFERENCES medicines(id) ON DELETE CASCADE,
                 FOREIGN KEY(member_id) REFERENCES family_members(id) ON DELETE CASCADE
@@ -197,6 +205,12 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
                     """.trimIndent()
                 )
             }
+        }
+        if (oldVersion < 5) {
+            listOf("productJson","symptoms","purpose","diagnosis","origin","completedOn").forEach {
+                db.execSQL("ALTER TABLE medicines ADD COLUMN $it TEXT NOT NULL DEFAULT ''")
+            }
+            db.execSQL("ALTER TABLE dose_logs ADD COLUMN deducted REAL")
         }
     }
 
@@ -410,7 +424,7 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
             put("actor_name", actorName.trim())
             put("created_at_ms", System.currentTimeMillis())
         }
-        runCatching { db.insert("stock_transactions", null, tx) }
+        db.insertOrThrow("stock_transactions", null, tx)
     }
 
     // --- Dose Logs (atomic take / undo with stock updates) ---
@@ -436,7 +450,8 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
         prescriptions = listPrescriptions(),
         labReports = listLabReports(),
         vaccinations = listVaccinations(),
-        caregivers = listCaregivers()
+        caregivers = listCaregivers(),
+        ledger = listStockTransactions()
     )
 
     fun restoreFromBackup(payload: BackupPayload) {
@@ -452,10 +467,10 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
             db.delete("caregivers", null, null)
 
             payload.members.forEach { m ->
-                db.insert("family_members", null, m.toValues().apply { put("id", m.id) })
+                db.insertOrThrow("family_members", null, m.toValues().apply { put("id", m.id) })
             }
             payload.medicines.forEach { m ->
-                db.insert("medicines", null, m.toValues().apply { put("id", m.id) })
+                db.insertOrThrow("medicines", null, m.toValues().apply { put("id", m.id) })
             }
             payload.doseLogs.forEach { l ->
                 val v = ContentValues().apply {
@@ -467,20 +482,33 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
                     put("dose_amount", l.doseAmount)
                     put("taken_at_ms", l.takenAtEpochMs)
                     put("taken_by_name", l.takenByName)
+                    put("deducted",l.deducted)
                 }
-                db.insert("dose_logs", null, v)
+                db.insertOrThrow("dose_logs", null, v)
             }
             payload.prescriptions.forEach { p ->
-                db.insert("prescriptions", null, p.toValues().apply { if (p.id > 0L) put("id", p.id) })
+                db.insertOrThrow("prescriptions", null, p.toValues().apply { if (p.id > 0L) put("id", p.id) })
             }
             payload.labReports.forEach { l ->
-                db.insert("lab_reports", null, l.toValues().apply { if (l.id > 0L) put("id", l.id) })
+                db.insertOrThrow("lab_reports", null, l.toValues().apply { if (l.id > 0L) put("id", l.id) })
             }
             payload.vaccinations.forEach { v ->
-                db.insert("vaccinations", null, v.toValues().apply { if (v.id > 0L) put("id", v.id) })
+                db.insertOrThrow("vaccinations", null, v.toValues().apply { if (v.id > 0L) put("id", v.id) })
+            }
+            payload.ledger.forEach { t ->
+                db.insertOrThrow("stock_transactions", null, ContentValues().apply {
+                    put("id", t.id)
+                    put("medicine_id", t.medicineId)
+                    put("member_id", t.memberId)
+                    put("delta_amount", t.deltaAmount)
+                    put("balance_after", t.balanceAfter)
+                    put("reason", t.reason)
+                    put("actor_name", t.actorName)
+                    put("created_at_ms", t.createdAtMs)
+                })
             }
             payload.caregivers.forEach { c ->
-                db.insert("caregivers", null, c.toValues().apply { if (c.id > 0L) put("id", c.id) })
+                db.insertOrThrow("caregivers", null, c.toValues().apply { if (c.id > 0L) put("id", c.id) })
             }
             db.setTransactionSuccessful()
         } finally {
@@ -504,6 +532,13 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
         val db = writableDatabase
         db.beginTransaction()
         try {
+            val stored = db.rawQuery("SELECT * FROM medicines WHERE id=?", arrayOf(medicine.id.toString())).use {
+                if (!it.moveToFirst()) return false
+                it.toMedicine()
+            }
+            if (!stored.current(dateIso) || slot !in stored.slots || stored.memberId != medicine.memberId ||
+                stored.doseAmount != medicine.doseAmount || stored.doseAmount <= 0 || !stored.doseAmount.isFinite()) return false
+            val deducted = minOf(stored.stockCount, stored.doseAmount)
             if (slot != DoseSlot.AS_NEEDED) {
                 db.rawQuery(
                     "SELECT 1 FROM dose_logs WHERE medicine_id = ? AND member_id = ? AND date_iso = ? AND slot = ? LIMIT 1",
@@ -523,13 +558,14 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
                 put("dose_amount", medicine.doseAmount)
                 put("taken_at_ms", System.currentTimeMillis())
                 put("taken_by_name", takenByName.trim())
+                put("deducted",deducted)
             }
-            db.insert("dose_logs", null, values)
+            db.insertOrThrow("dose_logs", null, values)
             db.execSQL(
                 "UPDATE medicines SET stock_count = MAX(0, stock_count - ?) WHERE id = ?",
                 arrayOf<Any>(medicine.doseAmount, medicine.id)
             )
-            recordStockTransactionInternal(db, medicine.id, medicine.memberId, -medicine.doseAmount, "DOSE_TAKEN", takenByName)
+            recordStockTransactionInternal(db, medicine.id, medicine.memberId, -deducted, "DOSE_TAKEN", takenByName)
             db.setTransactionSuccessful()
             return true
         } finally {
@@ -545,10 +581,10 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
             if (removed > 0) {
                 db.execSQL(
                     "UPDATE medicines SET stock_count = stock_count + ? WHERE id = ?",
-                    arrayOf<Any>(log.doseAmount, log.medicineId)
+                    arrayOf<Any>((log.deducted ?: log.doseAmount), log.medicineId)
                 )
                 recordStockTransactionInternal(
-                    db, log.medicineId, log.memberId, log.doseAmount,
+                    db, log.medicineId, log.memberId, (log.deducted ?: log.doseAmount),
                     "DOSE_UNDONE", actorName.ifBlank { log.takenByName }
                 )
             }
@@ -684,7 +720,7 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
         put("name", name.trim())
         put("strength", strength.trim())
         put("form", form.trim().ifBlank { "Tablet" })
-        put("dose_amount", doseAmount.coerceAtLeast(0.1))
+        put("dose_amount", doseAmount)
         put("unit", unit.trim().ifBlank { "tablets" })
         put("slots_csv", DoseSlot.toCsv(slots.ifEmpty { listOf(DoseSlot.MORNING) }))
         put("instructions", instructions.trim())
@@ -695,6 +731,12 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
         put("notes", notes.trim())
         put("treatment_type", treatmentType.name)
         put("start_date_iso", startDateIso.trim())
+        put("productJson", productJson)
+        put("symptoms", symptoms)
+        put("purpose", purpose)
+        put("diagnosis", diagnosis)
+        put("origin", origin)
+        put("completedOn",completedOn)
         put("end_date_iso", endDateIso.trim())
         if (sourcePrescriptionId != null) put("source_prescription_id", sourcePrescriptionId) else putNull("source_prescription_id")
     }
@@ -778,6 +820,12 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
         treatmentType = runCatching { TreatmentType.valueOf(optString("treatment_type")) }.getOrDefault(TreatmentType.REGULAR),
         startDateIso = optString("start_date_iso"),
         endDateIso = optString("end_date_iso"),
+        productJson = optString("productJson"),
+        symptoms = optString("symptoms"),
+        purpose = optString("purpose"),
+        diagnosis = optString("diagnosis"),
+        origin = optString("origin"),
+        completedOn = optString("completedOn"),
         sourcePrescriptionId = optLongOrNull("source_prescription_id")
     )
 
@@ -815,6 +863,7 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
         slot = DoseSlot.parseList(getString(getColumnIndexOrThrow("slot"))).firstOrNull() ?: DoseSlot.MORNING,
         doseAmount = getDouble(getColumnIndexOrThrow("dose_amount")),
         takenAtEpochMs = getLong(getColumnIndexOrThrow("taken_at_ms")),
+        deducted = getColumnIndexOrThrow("deducted").let { if (isNull(it)) null else getDouble(it) },
         takenByName = getColumnIndex("taken_by_name").let { if (it >= 0 && !isNull(it)) getString(it) else "" }
     )
 
@@ -859,6 +908,6 @@ class MedKeepDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
 
     companion object {
         private const val DB_NAME = "medkeep.db"
-        private const val DB_VERSION = 4
+        private const val DB_VERSION = 5
     }
 }

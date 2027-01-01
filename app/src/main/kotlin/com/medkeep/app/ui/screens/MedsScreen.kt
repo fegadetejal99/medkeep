@@ -29,6 +29,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import com.medkeep.app.pdf.ExportEngine
+import com.medkeep.app.data.DocumentStorage
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -60,7 +66,7 @@ private enum class MedFilter(val label: String) {
     ALL("All"),
     LOW_STOCK("Low Stock"),
     ACTIVE("Active"),
-    PAUSED("Inactive")
+    PAUSED("Paused"), UPCOMING("Upcoming"), COMPLETED("Completed")
 }
 
 @Composable
@@ -68,25 +74,29 @@ fun MedsScreen(
     member: FamilyMember,
     medicines: List<Medicine>,
     onAddMedicine: () -> Unit,
+    onHistory: () -> Unit = {},
+    onComplete: (Medicine) -> Unit = {},
+    today: String = java.time.LocalDate.now().toString(),
     onScanPrescription: () -> Unit = {},
     onEditMedicine: (Medicine) -> Unit,
     onDeleteMedicine: (Medicine) -> Unit,
     onRefillMedicine: (Medicine) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
     var filter by remember { mutableStateOf(MedFilter.ALL) }
     var search by remember { mutableStateOf("") }
-    val filtered = remember(medicines, filter, search) {
+    val filtered = remember(medicines, filter, search,today) {
         val q = search.trim().lowercase()
         medicines.filter { med ->
             val matchesFilter = when (filter) {
                 MedFilter.ALL -> true
                 MedFilter.LOW_STOCK -> MedKeepRules.isLowStock(med)
-                MedFilter.ACTIVE -> med.active
-                MedFilter.PAUSED -> !med.active
+                else -> med.courseStatus() == filter.label
             }
             val matchesQuery = q.isEmpty() ||
-                med.name.lowercase().contains(q) ||
+                med.name.lowercase().contains(q) || med.productJson.contains(q,true) ||
                 med.strength.lowercase().contains(q) ||
                 med.prescribedBy.lowercase().contains(q)
             matchesFilter && matchesQuery
@@ -99,6 +109,25 @@ fun MedsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
+            Row(Modifier.horizontalScroll(rememberScrollState())) {
+                androidx.compose.material3.TextButton(onClick=onHistory) { Text("Medicine history") }
+                TextButton(onClick=onScanPrescription) { Text("Scan prescription") }
+                listOf("PDF","CSV").forEach { type ->
+                    TextButton(enabled=filtered.isNotEmpty(),onClick={
+                        scope.launch {
+                            val pdf = type=="PDF"
+                            runCatching {
+                                val file = withContext(Dispatchers.IO) {
+                                    if (pdf) ExportEngine.exportMedicinesPdf(context,member.name,filtered)
+                                    else ExportEngine.exportMedicinesCsv(context,member.name,filtered)
+                                }
+                                context.startActivity(DocumentStorage.createShareFileIntent(context,file,
+                                    if (pdf) "application/pdf" else "text/csv","Share medicine list"))
+                            }.onFailure { android.widget.Toast.makeText(context,"Export unavailable",android.widget.Toast.LENGTH_SHORT).show() }
+                        }
+                    }) { Text("Export $type") }
+                }
+            }
             SearchField(
                 value = search,
                 onValueChange = { search = it },
@@ -114,8 +143,7 @@ fun MedsScreen(
                     val count = when (option) {
                         MedFilter.ALL -> medicines.size
                         MedFilter.LOW_STOCK -> medicines.count { MedKeepRules.isLowStock(it) }
-                        MedFilter.ACTIVE -> medicines.count { it.active }
-                        MedFilter.PAUSED -> medicines.count { !it.active }
+                        else -> medicines.count { it.courseStatus() == option.label }
                     }
                     FilterChip(
                         selected = filter == option,
@@ -194,8 +222,8 @@ fun MedsScreen(
                             modifier = Modifier.horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
+                            InfoChip(med.courseStatus(today), bg = SurfaceMuted, fg = SlateMuted)
                             med.slots.forEach { slot -> InfoChip(slot.label, bg = TealSoft, fg = TealDark) }
-                            if (!med.active) InfoChip("Inactive", bg = SurfaceMuted, fg = SlateMuted)
                         }
 
                         if (med.instructions.isNotBlank() || med.prescribedBy.isNotBlank()) {
@@ -208,6 +236,9 @@ fun MedsScreen(
                                 color = SlateMuted
                             )
                         }
+                        if (med.completedOn.isNotBlank()) Text("Completed ${med.completedOn}")
+                        else if (med.endDateIso.isNotBlank()) Text("Last day · ${med.endDateIso}")
+                        if (med.current(today)) TextButton(onClick={ onComplete(med) }) { Text("Complete course") }
                         if (med.notes.isNotBlank()) {
                             Text(text = med.notes, style = MaterialTheme.typography.bodySmall, color = SlateInk)
                         }

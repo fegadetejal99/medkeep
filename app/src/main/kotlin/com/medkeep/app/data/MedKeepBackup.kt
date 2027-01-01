@@ -24,7 +24,8 @@ data class BackupPayload(
     val prescriptions: List<Prescription>,
     val labReports: List<LabReport>,
     val vaccinations: List<Vaccination>,
-    val caregivers: List<Caregiver> = emptyList()
+    val caregivers: List<Caregiver> = emptyList(),
+    val ledger: List<com.medkeep.app.model.StockTransaction> = emptyList()
 )
 
 object MedKeepBackup {
@@ -32,7 +33,12 @@ object MedKeepBackup {
     fun encodeToJson(payload: BackupPayload): String {
         val root = JSONObject()
         root.put("format", "medkeep-backup")
-        root.put("version", 2)
+        root.put("version", 3)
+        root.put("ledger", JSONArray().apply {
+            payload.ledger.forEach { t ->
+                put(JSONArray(listOf(t.id,t.medicineId,t.memberId,t.deltaAmount,t.balanceAfter,t.reason,t.actorName,t.createdAtMs)))
+            }
+        })
         root.put("exportedAt", Instant.now().toString())
 
         root.put("caregivers", JSONArray().apply {
@@ -84,6 +90,16 @@ object MedKeepBackup {
                     put("refillThreshold", m.refillThreshold)
                     put("prescribedBy", m.prescribedBy)
                     put("active", m.active)
+                    put("treatmentType",m.treatmentType.name)
+                    put("sourcePrescriptionId",m.sourcePrescriptionId)
+                    put("productJson",m.productJson)
+                    put("symptoms",m.symptoms)
+                    put("purpose",m.purpose)
+                    put("diagnosis",m.diagnosis)
+                    put("origin",m.origin)
+                    put("completedOn",m.completedOn)
+                    put("startDateIso",m.startDateIso)
+                    put("endDateIso",m.endDateIso)
                     put("notes", m.notes)
                 })
             }
@@ -100,6 +116,7 @@ object MedKeepBackup {
                     put("doseAmount", l.doseAmount)
                     put("takenAtEpochMs", l.takenAtEpochMs)
                     put("takenByName", l.takenByName)
+                    put("deducted",l.deducted)
                 })
             }
         })
@@ -115,6 +132,8 @@ object MedKeepBackup {
                     put("diagnosis", p.diagnosis)
                     put("notes", p.notes)
                     put("attachmentName", p.attachmentName)
+                    put("followUpDateIso",p.followUpDateIso)
+                    put("doctorRegNo",p.doctorRegNo)
                 })
             }
         })
@@ -156,6 +175,17 @@ object MedKeepBackup {
             throw IllegalArgumentException("Not a valid MedKeep backup file.")
         }
 
+        val version = root.optInt("version",1)
+        require(version in 1..3)
+        listOf("members","medicines","doseLogs","prescriptions","labReports","vaccinations").forEach { root.getJSONArray(it) }
+        if (version >= 2) root.getJSONArray("caregivers")
+        val ledger = if (version < 3) emptyList() else root.getJSONArray("ledger").let { list ->
+            List(list.length()) { i ->
+                val t = list.getJSONArray(i)
+                com.medkeep.app.model.StockTransaction(t.getLong(0),t.getLong(1),t.getLong(2),t.getDouble(3),
+                    t.getDouble(4),t.getString(5),t.getString(6),t.getLong(7))
+            }
+        }
         val membersArr = root.optJSONArray("members") ?: JSONArray()
         val members = (0 until membersArr.length()).map { i ->
             val o = membersArr.getJSONObject(i)
@@ -192,6 +222,16 @@ object MedKeepBackup {
                 refillThreshold = o.optDouble("refillThreshold", 5.0),
                 prescribedBy = o.optString("prescribedBy"),
                 active = o.optBoolean("active", true),
+                treatmentType = com.medkeep.app.model.TreatmentType.valueOf(o.optString("treatmentType","REGULAR")),
+                sourcePrescriptionId = o.optLong("sourcePrescriptionId").takeIf { it > 0 },
+                productJson = o.optString("productJson"),
+                symptoms = o.optString("symptoms"),
+                purpose = o.optString("purpose"),
+                diagnosis = o.optString("diagnosis"),
+                origin = o.optString("origin"),
+                completedOn = o.optString("completedOn"),
+                startDateIso = o.optString("startDateIso"),
+                endDateIso = o.optString("endDateIso"),
                 notes = o.optString("notes")
             )
         }
@@ -207,6 +247,7 @@ object MedKeepBackup {
                 slot = DoseSlot.parseList(o.optString("slot")).firstOrNull() ?: DoseSlot.MORNING,
                 doseAmount = o.optDouble("doseAmount", 1.0),
                 takenAtEpochMs = o.optLong("takenAtEpochMs", 0L),
+                deducted = if(o.isNull("deducted")) null else o.getDouble("deducted"),
                 takenByName = o.optString("takenByName", "")
             )
         }
@@ -222,6 +263,8 @@ object MedKeepBackup {
                 dateIso = o.getString("dateIso"),
                 diagnosis = o.optString("diagnosis"),
                 notes = o.optString("notes"),
+                followUpDateIso = o.optString("followUpDateIso"),
+                doctorRegNo = o.optString("doctorRegNo"),
                 attachmentName = o.optString("attachmentName")
             )
         }
@@ -271,7 +314,10 @@ object MedKeepBackup {
             )
         }
 
-        return BackupPayload(members, medicines, logs, prescriptions, labReports, vaccinations, caregivers)
+        val owners = medicines.associate { it.id to it.memberId }
+        require(logs.all { owners[it.medicineId] == it.memberId } && ledger.all { owners[it.medicineId] == it.memberId })
+        require(medicines.all { it.doseAmount.isFinite() && it.doseAmount > 0 && it.stockCount >= 0 })
+        return BackupPayload(members, medicines, logs, prescriptions, labReports, vaccinations, caregivers,ledger)
     }
 
     fun writeToUri(context: Context, uri: Uri, json: String) {

@@ -67,6 +67,7 @@ object DoseConfirmationManager {
         defaultCaregiverFallback: String = "Notification"
     ): DoseActionOutcome {
         val caregiver = resolveCaregiverLabel(context, explicitCaregiver, defaultCaregiverFallback)
+        if (dateIso != java.time.LocalDate.now().toString()) return DoseActionOutcome(false,false,caregiver)
         val localDb = MedKeepDatabase(context.applicationContext)
         val roomDb = MedKeepRoomDatabase.getInstance(context.applicationContext)
 
@@ -79,6 +80,7 @@ object DoseConfirmationManager {
         if (numericMedId != null) {
             val localMed = localDb.listMedicines().firstOrNull { it.id == numericMedId }
             if (localMed != null) {
+                if (!localMed.current(dateIso) || slot !in localMed.slots) return DoseActionOutcome(false,false,caregiver)
                 resolvedMemberId = localMed.memberId
                 recordedLocally = localDb.markDoseTaken(localMed, dateIso, slot, caregiver)
                 alreadyRecordedLocally = !recordedLocally
@@ -91,7 +93,7 @@ object DoseConfirmationManager {
         var recordedInRoom = false
         var alreadyRecordedInRoom = false
 
-        if (roomMed != null) {
+        if (roomMed != null && numericMedId == null && roomMed.shouldScheduleReminders(dateIso)) {
             val slotId = DoseLogEntity.deterministicSlotId(roomMed.id, dateIso, slot)
             val now = System.currentTimeMillis()
             val logId = UUID.randomUUID().toString()

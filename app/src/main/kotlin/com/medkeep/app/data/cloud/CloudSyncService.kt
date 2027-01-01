@@ -499,7 +499,7 @@ object CloudSyncService {
         val id = existingId ?: UUID.randomUUID().toString()
         val reading = BpReadingEntity(
             id = id, familyId = familyId, patientId = resolvedPatientId,
-            systolic = systolic, diastolic = diastolic, pulse = pulse, measuredAtMs = now,
+            systolic = systolic, diastolic = diastolic, pulse = pulse, measuredAtMs = existingId?.let { db.medKeepDao().readingTime(it,resolvedPatientId) ?: error("Reading unavailable") } ?: now,
             context = bpContext, notes = notes.trim(),
             recordedBy = cfg.userId.takeIf { it.isNotBlank() }, createdBy = cfg.userId.takeIf { it.isNotBlank() },
             updatedAtMs = now, syncStatus = if (cfg.isConfigured) SyncStatus.PENDING else SyncStatus.SYNCED
@@ -545,7 +545,7 @@ object CloudSyncService {
 
     private suspend fun resolveOrCreateLocalPatient(db: MedKeepRoomDatabase, familyId: String, preferredId: String, name: String, now: Long): String {
         db.medKeepDao().getPatientById(preferredId)?.let { return it.id }
-        db.medKeepDao().getAllPatients().firstOrNull { it.name.equals(name, ignoreCase = true) }?.let { return it.id }
+
         val created = PatientEntity(id = preferredId, familyId = familyId, name = name, updatedAtMs = now, syncStatus = SyncStatus.PENDING)
         db.medKeepDao().upsertPatients(listOf(created))
         return created.id

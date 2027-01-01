@@ -45,10 +45,10 @@ class ReminderActionReceiver : BroadcastReceiver() {
                 // Handle local numeric medicine IDs (e.g., from Snooze on local medicines)
                 val numericMedId = medId.removePrefix("rx_med_").toLongOrNull()
                 val roomMed = db.medKeepDao().getMedicineById(medId)
-                if (roomMed == null && numericMedId != null) {
+                if (numericMedId != null) {
                     val localDb = MedKeepDatabase(context)
                     val localMed = localDb.listMedicines().firstOrNull { it.id == numericMedId } ?: return
-                    if (!localMed.active || localDb.isDoseTaken(localMed.id, localMed.memberId, dateIso, slot)) {
+                    if (!localMed.current(todayIso) || dateIso != todayIso || slot !in localMed.slots || localDb.isDoseTaken(localMed.id, localMed.memberId, dateIso, slot)) {
                         MedicineNotificationHelper.cancelDoseNotification(context, medId, slot)
                         return
                     }

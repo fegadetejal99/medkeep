@@ -56,6 +56,8 @@ import com.medkeep.app.ui.theme.TealContainer
 import com.medkeep.app.ui.theme.TealDark
 import com.medkeep.app.ui.theme.TealSoft
 import java.time.LocalDate
+import com.medkeep.app.domain.MedicineHistory
+import com.medkeep.app.model.TreatmentType
 
 @Composable
 fun MemberDialog(
@@ -146,17 +148,27 @@ fun MemberDialog(
 fun MedicineDialog(
     memberId: Long,
     initial: Medicine?,
+    prescriptions: List<Prescription> = emptyList(),
     onDismiss: () -> Unit,
     onSave: (Medicine) -> Unit
 ) {
+    var completed by remember(initial) { mutableStateOf(initial?.completedOn.orEmpty()) }
+    var product by remember(initial) { mutableStateOf(initial?.productJson.orEmpty()) }
+    var symptoms by remember(initial) { mutableStateOf(initial?.symptoms.orEmpty().split("|").filter(String::isNotBlank)) }
+    var purpose by remember(initial) { mutableStateOf(initial?.purpose.orEmpty()) }
+    var diagnosis by remember(initial) { mutableStateOf(initial?.diagnosis.orEmpty()) }
+    var origin by remember(initial) { mutableStateOf(initial?.origin.orEmpty()) }
+    var start by remember(initial) { mutableStateOf(initial?.startDateIso ?: LocalDate.now().toString()) }
+    var end by remember(initial) { mutableStateOf(initial?.endDateIso.orEmpty()) }
+    var rx by remember(initial) { mutableStateOf(initial?.sourcePrescriptionId) }
     var name by remember(initial) { mutableStateOf(initial?.name ?: "") }
     var strength by remember(initial) { mutableStateOf(initial?.strength ?: "") }
-    var form by remember(initial) { mutableStateOf(initial?.form ?: "Tablet") }
-    var doseText by remember(initial) { mutableStateOf(MedKeepRules.formatAmount(initial?.doseAmount ?: 1.0)) }
-    var unit by remember(initial) { mutableStateOf(initial?.unit ?: "tablets") }
+    var form by remember(initial) { mutableStateOf(initial?.form.orEmpty()) }
+    var doseText by remember(initial) { mutableStateOf(initial?.doseAmount?.let { MedKeepRules.formatAmount(it) }.orEmpty()) }
+    var unit by remember(initial) { mutableStateOf(initial?.unit.orEmpty()) }
     var selectedSlots by remember(initial) { mutableStateOf((initial?.slots ?: listOf(DoseSlot.MORNING)).toSet()) }
-    var instructions by remember(initial) { mutableStateOf(initial?.instructions ?: "After food") }
-    var stockText by remember(initial) { mutableStateOf(MedKeepRules.formatAmount(initial?.stockCount ?: 10.0)) }
+    var instructions by remember(initial) { mutableStateOf(initial?.instructions.orEmpty()) }
+    var stockText by remember(initial) { mutableStateOf(MedKeepRules.formatAmount(initial?.stockCount ?: 0.0)) }
     var thresholdText by remember(initial) { mutableStateOf(MedKeepRules.formatAmount(initial?.refillThreshold ?: 0.0)) }
     var prescribedBy by remember(initial) { mutableStateOf(initial?.prescribedBy ?: "") }
     var active by remember(initial) { mutableStateOf(initial?.active ?: true) }
@@ -167,7 +179,12 @@ fun MedicineDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (initial == null) "Add Medicine" else "Edit Medicine") },
+        title = {
+            Column {
+                Text(if (initial == null) "Add Medicine" else "Edit Medicine")
+                error?.let { Text(it, color=RedAlert, style=MaterialTheme.typography.bodySmall) }
+            }
+        },
         text = {
             Column(
                 modifier = Modifier
@@ -185,16 +202,36 @@ fun MedicineDialog(
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Medicine Details", style = MaterialTheme.typography.labelLarge, color = TealDark)
                         OutlinedTextField(
-                            name, { name = it; error = null },
+                            name, { name = it; product = ""; error = null },
                             label = { Text("Medicine Name *") },
                             placeholder = { Text("e.g. Medicine name") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
+                        if (product.isBlank()) Catalog(name) { item ->
+                            name = item.getString("name")
+                            form = item.optString("form")
+                            strength = item.optString("strength")
+                            product = item.toString()
+                            unit = ""
+                            doseText = ""
+                        } else {
+                            val item = org.json.JSONObject(product)
+                            Text(listOf("Source · " + item.optString("source"),item.optString("generic"),
+                                item.optString("manufacturer"),item.optString("route"),item.optString("ingredients"))
+                                .filter(String::isNotBlank).joinToString("\n"))
+                            TextButton(onClick={ product="" }) { Text("Switch to manual entry") }
+                        }
+                        Choices(MedicineHistory.units.keys.toList(),listOf(form)) {
+                            if (!form.equals(it,true)) unit=""
+                            form=it
+                        }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedTextField(strength, { strength = it }, label = { Text("Strength") }, placeholder = { Text("500 mg") }, singleLine = true, modifier = Modifier.weight(1f))
                             OutlinedTextField(form, { form = it }, label = { Text("Form") }, placeholder = { Text("Tablet") }, singleLine = true, modifier = Modifier.weight(1f))
                         }
+                        val units = MedicineHistory.units.entries.firstOrNull { it.key.equals(form,true) }?.value.orEmpty()
+                        if (units.isNotEmpty()) Choices(units.split("|"),listOf(unit)) { unit=it }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedTextField(doseText, { doseText = it }, label = { Text("Dose qty") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
                             OutlinedTextField(unit, { unit = it }, label = { Text("Unit") }, placeholder = { Text("tablets") }, singleLine = true, modifier = Modifier.weight(1f))
@@ -247,8 +284,8 @@ fun MedicineDialog(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("Active daily tracking", style = MaterialTheme.typography.bodyMedium, color = SlateInk)
-                                Text("Show in Today's dose checklist", style = MaterialTheme.typography.bodySmall, color = SlateMuted)
+                                Text("Enable scheduled tracking", style = MaterialTheme.typography.bodyMedium, color = SlateInk)
+                                Text("Shown during the treatment dates", style = MaterialTheme.typography.bodySmall, color = SlateMuted)
                             }
                             Switch(checked = active, onCheckedChange = { active = it })
                         }
@@ -285,6 +322,23 @@ fun MedicineDialog(
                     }
                 }
 
+                if (initial != null) {
+                    FilterChip(completed.isNotEmpty(),{
+                        completed = if (completed.isEmpty()) LocalDate.now().toString() else ""
+                    },label={Text(if(completed.isEmpty()) "Mark course completed" else "Completed $completed · Undo")})
+                }
+                Text("Treatment dates", style=MaterialTheme.typography.titleMedium)
+                OutlinedTextField(start,{start=it},label={Text("Start · YYYY-MM-DD")})
+                OutlinedTextField(end,{end=it},label={Text("Last day · YYYY-MM-DD")})
+                Text("Why are you taking this medicine?",style=MaterialTheme.typography.titleMedium)
+                Choices(MedicineHistory.symptoms,symptoms) { symptoms=if(it in symptoms) symptoms-it else symptoms+it }
+                OutlinedTextField(purpose,{purpose=it},label={Text("Reason (optional)")})
+                OutlinedTextField(diagnosis,{diagnosis=it},label={Text("Recorded diagnosis (optional)")})
+                Choices(listOf("Prescribed","Self-reported"),listOf(origin)) { origin=if(origin==it) "" else it }
+                if (prescriptions.isNotEmpty()) Text("Link a prescription")
+                prescriptions.filter { it.memberId==memberId }.forEach { p ->
+                    FilterChip(rx==p.id,{rx=if(rx==p.id) null else p.id},label={Text("${p.dateIso} · ${p.doctorName}")})
+                }
                 OutlinedTextField(prescribedBy, { prescribedBy = it }, label = { Text("Prescribed by (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(notes, { notes = it }, label = { Text("Notes (optional)") }, modifier = Modifier.fillMaxWidth())
                 if (error != null) Text(error!!, color = RedAlert, style = MaterialTheme.typography.bodySmall)
@@ -296,9 +350,21 @@ fun MedicineDialog(
                     error = "Please enter a medicine name."
                     return@Button
                 }
-                val doseVal = doseText.toDoubleOrNull()?.takeIf { it > 0 } ?: 1.0
-                val stockVal = stockText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
-                val threshVal = thresholdText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
+                val doseVal = doseText.toDoubleOrNull()
+                val stockVal = stockText.toDoubleOrNull()
+                val threshVal = thresholdText.toDoubleOrNull()
+                if (doseVal == null || !doseVal.isFinite() || doseVal <= 0 || unit.isBlank() || form.isBlank()) {
+                    error = "Enter a form, positive dose and administration unit."
+                    return@Button
+                }
+                if (stockVal == null || !stockVal.isFinite() || stockVal < 0 || threshVal == null || !threshVal.isFinite() || threshVal < 0) {
+                    error = "Stock and refill threshold must be zero or more."
+                    return@Button
+                }
+                if (listOf(start,end).any { it.isNotBlank() && runCatching { LocalDate.parse(it) }.isFailure } || (end.isNotBlank() && end < start)) {
+                    error = "Check treatment dates. Use YYYY-MM-DD."
+                    return@Button
+                }
                 onSave(
                     Medicine(
                         id = initial?.id ?: 0,
@@ -314,6 +380,16 @@ fun MedicineDialog(
                         refillThreshold = threshVal,
                         prescribedBy = prescribedBy.trim(),
                         active = active,
+                        completedOn = completed,
+                        productJson = product, symptoms = symptoms.joinToString("|"), purpose = purpose.trim(),
+                        diagnosis = diagnosis.trim(), origin = origin, sourcePrescriptionId = rx,
+                        startDateIso = start.trim(), endDateIso = end.trim(),
+                        treatmentType = when {
+                            selectedSlots == setOf(DoseSlot.AS_NEEDED) -> TreatmentType.PRN
+                            end.isNotBlank() && end == start -> TreatmentType.ONE_TIME
+                            end.isNotBlank() -> TreatmentType.TEMPORARY
+                            else -> TreatmentType.REGULAR
+                        },
                         notes = notes.trim()
                     )
                 )
@@ -442,7 +518,7 @@ fun PrescriptionDialog(
                     return@Button
                 }
                 onSave(
-                    Prescription(
+                    (initial ?: Prescription(memberId=memberId, doctorName="", dateIso="")).copy(
                         id = initial?.id ?: 0,
                         memberId = memberId,
                         doctorName = doctor.trim(),

@@ -96,7 +96,7 @@ object MedKeepRules {
     }
 
     fun isLowStock(medicine: Medicine): Boolean =
-        medicine.active && isRefillAlertEnabled(medicine) && stockStatus(medicine) != StockStatus.OK
+        medicine.current() && isRefillAlertEnabled(medicine) && stockStatus(medicine) != StockStatus.OK
 
     fun vaccineStatus(vaccination: Vaccination, today: LocalDate = LocalDate.now()): VaccineStatus {
         val nextDue = parseDateOrNull(vaccination.nextDueDateIso) ?: return VaccineStatus.COMPLETED
@@ -133,15 +133,15 @@ object MedKeepRules {
         logs: List<DoseLog>,
         today: LocalDate = LocalDate.now()
     ): List<AdherenceDay> {
-        val scheduledSlots = activeMedicines.flatMap { med ->
-            med.slots.filter { it != DoseSlot.AS_NEEDED }.map { med.id to it }
-        }
-        val totalScheduled = scheduledSlots.size
-        val scheduledSet = scheduledSlots.toSet()
         val dayFmt = DateTimeFormatter.ofPattern("EEE")
         return (6L downTo 0L).map { offset ->
             val date = today.minusDays(offset)
             val dateIso = date.toString()
+            val scheduledSlots = activeMedicines.filter { PendingDoseEvaluator.isWithinTreatmentWindow(it,dateIso) }.flatMap { med ->
+                med.slots.filter { it != DoseSlot.AS_NEEDED }.map { med.id to it }
+            }
+            val totalScheduled = scheduledSlots.size
+            val scheduledSet = scheduledSlots.toSet()
             val takenCount = logs
                 .asSequence()
                 .filter { it.dateIso == dateIso && (it.medicineId to it.slot) in scheduledSet }

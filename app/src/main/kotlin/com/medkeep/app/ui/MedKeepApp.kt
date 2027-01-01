@@ -148,6 +148,9 @@ fun MedKeepApp(
     var editingMember by remember { mutableStateOf<FamilyMember?>(null) }
     var showMemberDialog by remember { mutableStateOf(false) }
     var editingMedicine by remember { mutableStateOf<Medicine?>(null) }
+    var completing by remember { mutableStateOf<Medicine?>(null) }
+    var scan by remember { mutableStateOf(false) }
+    var history by remember { mutableStateOf(false) }
     var showMedicineDialog by remember { mutableStateOf(false) }
     var refillTarget by remember { mutableStateOf<Medicine?>(null) }
     var editingPrescription by remember { mutableStateOf<Prescription?>(null) }
@@ -246,7 +249,13 @@ fun MedKeepApp(
         }
     }
 
-    if (showCloudDialog) {
+    if (scan && activeMember != null) {
+        BackHandler { scan = false }
+        PrescriptionScanScreen(activeMember,state.memberMedicines,{scan=false}) { pages,draft,create ->
+            scan=false
+            onSaveScannedPrescription(activeMember,pages,draft,create)
+        }
+    } else if (showCloudDialog) {
         BackHandler { showCloudDialog = false }
         CloudWorkspaceScreen(
             onBack = { showCloudDialog = false },
@@ -482,6 +491,10 @@ fun MedKeepApp(
                     )
 
                     AppTab.MEDS -> MedsScreen(
+                        onScanPrescription = { scan=true },
+                        today = state.snapshot.todayIso,
+                        onComplete = { completing=it },
+                        onHistory = { history=true },
                         member = activeMember,
                         medicines = state.memberMedicines,
                         onAddMedicine = {
@@ -588,14 +601,14 @@ fun MedKeepApp(
 
                     AppTab.EMERGENCY -> EmergencyScreen(
                         member = activeMember,
-                        activeMedicines = state.memberMedicines.filter { it.active },
+                        activeMedicines = state.memberMedicines.filter { it.current(state.snapshot.todayIso) },
                         prescriptions = state.memberPrescriptions,
                         labReports = state.memberLabReports,
                         vaccinations = state.memberVaccinations,
                         onShareText = {
                             val summary = MedKeepRules.buildEmergencySummaryText(
                                 member = activeMember,
-                                activeMedicines = state.memberMedicines.filter { it.active },
+                                activeMedicines = state.memberMedicines.filter { it.current(state.snapshot.todayIso) },
                                 vaccinations = state.memberVaccinations,
                                 prescriptions = state.memberPrescriptions,
                                 labReports = state.memberLabReports
@@ -614,7 +627,7 @@ fun MedKeepApp(
                                         EmergencyPdfGenerator.generate(
                                             context = context,
                                             member = activeMember,
-                                            activeMedicines = state.memberMedicines.filter { it.active },
+                                            activeMedicines = state.memberMedicines.filter { it.current(state.snapshot.todayIso) },
                                             prescriptions = state.memberPrescriptions,
                                             labReports = state.memberLabReports,
                                             vaccinations = state.memberVaccinations
@@ -666,10 +679,14 @@ fun MedKeepApp(
         )
     }
 
+    if (history && activeMember != null) {
+        com.medkeep.app.ui.dialogs.HistoryDialog(state.snapshot,state.visibleMembers,activeMember.id) { history=false }
+    }
     if (showMedicineDialog && activeMember != null) {
         MedicineDialog(
             memberId = activeMember.id,
             initial = editingMedicine,
+            prescriptions = state.memberPrescriptions,
             onDismiss = { showMedicineDialog = false },
             onSave = {
                 showMedicineDialog = false
@@ -739,7 +756,7 @@ fun MedKeepApp(
                 val handoff = MedKeepRules.buildCareHandoffText(
                     caregiver = state.activeCaregiver,
                     member = target,
-                    activeMedicines = state.memberMedicines.filter { it.active },
+                    activeMedicines = state.memberMedicines.filter { it.current(state.snapshot.todayIso) },
                     todayLogs = state.memberTodayLogs
                 )
                 val send = Intent(Intent.ACTION_SEND).apply {
@@ -749,6 +766,21 @@ fun MedKeepApp(
                 }
                 context.startActivity(Intent.createChooser(send, "Share Care Handoff"))
             }
+        )
+    }
+
+    completing?.let { med ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest={ completing=null },
+            title={ Text("Complete ${med.name}?") },
+            text={ Text("Stop pending doses and reminders for this course. Your dose history will be kept.") },
+            confirmButton={ androidx.compose.material3.TextButton(onClick={
+                state.memberMedicines.firstOrNull { it.id==med.id }?.let {
+                    onSaveMedicine(it.copy(completedOn=state.snapshot.todayIso))
+                }
+                completing=null
+            }) { Text("Complete course") } },
+            dismissButton={ androidx.compose.material3.TextButton(onClick={completing=null}) { Text("Cancel") } }
         )
     }
 

@@ -97,8 +97,23 @@ data class Medicine(
     val treatmentType: TreatmentType = TreatmentType.REGULAR,
     val startDateIso: String = "",
     val endDateIso: String = "",
-    val sourcePrescriptionId: Long? = null
-)
+    val sourcePrescriptionId: Long? = null,
+    val productJson: String = "",
+    val symptoms: String = "",
+    val purpose: String = "",
+    val diagnosis: String = "",
+    val origin: String = "",
+    val completedOn: String = ""
+) {
+    fun courseStatus(date: String = java.time.LocalDate.now().toString()) = when {
+        completedOn.isNotBlank() && date >= completedOn -> "Completed"
+        endDateIso.isNotBlank() && date > endDateIso -> "Completed"
+        !active -> "Paused"
+        startDateIso.isNotBlank() && date < startDateIso -> "Upcoming"
+        else -> "Active"
+    }
+    fun current(date: String = java.time.LocalDate.now().toString()) = courseStatus(date) == "Active"
+}
 
 enum class CaregiverRole(val label: String) {
     OWNER("Owner"),
@@ -129,7 +144,8 @@ data class DoseLog(
     val slot: DoseSlot,
     val doseAmount: Double,
     val takenAtEpochMs: Long,
-    val takenByName: String = ""
+    val takenByName: String = "",
+    val deducted: Double? = null
 )
 
 data class Prescription(

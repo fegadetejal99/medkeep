@@ -81,6 +81,9 @@ interface MedKeepDao {
     @Query("SELECT * FROM bp_readings WHERE patient_id = :patientId AND deleted_at_ms IS NULL ORDER BY measured_at_ms DESC")
     fun observeBpReadings(patientId: String): Flow<List<BpReadingEntity>>
 
+    @Query("SELECT measured_at_ms FROM bp_readings WHERE id = :id AND patient_id = :patient AND deleted_at_ms IS NULL")
+    suspend fun readingTime(id: String, patient: String): Long?
+
     @Query("SELECT * FROM bp_readings WHERE patient_id = :patientId AND deleted_at_ms IS NULL ORDER BY measured_at_ms DESC LIMIT 1")
     suspend fun getLatestBpReading(patientId: String): BpReadingEntity?
 

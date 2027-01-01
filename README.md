@@ -2,7 +2,17 @@
 
 Offline-first **Family Medicine & Prescription Companion** built with Kotlin, Jetpack Compose, Material 3, and local SQLite.
 
-Designed for everyday families managing daily doses, refills, prescriptions, lab reports, vaccinations, and doctor-visit summaries for parents, kids, and yourself—with zero cloud accounts and zero tracking.
+Designed for everyday families managing daily doses, refills, prescriptions, lab reports, vaccinations, and doctor-visit summaries for parents, kids, and yourself—with local tracking and optional cloud features.
+
+## Version 1.2.0
+
+- In **Meds**, use **Complete course** for a finished course with no end date. Use Edit to correct the dates or undo manual completion. An inclusive last day keeps a course current through that day. Empty stock and completing today's doses do not close a course.
+- **Medicine history** searches local records by recorded purpose, symptom, medicine, member, date and prescription details. Searches for doses taken require a dose log. Verify the selected family member before viewing results.
+- **Add Medicine** supports multiple forms, editable administration units, treatment dates, symptoms and links to existing prescriptions. Catalog search needs the [backend](supabase/functions/api/README.md). Manual entry remains available offline. Review every imported field before saving.
+- **Reports** share a paginated layout. See synthetic examples for [blood pressure](qa/samples/bp-qa.pdf), [medicines](qa/samples/meds-qa.pdf), [adherence](qa/samples/adherence-qa.pdf) and [doctor visits](qa/samples/summary-1-2027-01-01.pdf). The medicine export follows the visible search and filter. Swipe the action row for PDF and CSV.
+- SQLite v5 retains existing IDs. Backup v3 adds dose deductions, course and purpose details, prescription follow-up and stock transactions. JSON backups still exclude attachment binaries and Room blood-pressure data. Keep backups private and retain original documents.
+
+See [device regression instructions](qa/README.md) and the [pre-change audit](qa/REVIEW.md).
 
 ## Features
 
@@ -45,7 +55,7 @@ Requirements: JDK 17 and Android SDK (`platforms/android-36`, `build-tools/36.1.
 ./gradlew installDebug
 ```
 
-Debug APK output: `app/build/outputs/apk/debug/MedKeep-v1.0.0-debug.apk`.
+Debug APK output: `app/build/outputs/apk/debug/MedKeep-v1.2.0-debug.apk`.
 
 ## Project Structure
 

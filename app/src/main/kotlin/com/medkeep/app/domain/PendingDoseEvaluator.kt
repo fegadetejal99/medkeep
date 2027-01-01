@@ -56,9 +56,7 @@ object PendingDoseEvaluator {
         val items = mutableListOf<PendingDoseItem>()
 
         medicines.filter { med ->
-            med.active &&
-                (med.startDateIso.isBlank() || dateIso >= med.startDateIso) &&
-                (med.endDateIso.isBlank() || dateIso <= med.endDateIso)
+            med.current(dateIso)
         }.forEach { med ->
             med.slots.filter { it != DoseSlot.AS_NEEDED }.forEach { slot ->
                 val cfg = prefs.forSlot(slot)
@@ -115,7 +113,7 @@ object PendingDoseEvaluator {
     }
 
     fun isWithinTreatmentWindow(medicine: Medicine, dateIso: String): Boolean {
-        if (!medicine.active) return false
+        if (!medicine.active || (medicine.completedOn.isNotBlank() && dateIso > medicine.completedOn)) return false
         if (medicine.startDateIso.isNotBlank() && dateIso < medicine.startDateIso) return false
         if (medicine.endDateIso.isNotBlank() && dateIso > medicine.endDateIso) return false
         return true

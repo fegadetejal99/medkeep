@@ -108,10 +108,7 @@ fun BpMonitorSection(
     val scope = rememberCoroutineScope()
     val roomDb = remember { MedKeepRoomDatabase.getInstance(context) }
 
-    val allPatients by roomDb.medKeepDao().observePatients().collectAsState(initial = emptyList())
-    val resolvedPatientId = remember(allPatients, member.id, member.name) {
-        allPatients.firstOrNull { it.name.equals(member.name, ignoreCase = true) }?.id ?: "local-member-${member.id}"
-    }
+    val resolvedPatientId = "local-member-${member.id}"
     val allReadings by remember(resolvedPatientId) {
         roomDb.medKeepDao().observeBpReadings(resolvedPatientId)
     }.collectAsState(initial = emptyList())
@@ -507,6 +504,7 @@ private fun BpTrendChart(readings: List<BpReadingEntity>) {
                         val x = padX + idx * stepX
                         val sysY = padY + plotH - ((r.systolic - minVal) / span) * plotH
                         val diaY = padY + plotH - ((r.diastolic - minVal) / span) * plotH
+
                         if (idx == 0) {
                             sysPath.moveTo(x, sysY)
                             diaPath.moveTo(x, diaY)

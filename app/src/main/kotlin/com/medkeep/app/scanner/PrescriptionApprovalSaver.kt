@@ -91,7 +91,7 @@ object PrescriptionApprovalSaver {
                 }
                 val resolvedForm = medDraft.form.value.trim().ifBlank { existing?.form ?: "Tablet" }
                 val resolvedUnit = medDraft.doseUnit.value.trim().ifBlank { existing?.unit ?: "tablets" }
-                val resolvedFood = medDraft.foodInstruction.value.trim().ifBlank { existing?.instructions ?: "After food" }
+                val resolvedFood = medDraft.foodInstruction.value.trim().ifBlank { existing?.instructions.orEmpty() }
                 val resolvedStart = medDraft.startDateIso.value.trim().ifBlank { rxDate }
                 val resolvedEnd = medDraft.endDateIso.value.trim()
                 val resolvedType = when {
@@ -100,7 +100,8 @@ object PrescriptionApprovalSaver {
                     else -> TreatmentType.REGULAR
                 }
 
-                Medicine(
+                (existing ?: Medicine(memberId=memberId,name="")).copy(
+                    origin = "Prescribed",
                     id = existing?.id ?: 0L,
                     memberId = memberId,
                     name = medDraft.name.value.trim(),

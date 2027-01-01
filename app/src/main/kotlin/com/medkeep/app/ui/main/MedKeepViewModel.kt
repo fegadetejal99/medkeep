@@ -136,6 +136,12 @@ class MedKeepViewModel(application: Application) : AndroidViewModel(application)
 
     init {
         viewModelScope.launch {
+            while (true) {
+                kotlinx.coroutines.delay(30_000)
+                if (uiState.value.snapshot.todayIso != java.time.LocalDate.now().toString()) repo.refresh()
+            }
+        }
+        viewModelScope.launch {
             repo.refresh()
             uiState.value.activeCaregiver?.let {
                 ReminderSettingsStore.setActiveCaregiverLabel(getApplication(), it.name)
@@ -210,9 +216,15 @@ class MedKeepViewModel(application: Application) : AndroidViewModel(application)
 
     fun saveMedicine(medicine: Medicine) = viewModelScope.launch {
         val savedId = repo.saveMedicine(medicine)
-        if (!medicine.active) {
+        if (!medicine.current()) {
             MedicineAlarmScheduler.cancelForMedicine(getApplication(), "rx_med_$savedId")
             MedicineAlarmScheduler.cancelForMedicine(getApplication(), savedId.toString())
+            for (slot in DoseSlot.entries) {
+                for (key in listOf(savedId.toString(),"rx_med_$savedId")) {
+                    MedicineNotificationHelper.cancelDoseNotification(getApplication(),key,slot)
+                    SnoozeStateStore.clearSnooze(getApplication(),key,uiState.value.snapshot.todayIso,slot)
+                }
+            }
         }
         ReminderScheduler.scheduleAll(getApplication())
         toastMessage.value = if (medicine.id == 0L) "Added ${medicine.name}" else "Updated ${medicine.name}"
@@ -255,6 +267,10 @@ class MedKeepViewModel(application: Application) : AndroidViewModel(application)
             return@launch
         }
 
+        if (!outcome.recorded) {
+            toastMessage.value = "Dose unavailable. Review the current schedule."
+            return@launch
+        }
         val remaining = (medicine.stockCount - medicine.doseAmount).coerceAtLeast(0.0)
         val by = if (outcome.caregiverLabel.isNotBlank()) " by ${outcome.caregiverLabel}" else ""
         if (medicine.refillThreshold > 0.0 && remaining <= medicine.refillThreshold) {
